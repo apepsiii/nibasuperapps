@@ -1,17 +1,60 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full bg-slate-50/60">
+<html lang="id" class="h-full bg-[#fafafa]">
 
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Laporan & Analitik Poin - SMK NIBA Super Apps</title>
 
-        <!-- Google Fonts: Plus Jakarta Sans -->
+        <script>
+            (function () {
+                var t = localStorage.getItem("app-theme") || localStorage.getItem("stisla-theme");
+                if (t === "dark" || t === "light") {
+                    document.documentElement.dataset.theme = t;
+                } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+                    document.documentElement.dataset.theme = "dark";
+                }
+                window.getCsrfToken = function () {
+                    const prefix = 'csrf_token=';
+                    const cookies = document.cookie ? document.cookie.split(';') : [];
+                    for (let i = 0; i < cookies.length; i++) {
+                        const c = cookies[i].trim();
+                        if (c.startsWith(prefix)) return decodeURIComponent(c.substring(prefix.length));
+                    }
+                    return '';
+                };
+                const origFetch = window.fetch;
+                window.fetch = function (url, options) {
+                    options = options || {};
+                    const method = (options.method || 'GET').toUpperCase();
+                    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+                        const csrfToken = window.getCsrfToken();
+                        if (csrfToken) {
+                            options.headers = options.headers || {};
+                            if (options.headers instanceof Headers) {
+                                if (!options.headers.has('X-CSRF-Token')) options.headers.set('X-CSRF-Token', csrfToken);
+                            } else if (Array.isArray(options.headers)) {
+                                options.headers.push(['X-CSRF-Token', csrfToken]);
+                            } else {
+                                options.headers['X-CSRF-Token'] = csrfToken;
+                            }
+                        }
+                    }
+                    return origFetch(url, options);
+                };
+            })();
+            function toggleDualPointTheme() {
+                const cur = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+                const next = cur === 'dark' ? 'light' : 'dark';
+                document.documentElement.dataset.theme = next;
+                localStorage.setItem('app-theme', next);
+                localStorage.setItem('stisla-theme', next);
+            }
+        </script>
+
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link
-            href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
-            rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
         <!-- Tailwind CSS CDN -->
         <script src="https://cdn.tailwindcss.com"></script>
@@ -22,24 +65,17 @@
 
         <script>
             tailwind.config = {
+                darkMode: ['selector', '[data-theme="dark"]'],
                 theme: {
                     extend: {
-                        fontFamily: {
-                            sans: ['"Plus Jakarta Sans"', 'sans-serif']
-                        },
+                        fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
                         colors: {
-                            brand: {
-                                50: '#eef2ff',
-                                100: '#e0e7ff',
-                                500: '#6366f1',
-                                600: '#4f46e5',
-                                700: '#4338ca'
-                            }
+                            brand: { 50: '#f4f4f5', 100: '#e4e4e7', 500: '#18181b', 600: '#18181b', 700: '#09090b' }
                         },
                         boxShadow: {
-                            subtle: '0 1px 2px 0 rgba(0, 0, 0, 0.04), 0 1px 3px 0 rgba(0, 0, 0, 0.02)',
-                            card: '0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
-                            hover: '0 12px 24px -4px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.02)'
+                            subtle: '0 1px 2px 0 rgba(0, 0, 0, 0.04)',
+                            card: '0 1px 3px 0 rgba(0, 0, 0, 0.05)',
+                            hover: '0 8px 16px -4px rgba(0, 0, 0, 0.08)'
                         }
                     }
                 }
@@ -47,34 +83,23 @@
         </script>
 
         <style>
-            body {
-                font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-                letter-spacing: -0.01em;
-            }
-
-            ::-webkit-scrollbar {
-                width: 6px;
-                height: 6px;
-            }
-
-            ::-webkit-scrollbar-track {
-                background: transparent;
-            }
-
-            ::-webkit-scrollbar-thumb {
-                background: #cbd5e1;
-                border-radius: 9999px;
-            }
-
-            ::-webkit-scrollbar-thumb:hover {
-                background: #94a3b8;
-            }
-
-            .chart-box {
-                position: relative;
-                height: 240px;
-                width: 100%;
-            }
+            body { font-family: 'Inter', system-ui, -apple-system, sans-serif; letter-spacing: -0.01em; }
+            [data-theme="dark"] html, [data-theme="dark"] body { background-color: #09090b !important; color: #fafafa !important; }
+            [data-theme="dark"] header { background-color: rgba(9, 9, 11, 0.85) !important; border-color: #27272a !important; }
+            [data-theme="dark"] .bg-white, [data-theme="dark"] .bg-white\/85 { background-color: #18181b !important; }
+            [data-theme="dark"] .bg-slate-50, [data-theme="dark"] .bg-slate-50\/60, [data-theme="dark"] .bg-slate-50\/80 { background-color: #09090b !important; }
+            [data-theme="dark"] .bg-slate-100 { background-color: #27272a !important; }
+            [data-theme="dark"] .text-slate-900, [data-theme="dark"] .text-slate-800 { color: #fafafa !important; }
+            [data-theme="dark"] .text-slate-700, [data-theme="dark"] .text-slate-600 { color: #d4d4d8 !important; }
+            [data-theme="dark"] .text-slate-500, [data-theme="dark"] .text-slate-400 { color: #a1a1aa !important; }
+            [data-theme="dark"] .border-slate-200, [data-theme="dark"] .border-slate-200\/80, [data-theme="dark"] .border-slate-100 { border-color: #27272a !important; }
+            [data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea { background-color: #09090b !important; color: #fafafa !important; border-color: #27272a !important; }
+            ::-webkit-scrollbar { width: 6px; height: 6px; }
+            ::-webkit-scrollbar-track { background: transparent; }
+            ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+            [data-theme="dark"] ::-webkit-scrollbar-thumb { background: #3f3f46; }
+            ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+            .chart-box { position: relative; height: 240px; width: 100%; }
         </style>
     </head>
 
@@ -117,6 +142,10 @@
                             <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 text-slate-500"></i>
                             <span class="hidden sm:inline">Dashboard</span>
                         </a>
+                        <button type="button" onclick="toggleDualPointTheme()" title="Ganti Tema"
+                            class="inline-flex items-center justify-center w-9 h-9 text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl shadow-subtle transition-all">
+                            <i data-lucide="moon" class="w-4 h-4"></i>
+                        </button>
                         <a href="/admin"
                             class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl shadow-subtle hover:border-slate-300 transition-all">
                             <i data-lucide="home" class="w-3.5 h-3.5 text-slate-500"></i>

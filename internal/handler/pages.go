@@ -7,8 +7,8 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/internal/config"
-	"belsekolah/pkg/qrcode"
+	"nibasuperapps/internal/config"
+	"nibasuperapps/pkg/qrcode"
 )
 
 func ScanPage(db *sql.DB) echo.HandlerFunc {
@@ -192,16 +192,20 @@ func StaffProfile(db *sql.DB) echo.HandlerFunc {
 			return c.Redirect(http.StatusSeeOther, "/admin/academics")
 		}
 
-		data := ProfileData{
-			Type:       "Guru/Staff",
-			ID:         s.ID,
-			Name:       s.Name,
-			IdentityNo: s.IdentityNo,
-			ExtraInfo:  s.Role,
-			Phone:      s.Phone,
-			RFID:       s.RFID,
+		data := map[string]interface{}{
+			"PageTitle":  "Detail Staff - " + s.Name,
+			"Username":   "Admin",
+			"Role":       "Administrator",
+			"Type":       "Guru/Staff",
+			"ID":         s.ID,
+			"Name":       s.Name,
+			"IdentityNo": s.IdentityNo,
+			"ExtraInfo":  s.Role,
+			"Phone":      s.Phone,
+			"RFID":       s.RFID,
+			"Photo":      "",
 		}
-		return c.Render(http.StatusOK, "profile.html", data)
+		return c.Render(http.StatusOK, "staff_detail.html", data)
 	}
 }
 

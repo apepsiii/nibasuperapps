@@ -1,0 +1,256 @@
+{{template "admin_head" .}}
+
+<!-- Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs no-print">
+    <div class="flex items-center gap-3">
+        <a href="/admin/academics"
+            class="p-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 rounded-lg transition-colors"
+            title="Kembali ke Data Akademik">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        </a>
+        <div>
+            <div class="flex items-center gap-2">
+                <h1 class="text-lg font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">{{.Name}}</h1>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 font-mono">{{.Type}}</span>
+            </div>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">NIP: <span class="font-mono">{{.IdentityNo}}</span> · {{.ExtraInfo}}</p>
+        </div>
+    </div>
+    <div class="flex items-center gap-2">
+        <a href="/admin/face/register-staff/{{.ID}}"
+            class="px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
+            <i data-lucide="scan-face" class="w-3.5 h-3.5"></i>
+            <span>Daftarkan Wajah</span>
+        </a>
+        <button type="button" onclick="window.print()"
+            class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors shadow-xs">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Cetak / PDF</span>
+        </button>
+    </div>
+</div>
+
+<!-- Profile Card -->
+<div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-6 mt-4 page-section">
+    <div class="flex flex-col md:flex-row gap-6 items-start">
+        <div class="w-24 h-24 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center shrink-0 overflow-hidden">
+            {{if .Photo}}
+            <img src="/assets/photos/{{.Photo}}" alt="{{.Name}}" class="w-full h-full object-cover">
+            {{else}}
+            <div class="w-full h-full flex items-center justify-center font-bold text-2xl text-zinc-700 dark:text-zinc-200">
+                {{if .Name}}{{slice .Name 0 1}}{{else}}G{{end}}
+            </div>
+            {{end}}
+        </div>
+        <div class="flex-1 min-w-0 space-y-3">
+            <div>
+                <h2 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">{{.Name}}</h2>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">NIP: {{.IdentityNo}} · Jabatan: {{.ExtraInfo}}</p>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+                <div class="flex items-center gap-2 text-xs bg-zinc-50 dark:bg-zinc-800/60 px-3 py-1.5 rounded-lg border border-zinc-200/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">
+                    <i data-lucide="phone" class="w-3.5 h-3.5 text-zinc-400"></i>
+                    <span>{{.Phone}}</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs bg-zinc-50 dark:bg-zinc-800/60 px-3 py-1.5 rounded-lg border border-zinc-200/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 font-mono">
+                    <i data-lucide="credit-card" class="w-3.5 h-3.5 text-zinc-400"></i>
+                    <span>{{.RFID}}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 page-section">
+    <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs text-center">
+        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 uppercase font-semibold tracking-wider">Kehadiran (Bulan Ini)</p>
+        <h3 class="text-2xl font-black font-mono text-zinc-900 dark:text-zinc-100 mt-1.5" id="stat-rate">0%</h3>
+        <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1" id="stat-working-days">0 Hari Kerja</p>
+    </div>
+    <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs text-center">
+        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 uppercase font-semibold tracking-wider">Hadir / Terlambat</p>
+        <div class="flex justify-center gap-5 mt-1.5">
+            <div>
+                <span class="block text-xl font-black font-mono text-emerald-600 dark:text-emerald-400" id="stat-present">0</span>
+                <span class="text-[10px] text-zinc-400">Hadir</span>
+            </div>
+            <div>
+                <span class="block text-xl font-black font-mono text-amber-600 dark:text-amber-400" id="stat-late">0</span>
+                <span class="text-[10px] text-zinc-400">Telat</span>
+            </div>
+        </div>
+    </div>
+    <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs text-center">
+        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 uppercase font-semibold tracking-wider">Izin / Sakit</p>
+        <div class="flex justify-center gap-5 mt-1.5">
+            <div>
+                <span class="block text-xl font-black font-mono text-blue-600 dark:text-blue-400" id="stat-permission">0</span>
+                <span class="text-[10px] text-zinc-400">Izin</span>
+            </div>
+            <div>
+                <span class="block text-xl font-black font-mono text-cyan-600 dark:text-cyan-400" id="stat-sick">0</span>
+                <span class="text-[10px] text-zinc-400">Sakit</span>
+            </div>
+        </div>
+    </div>
+    <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs text-center">
+        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 uppercase font-semibold tracking-wider">Tanpa Keterangan</p>
+        <h3 class="text-2xl font-black font-mono text-rose-600 dark:text-rose-400 mt-1.5" id="stat-alpha">0</h3>
+        <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">Alpha</p>
+    </div>
+</div>
+
+<!-- Calendar Section -->
+<div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs overflow-hidden mt-4 page-section">
+    <div class="p-5 border-b border-zinc-200/80 dark:border-zinc-800 flex flex-col sm:flex-row justify-between items-center gap-3 bg-zinc-50/70 dark:bg-zinc-800/30 print-header">
+        <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+            <i data-lucide="calendar-days" class="w-4 h-4 text-zinc-500"></i>
+            <span>Riwayat Kehadiran</span>
+        </h3>
+        <div class="flex items-center gap-2 bg-white dark:bg-zinc-900 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 no-print">
+            <select id="filter-month" class="bg-transparent text-xs font-medium text-zinc-800 dark:text-zinc-200 outline-none cursor-pointer" onchange="loadCalendar()">
+                <option value="01" class="bg-white dark:bg-zinc-900">Januari</option>
+                <option value="02" class="bg-white dark:bg-zinc-900">Februari</option>
+                <option value="03" class="bg-white dark:bg-zinc-900">Maret</option>
+                <option value="04" class="bg-white dark:bg-zinc-900">April</option>
+                <option value="05" class="bg-white dark:bg-zinc-900">Mei</option>
+                <option value="06" class="bg-white dark:bg-zinc-900">Juni</option>
+                <option value="07" class="bg-white dark:bg-zinc-900">Juli</option>
+                <option value="08" class="bg-white dark:bg-zinc-900">Agustus</option>
+                <option value="09" class="bg-white dark:bg-zinc-900">September</option>
+                <option value="10" class="bg-white dark:bg-zinc-900">Oktober</option>
+                <option value="11" class="bg-white dark:bg-zinc-900">November</option>
+                <option value="12" class="bg-white dark:bg-zinc-900">Desember</option>
+            </select>
+            <div class="w-px h-3.5 bg-zinc-200 dark:bg-zinc-700"></div>
+            <select id="filter-year" class="bg-transparent text-xs font-medium text-zinc-800 dark:text-zinc-200 outline-none cursor-pointer" onchange="loadCalendar()"></select>
+        </div>
+    </div>
+
+    <div class="p-5">
+        <div class="grid grid-cols-7 mb-3">
+            <div class="text-center text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Min</div>
+            <div class="text-center text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Sen</div>
+            <div class="text-center text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Sel</div>
+            <div class="text-center text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Rab</div>
+            <div class="text-center text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Kam</div>
+            <div class="text-center text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Jum</div>
+            <div class="text-center text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Sab</div>
+        </div>
+        <div id="calendar-grid" class="grid grid-cols-7 gap-2.5"></div>
+    </div>
+
+    <div class="bg-zinc-50/70 dark:bg-zinc-800/30 px-5 py-3 border-t border-zinc-200/80 dark:border-zinc-800 flex flex-wrap gap-4 text-[11px] text-zinc-600 dark:text-zinc-400">
+        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-emerald-500 rounded-full"></span> Hadir</div>
+        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-amber-500 rounded-full"></span> Terlambat</div>
+        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-blue-500 rounded-full"></span> Sakit / Izin</div>
+        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-rose-500 rounded-full"></span> Alpha</div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        @page { size: A4; margin: 1cm; }
+        #main-sidebar, header, footer, .no-print { display: none !important; }
+        body { background: white !important; }
+        .page-section { break-inside: avoid; box-shadow: none !important; border-color: #e4e4e7 !important; }
+        .print-day-box { min-height: 75px !important; }
+    }
+</style>
+
+<script>
+    const USER_ID = "{{.ID}}";
+    const USER_TYPE = "{{.Type}}";
+
+    const now = new Date();
+    const yearSelect = document.getElementById('filter-year');
+    const currentYear = now.getFullYear();
+    for (let y = currentYear; y >= currentYear - 2; y--) {
+        yearSelect.innerHTML += `<option value="${y}" class="bg-white dark:bg-zinc-900">${y}</option>`;
+    }
+    document.getElementById('filter-month').value = (now.getMonth() + 1).toString().padStart(2, '0');
+
+    async function loadCalendar() {
+        const month = document.getElementById('filter-month').value;
+        const year = document.getElementById('filter-year').value;
+        const container = document.getElementById('calendar-grid');
+        container.innerHTML = '<div class="col-span-7 text-center py-10 text-zinc-400 text-xs no-print">Memuat data...</div>';
+
+        try {
+            const endpoint = USER_TYPE === "Siswa" ? "/admin/student/calendar" : "/admin/staff/calendar";
+            const res = await fetch(`${endpoint}?id=${encodeURIComponent(USER_ID)}&month=${month}&year=${year}`);
+            const response = await res.json();
+
+            if (response.stats) {
+                document.getElementById('stat-rate').innerText = response.stats.attendance_rate.toFixed(1) + '%';
+                document.getElementById('stat-working-days').innerText = response.stats.working_days + ' Hari Kerja';
+                document.getElementById('stat-present').innerText = response.stats.present;
+                document.getElementById('stat-late').innerText = response.stats.late;
+                document.getElementById('stat-permission').innerText = response.stats.permission;
+                document.getElementById('stat-sick').innerText = response.stats.sick;
+                document.getElementById('stat-alpha').innerText = response.stats.alpha;
+            }
+            renderGrid(year, month, response.calendar || {});
+        } catch (err) {
+            container.innerHTML = '<div class="col-span-7 text-center py-10 text-rose-500 text-xs no-print">Gagal memuat data.</div>';
+            console.error(err);
+        }
+    }
+
+    function renderGrid(year, month, logs) {
+        const container = document.getElementById('calendar-grid');
+        container.innerHTML = '';
+
+        const firstDay = new Date(year, month - 1, 1).getDay();
+        const daysInMonth = new Date(year, month, 0).getDate();
+
+        for (let i = 0; i < firstDay; i++) {
+            container.innerHTML += '<div></div>';
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            let eventsHtml = '';
+            if (logs[day]) {
+                logs[day].forEach(log => {
+                    let colorClass = 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700';
+                    let label = log.status;
+
+                    if (log.status === 'Datang' || log.status === 'Hadir') {
+                        colorClass = 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40';
+                        label = 'Hadir';
+                    } else if (log.status === 'Terlambat') {
+                        colorClass = 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/40';
+                    } else if (log.status.startsWith('Sakit') || log.status === 'Izin' || log.status === 'Dispensasi') {
+                        colorClass = 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/40';
+                    } else if (log.status === 'Alpha') {
+                        colorClass = 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/40';
+                    }
+
+                    eventsHtml += `
+                        <div class="text-[10px] px-1.5 py-0.5 rounded border ${colorClass} mb-1 flex justify-between items-center gap-1">
+                            <span class="font-medium truncate">${label}</span>
+                            <span class="font-mono shrink-0">${log.time || ''}</span>
+                        </div>
+                    `;
+                });
+            }
+
+            const isToday = (day === now.getDate() && (month - 1) === now.getMonth() && parseInt(year) === now.getFullYear());
+            const dayClass = isToday
+                ? 'bg-zinc-50 dark:bg-zinc-800/70 border-zinc-900 dark:border-zinc-200 ring-1 ring-zinc-900/20 dark:ring-zinc-200/20'
+                : 'bg-white dark:bg-zinc-900/60 border-zinc-200/80 dark:border-zinc-800';
+
+            container.innerHTML += `
+                <div class="min-h-[90px] border rounded-lg p-2 flex flex-col ${dayClass} print-day-box">
+                    <div class="text-right mb-1"><span class="text-[11px] font-bold font-mono ${isToday ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400'}">${day}</span></div>
+                    <div class="flex-1 overflow-y-auto">${eventsHtml}</div>
+                </div>
+            `;
+        }
+    }
+
+    loadCalendar();
+</script>
+
+{{template "admin_footer" .}}
