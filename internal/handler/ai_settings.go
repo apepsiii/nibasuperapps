@@ -1,4 +1,4 @@
-﻿package handler
+package handler
 
 import (
 	"bytes"
@@ -212,7 +212,7 @@ func UpdateAISettings(db *sql.DB) echo.HandlerFunc {
 		// SEC-10: Validate AI Base URL syntax & SSRF safety
 		if baseURL != "" {
 			if err := validateAIBaseURL(baseURL); err != nil {
-				return c.JSON(http.StatusBadRequest, map[string]string{"message": "Terjadi kesalahan server"})
+				return c.JSON(http.StatusBadRequest, map[string]string{"message": err.Error()})
 			}
 		}
 
