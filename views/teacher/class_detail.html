@@ -88,6 +88,11 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <button type="button" onclick="switchClassWorkspace('gradebook')" id="topGradebookBtn"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-xs font-semibold shadow-2xs transition-all">
+                    <i data-lucide="table-properties" class="w-3.5 h-3.5"></i>
+                    <span>Buku Nilai</span>
+                </button>
                 <button type="button" onclick="openNewMeetingModal()"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-semibold shadow-xs transition-all">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -122,8 +127,22 @@
             </div>
         </div>
 
+        <!-- Workspace Switcher Tabs -->
+        <div class="flex flex-wrap items-center gap-2 border-b border-zinc-200/80 dark:border-zinc-800 pb-3">
+            <button type="button" id="wsTabMeetings" onclick="switchClassWorkspace('meetings')"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 transition-all">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                <span>Sesi KBM & Penugasan</span>
+            </button>
+            <button type="button" id="wsTabGradebook" onclick="switchClassWorkspace('gradebook')"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all">
+                <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                <span>Buku Nilai & Rapor Kelas</span>
+            </button>
+        </div>
+
         <!-- Meeting List Section -->
-        <div class="space-y-4">
+        <div id="meetingsWorkspace" class="space-y-4">
             <div class="flex items-center justify-between">
                 <div>
                     <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
@@ -141,6 +160,95 @@
                 </div>
             </div>
         </div>
+
+        <!-- Gradebook Section -->
+        <section id="gradebookWorkspace" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                        <i data-lucide="graduation-cap" class="w-4 h-4 text-zinc-500"></i>
+                        <span>Buku Nilai Terpadu</span>
+                    </h3>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Rekap otomatis seluruh nilai tugas, kuis CBT, dan presensi KBM siswa</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="loadGradebook()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Muat Ulang</span>
+                    </button>
+                    <a id="gbExportExcelBtn" href="#"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-all">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                        <span>Ekspor Excel Buku Nilai</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Summary Stats -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-4">
+                    <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Rata-rata Kelas</div>
+                    <div id="gbStatAvg" class="text-2xl font-black text-zinc-900 dark:text-zinc-50 mt-1 font-mono">0</div>
+                </div>
+                <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-4">
+                    <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Siswa Tuntas (&ge; 75)</div>
+                    <div id="gbStatPass" class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 font-mono">0</div>
+                </div>
+                <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-4">
+                    <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Perlu Remedial (&lt; 75)</div>
+                    <div id="gbStatRemedial" class="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1 font-mono">0</div>
+                </div>
+                <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-4">
+                    <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Nilai Tertinggi</div>
+                    <div id="gbStatHighest" class="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1 font-mono">0</div>
+                </div>
+            </div>
+
+            <!-- Weight & Filter Controls -->
+            <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    <span class="font-semibold text-zinc-700 dark:text-zinc-300">Bobot Nilai:</span>
+                    <label class="inline-flex items-center gap-1.5">
+                        <span class="text-zinc-500">Tugas</span>
+                        <input id="gbWeightAssign" type="number" min="0" max="100" value="50" onchange="loadGradebook()"
+                            class="w-16 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-2 py-1 text-xs font-mono">
+                    </label>
+                    <label class="inline-flex items-center gap-1.5">
+                        <span class="text-zinc-500">Kuis</span>
+                        <input id="gbWeightQuiz" type="number" min="0" max="100" value="35" onchange="loadGradebook()"
+                            class="w-16 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-2 py-1 text-xs font-mono">
+                    </label>
+                    <label class="inline-flex items-center gap-1.5">
+                        <span class="text-zinc-500">Presensi</span>
+                        <input id="gbWeightAtt" type="number" min="0" max="100" value="15" onchange="loadGradebook()"
+                            class="w-16 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-2 py-1 text-xs font-mono">
+                    </label>
+                    <span id="gbEffectiveWeightsNote" class="text-[11px] text-zinc-400 font-mono"></span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input id="gbSearchInput" type="text" oninput="renderGradebookTable()" placeholder="Cari nama atau NIS siswa..."
+                        class="w-56 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
+                    <label class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300 cursor-pointer">
+                        <input id="gbRemedialOnly" type="checkbox" onchange="renderGradebookTable()" class="rounded border-zinc-300 dark:border-zinc-700">
+                        <span>Hanya Remedial (&lt;75)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Matrix Table -->
+            <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table id="gradebookTable" class="w-full text-left border-collapse text-xs">
+                        <thead id="gradebookThead" class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-500">
+                        </thead>
+                        <tbody id="gradebookTbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                            <tr><td class="p-6 text-center text-zinc-400">Pilih tab Buku Nilai untuk memuat data.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- Modal Tambah Pertemuan Baru -->
@@ -1574,6 +1682,133 @@
                 btn.innerHTML = originalHTML;
                 lucide.createIcons();
             }
+        }
+
+        let gradebookData = null;
+
+        function switchClassWorkspace(mode) {
+            const isGB = mode === 'gradebook';
+            document.getElementById('meetingsWorkspace').classList.toggle('hidden', isGB);
+            document.getElementById('journalSection').classList.toggle('hidden', isGB);
+            document.getElementById('gradebookWorkspace').classList.toggle('hidden', !isGB);
+
+            const tabM = document.getElementById('wsTabMeetings');
+            const tabG = document.getElementById('wsTabGradebook');
+            const activeCls = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 transition-all';
+            const inactiveCls = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all';
+            if (tabM) tabM.className = isGB ? inactiveCls : activeCls;
+            if (tabG) tabG.className = isGB ? activeCls : inactiveCls;
+
+            if (isGB) {
+                loadGradebook();
+            }
+        }
+
+        async function loadGradebook() {
+            const wA = document.getElementById('gbWeightAssign')?.value || 50;
+            const wQ = document.getElementById('gbWeightQuiz')?.value || 35;
+            const wT = document.getElementById('gbWeightAtt')?.value || 15;
+            const tbody = document.getElementById('gradebookTbody');
+            tbody.innerHTML = '<tr><td colspan="12" class="p-8 text-center text-xs text-zinc-400">Menghitung buku nilai...</td></tr>';
+
+            const exportBtn = document.getElementById('gbExportExcelBtn');
+            if (exportBtn) {
+                exportBtn.href = `/api/guru/gradebook/${assignmentID}/export-excel?w_assign=${encodeURIComponent(wA)}&w_quiz=${encodeURIComponent(wQ)}&w_att=${encodeURIComponent(wT)}`;
+            }
+
+            try {
+                const res = await fetch(`/api/guru/gradebook/${assignmentID}?w_assign=${encodeURIComponent(wA)}&w_quiz=${encodeURIComponent(wQ)}&w_att=${encodeURIComponent(wT)}`);
+                if (!res.ok) throw new Error('Gagal memuat buku nilai');
+                gradebookData = await res.json();
+
+                document.getElementById('gbStatAvg').textContent = gradebookData.summary?.class_avg ?? 0;
+                document.getElementById('gbStatPass').textContent = gradebookData.summary?.pass_count ?? 0;
+                document.getElementById('gbStatRemedial').textContent = gradebookData.summary?.need_remedial_count ?? 0;
+                document.getElementById('gbStatHighest').textContent = gradebookData.summary?.highest_score ?? 0;
+
+                const w = gradebookData.weights || { assignment: 0, quiz: 0, attendance: 0 };
+                document.getElementById('gbEffectiveWeightsNote').textContent = `Efektif: T ${w.assignment}% · K ${w.quiz}% · P ${w.attendance}%`;
+
+                renderGradebookTable();
+            } catch (err) {
+                console.error('loadGradebook error:', err);
+                tbody.innerHTML = '<tr><td colspan="12" class="p-6 text-center text-xs text-rose-500">Gagal memuat buku nilai kelas.</td></tr>';
+            }
+        }
+
+        function renderGradebookTable() {
+            if (!gradebookData) return;
+            const thead = document.getElementById('gradebookThead');
+            const tbody = document.getElementById('gradebookTbody');
+            const assignments = gradebookData.assignments || [];
+            const quizzes = gradebookData.quizzes || [];
+
+            thead.innerHTML = `
+                <tr>
+                    <th class="px-3 py-2.5 font-semibold sticky left-0 bg-zinc-50 dark:bg-zinc-900 z-10">Siswa</th>
+                    ${assignments.map((a, idx) => `<th class="px-2.5 py-2.5 text-center font-semibold whitespace-nowrap" title="${esc(a.title)} (Max ${a.max_points})">T${idx + 1}</th>`).join('')}
+                    <th class="px-2.5 py-2.5 text-center font-bold bg-zinc-100/70 dark:bg-zinc-800/60 whitespace-nowrap">Rata Tugas</th>
+                    ${quizzes.map((q, idx) => `<th class="px-2.5 py-2.5 text-center font-semibold whitespace-nowrap" title="${esc(q.title)}">K${idx + 1}</th>`).join('')}
+                    <th class="px-2.5 py-2.5 text-center font-bold bg-zinc-100/70 dark:bg-zinc-800/60 whitespace-nowrap">Rata Kuis</th>
+                    <th class="px-2.5 py-2.5 text-center font-semibold whitespace-nowrap">Presensi</th>
+                    <th class="px-3 py-2.5 text-center font-bold bg-zinc-100 dark:bg-zinc-800 whitespace-nowrap">Nilai Akhir</th>
+                    <th class="px-3 py-2.5 text-center font-semibold whitespace-nowrap">Predikat</th>
+                </tr>
+            `;
+
+            const query = (document.getElementById('gbSearchInput')?.value || '').trim().toLowerCase();
+            const remedialOnly = !!document.getElementById('gbRemedialOnly')?.checked;
+            const rows = (gradebookData.rows || []).filter(r => {
+                if (remedialOnly && r.final_score >= 75) return false;
+                if (query && !(`${r.name} ${r.nis}`.toLowerCase().includes(query))) return false;
+                return true;
+            });
+
+            const colSpan = 6 + assignments.length + quizzes.length;
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="${colSpan}" class="p-6 text-center text-xs text-zinc-400">Tidak ada data siswa yang sesuai filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(r => {
+                const predCls = r.predicate === 'A'
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                    : (r.predicate === 'B'
+                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
+                        : (r.predicate === 'C'
+                            ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                            : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'));
+                return `
+                    <tr class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30 transition-colors">
+                        <td class="px-3 py-2.5 sticky left-0 bg-white dark:bg-zinc-900 z-10 border-r border-zinc-100 dark:border-zinc-800 min-w-[170px]">
+                            <div class="font-semibold text-zinc-900 dark:text-zinc-100 truncate max-w-[190px]">${esc(r.name)}</div>
+                            <div class="text-[10px] font-mono text-zinc-400">${esc(r.nis)}</div>
+                        </td>
+                        ${(r.assignment_scores || []).map(as => {
+                            if (as.status === 'graded') {
+                                return `<td class="px-2.5 py-2.5 text-center font-mono ${as.percent_score >= 75 ? 'text-zinc-900 dark:text-zinc-100' : 'text-rose-600'}">${as.percent_score}</td>`;
+                            }
+                            if (as.status === 'submitted') {
+                                return `<td class="px-2.5 py-2.5 text-center text-[10px] font-semibold text-amber-600">Tunggu</td>`;
+                            }
+                            return `<td class="px-2.5 py-2.5 text-center font-mono text-zinc-400">-</td>`;
+                        }).join('')}
+                        <td class="px-2.5 py-2.5 text-center font-mono font-bold bg-zinc-50/80 dark:bg-zinc-800/40">${r.assignment_avg}</td>
+                        ${(r.quiz_scores || []).map(qs => {
+                            if (qs.status === 'completed' && qs.score !== null) {
+                                return `<td class="px-2.5 py-2.5 text-center font-mono ${qs.is_passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}">${qs.score}</td>`;
+                            }
+                            return `<td class="px-2.5 py-2.5 text-center font-mono text-zinc-400">-</td>`;
+                        }).join('')}
+                        <td class="px-2.5 py-2.5 text-center font-mono font-bold bg-zinc-50/80 dark:bg-zinc-800/40">${r.quiz_avg}</td>
+                        <td class="px-2.5 py-2.5 text-center font-mono whitespace-nowrap" title="H:${r.att_hadir} S:${r.att_sakit} I:${r.att_izin} A:${r.att_alpha}">${r.attendance_pct}%</td>
+                        <td class="px-3 py-2.5 text-center font-mono font-black text-sm bg-zinc-50 dark:bg-zinc-800/70 ${r.final_score >= 75 ? 'text-zinc-900 dark:text-zinc-50' : 'text-rose-600 dark:text-rose-400'}">${r.final_score}</td>
+                        <td class="px-3 py-2.5 text-center">
+                            <span class="inline-flex items-center justify-center w-7 h-6 rounded-md font-bold text-[11px] ${predCls}">${r.predicate}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         document.addEventListener('DOMContentLoaded', () => {

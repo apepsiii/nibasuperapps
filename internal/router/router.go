@@ -523,6 +523,8 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	guruAPI.POST("/assignments", handler.CreateMeetingAssignment(db))
 	guruAPI.GET("/assignments/:id/submissions", handler.GetAssignmentSubmissions(db))
 	guruAPI.POST("/submissions/grade", handler.GradeSubmission(db))
+	guruAPI.GET("/gradebook/:assignment_id", handler.GetTeacherGradebook(db))
+	guruAPI.GET("/gradebook/:assignment_id/export-excel", handler.ExportTeacherGradebookExcel(db))
 	guruAPI.POST("/quizzes", handler.CreateMeetingQuiz(db))
 	guruAPI.GET("/quizzes/:id/questions", handler.GetQuizQuestions(db))
 	guruAPI.POST("/quizzes/questions", handler.AddQuizQuestion(db))
@@ -596,6 +598,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 
 	// LMS Student Courses & Assignments
 	studentAPI.GET("/courses", handler.GetStudentCourses(db))
+	studentAPI.GET("/grades", handler.GetStudentGrades(db))
 	studentAPI.GET("/timetable", handler.GetStudentTimetable(db))
 	studentAPI.GET("/courses/:assignment_id", handler.GetStudentCourseDetail(db))
 	studentAPI.GET("/meetings/:meeting_id/discussions", handler.ListLMSDiscussions(db))
