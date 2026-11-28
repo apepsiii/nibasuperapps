@@ -796,6 +796,10 @@
 
                  loadMeetings();
                  loadClassJournals();
+                 const urlTab = new URLSearchParams(window.location.search).get('tab');
+                 if (urlTab === 'gradebook') {
+                     switchClassWorkspace('gradebook');
+                 }
              } catch (err) {
                 console.error('initClassData error:', err);
             }
