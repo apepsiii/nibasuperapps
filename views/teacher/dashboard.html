@@ -138,6 +138,28 @@
             </div>
         </div>
 
+        <!-- Section: Jadwal Mengajar Hari Ini & Mingguan -->
+        <section id="teacher-timetable" class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                        <i data-lucide="calendar-clock" class="w-4 h-4 text-zinc-500"></i>
+                        <span>Jadwal Mengajar <span id="teacherTodayName" class="text-zinc-500 font-normal text-xs"></span></span>
+                    </h3>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Terhubung otomatis dengan kelas KBM dan status pengisian jurnal hari ini</p>
+                </div>
+                <div class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/80 p-1 rounded-lg border border-zinc-200/70 dark:border-zinc-700/60 self-start sm:self-auto">
+                    <button type="button" onclick="setTeacherTTFilter('today')" id="tt-btn-today"
+                        class="px-3 py-1 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs transition-all">Hari Ini</button>
+                    <button type="button" onclick="setTeacherTTFilter('all')" id="tt-btn-all"
+                        class="px-3 py-1 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all">Mingguan</button>
+                </div>
+            </div>
+            <div id="teacherTimetableList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div class="col-span-full p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 text-xs text-zinc-500">Memuat jadwal mengajar...</div>
+            </div>
+        </section>
+
         <!-- Section: Kelas yang Diampu -->
         <div class="space-y-4">
             <div class="flex items-center justify-between">
@@ -153,7 +175,10 @@
                 </span>
             </div>
 
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
+                <a href="#teacher-timetable" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i> Jadwal Mengajar
+                </a>
                 <a href="#teacher-journals" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                     <i data-lucide="notebook-pen" class="w-3.5 h-3.5"></i> Jurnal Mengajar
                 </a>
@@ -271,6 +296,7 @@
                 document.getElementById('teacherNIP').textContent = data.profile.nip ? `NIP. ${data.profile.nip}` : 'Staff Pengajar';
 
                 renderClasses(data.assignments || []);
+                loadTeacherTimetable();
                 loadTeacherJournals();
                 loadTeacherAgenda();
                 loadTeacherNotifications();
@@ -284,6 +310,79 @@
                 `;
                 lucide.createIcons();
             }
+        }
+
+        let teacherTimetableSlots = [];
+        let teacherTTMode = 'today';
+
+        function escapeTTTeacher(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+        }
+
+        function setTeacherTTFilter(mode) {
+            teacherTTMode = mode;
+            const bToday = document.getElementById('tt-btn-today');
+            const bAll = document.getElementById('tt-btn-all');
+            if (mode === 'today') {
+                bToday.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs transition-all';
+                bAll.className = 'px-3 py-1 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all';
+            } else {
+                bAll.className = 'px-3 py-1 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs transition-all';
+                bToday.className = 'px-3 py-1 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all';
+            }
+            renderTeacherTimetable();
+        }
+
+        async function loadTeacherTimetable() {
+            const list = document.getElementById('teacherTimetableList');
+            try {
+                const res = await fetch('/api/guru/timetable');
+                const data = await res.json();
+                teacherTimetableSlots = data.slots || [];
+                const dayEl = document.getElementById('teacherTodayName');
+                if (dayEl && data.today_name) dayEl.textContent = `(${data.today_name})`;
+                renderTeacherTimetable();
+            } catch (_) {
+                if (list) list.innerHTML = '<div class="col-span-full p-5 rounded-xl border border-rose-200 text-xs text-rose-600">Gagal memuat jadwal mengajar.</div>';
+            }
+        }
+
+        function renderTeacherTimetable() {
+            const list = document.getElementById('teacherTimetableList');
+            if (!list) return;
+            const filtered = teacherTTMode === 'today'
+                ? teacherTimetableSlots.filter(s => s.is_today)
+                : teacherTimetableSlots;
+
+            if (!filtered.length) {
+                list.innerHTML = `<div class="col-span-full p-5 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 text-xs text-zinc-500">${teacherTTMode === 'today' ? 'Tidak ada jadwal mengajar hari ini.' : 'Belum ada jadwal mengajar yang ditetapkan oleh admin.'}</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(s => `
+                <div class="p-4 rounded-xl border ${s.is_today ? 'border-zinc-900/30 dark:border-zinc-200/30 bg-white dark:bg-zinc-900' : 'border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/60'} shadow-2xs flex flex-col justify-between gap-3">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200">
+                                ${escapeTTTeacher(s.day_name)} · ${escapeTTTeacher(s.start_time)}–${escapeTTTeacher(s.end_time)}
+                            </span>
+                            ${s.is_today ? (s.journal_filled_today
+                                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">Jurnal Terisi</span>'
+                                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40">Belum Isi Jurnal</span>') : ''}
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 leading-snug">${escapeTTTeacher(s.subject_name)}</h4>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">${escapeTTTeacher(s.class_name)}${s.room ? ' · Ruang ' + escapeTTTeacher(s.room) : ''}</p>
+                        </div>
+                    </div>
+                    <a href="/guru/class/${s.assignment_id}"
+                        class="inline-flex items-center justify-between px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-xs font-semibold transition-colors">
+                        <span>${s.is_today && !s.journal_filled_today ? 'Buka Kelas & Isi Jurnal' : 'Buka Kelas KBM'}</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+            `).join('');
+            lucide.createIcons();
         }
 
         async function loadTeacherAgenda() {

@@ -39,6 +39,11 @@
             <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
             <span>Plotting Guru (KBM)</span>
         </button>
+        <button type="button" onclick="switchAcademicTab('timetable')" id="tab-btn-timetable"
+            class="academic-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5">
+            <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
+            <span>Jadwal Pelajaran</span>
+        </button>
     </div>
 </div>
 
@@ -544,6 +549,62 @@
     </div>
 </div>
 
+<!-- TAB 7: JADWAL PELAJARAN MINGGUAN -->
+<div id="academic-tab-timetable" class="academic-tab-content hidden space-y-4">
+    <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100">Jadwal Pelajaran Mingguan (Timetable)</h3>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Atur jam mengajar per kelas & guru dengan deteksi bentrok otomatis</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <select id="tt-filter-class" onchange="loadTimetables()"
+                class="bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                <option value="">Semua Kelas</option>
+                {{range .Classes}}
+                <option value="{{.ID}}">{{.Name}}</option>
+                {{end}}
+            </select>
+            <select id="tt-filter-day" onchange="loadTimetables()"
+                class="bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                <option value="">Semua Hari</option>
+                <option value="1">Senin</option>
+                <option value="2">Selasa</option>
+                <option value="3">Rabu</option>
+                <option value="4">Kamis</option>
+                <option value="5">Jumat</option>
+                <option value="6">Sabtu</option>
+            </select>
+            <button type="button" onclick="openTimetableModal()"
+                class="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Tambah Slot Jadwal</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-zinc-50/80 dark:bg-zinc-900/80 border-b border-zinc-200/80 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+                    <tr>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Hari & Jam</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Kelas</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Mata Pelajaran</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Guru Pengampu</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Ruang</th>
+                        <th class="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="timetableTableBody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                    <tr>
+                        <td colspan="6" class="px-6 py-12 text-center text-zinc-400 dark:text-zinc-500 text-xs">Memuat jadwal pelajaran...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Subject -->
 <div id="modal-subject" class="modal-wrapper hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-xl shadow-xl w-full max-w-md p-6">
@@ -697,6 +758,66 @@
             <div class="pt-3 flex justify-end gap-2 border-t border-zinc-100 dark:border-zinc-800">
                 <button type="button" onclick="closeModal('modal-teacher-assignment')" class="px-3 py-1.5 text-xs text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg">Batal</button>
                 <button type="submit" class="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold">Tugaskan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Timetable Slot -->
+<div id="modal-timetable" class="modal-wrapper hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-xl shadow-xl w-full max-w-md p-6">
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+            <h3 class="font-semibold text-base text-zinc-900 dark:text-zinc-100" id="timetable-modal-title">Tambah Slot Jadwal</h3>
+            <button type="button" onclick="closeModal('modal-timetable')" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form id="form-timetable" onsubmit="saveTimetableForm(event)" class="space-y-3.5">
+            <input type="hidden" id="tt-id" name="id">
+            <div>
+                <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Penugasan Guru & Mapel *</label>
+                <select id="tt-assignment" name="assignment_id" required
+                    class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                    <option value="">Memuat plotting guru...</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Hari *</label>
+                <select id="tt-day" name="day_of_week" required
+                    class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                    <option value="1">Senin</option>
+                    <option value="2">Selasa</option>
+                    <option value="3">Rabu</option>
+                    <option value="4">Kamis</option>
+                    <option value="5">Jumat</option>
+                    <option value="6">Sabtu</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Jam Mulai *</label>
+                    <input type="time" id="tt-start" name="start_time" required
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Jam Selesai *</label>
+                    <input type="time" id="tt-end" name="end_time" required
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Ruang / Lab</label>
+                <input type="text" id="tt-room" name="room" placeholder="Contoh: R. XII RPL 1 / Lab Komputer"
+                    class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Catatan (Opsional)</label>
+                <input type="text" id="tt-notes" name="notes" placeholder="Misal: Praktik Kelompok A"
+                    class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+            </div>
+            <div class="pt-3 flex justify-end gap-2 border-t border-zinc-100 dark:border-zinc-800">
+                <button type="button" onclick="closeModal('modal-timetable')" class="px-3 py-1.5 text-xs text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg">Batal</button>
+                <button type="submit" class="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold">Simpan Jadwal</button>
             </div>
         </form>
     </div>
@@ -1132,6 +1253,7 @@
         originalSwitchAcademicTab(tab);
         if (tab === 'subjects') loadSubjects();
         if (tab === 'teaching') loadTeacherAssignments();
+        if (tab === 'timetable') loadTimetables();
     };
 
     // --- SUBJECTS JS ---
@@ -1376,6 +1498,154 @@
             } catch (err) {
                 Swal.fire({ icon: 'error', title: 'Error', text: 'Gagal menghapus penugasan' });
             }
+        }
+    }
+
+    // --- TIMETABLE (JADWAL PELAJARAN) JS ---
+    let timetableCache = [];
+    let teachingAssignmentsCache = [];
+
+    function escapeTT(str) {
+        return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    async function ensureTeachingAssignmentsForTimetable() {
+        const res = await fetch('/admin/teacher-assignments');
+        teachingAssignmentsCache = await res.json();
+        const select = document.getElementById('tt-assignment');
+        if (!select) return;
+        if (!Array.isArray(teachingAssignmentsCache) || teachingAssignmentsCache.length === 0) {
+            select.innerHTML = '<option value="">Belum ada plotting guru — isi tab Plotting Guru dahulu</option>';
+            return;
+        }
+        select.innerHTML = '<option value="">-- Pilih Guru, Mapel & Kelas --</option>' +
+            teachingAssignmentsCache.map(a => `<option value="${a.id}">${escapeTT(a.class_name)} · ${escapeTT(a.subject_name)} (${escapeTT(a.staff_name)})</option>`).join('');
+    }
+
+    async function loadTimetables() {
+        const tbody = document.getElementById('timetableTableBody');
+        const classId = document.getElementById('tt-filter-class')?.value || '';
+        const day = document.getElementById('tt-filter-day')?.value || '';
+        const params = new URLSearchParams();
+        if (classId) params.set('class_id', classId);
+        if (day) params.set('day', day);
+
+        try {
+            const res = await fetch('/admin/timetables' + (params.toString() ? '?' + params.toString() : ''));
+            timetableCache = await res.json();
+            renderTimetableTable(timetableCache);
+        } catch (err) {
+            if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-xs text-rose-500">Gagal memuat jadwal pelajaran</td></tr>';
+        }
+    }
+
+    function renderTimetableTable(rows) {
+        const tbody = document.getElementById('timetableTableBody');
+        if (!tbody) return;
+        if (!Array.isArray(rows) || rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-12 text-center text-zinc-400 dark:text-zinc-500 text-xs">Belum ada slot jadwal pelajaran. Pastikan Plotting Guru sudah diisi lalu klik "Tambah Slot Jadwal".</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map(r => `
+            <tr class="hover:bg-zinc-50/60 dark:hover:bg-zinc-800/30 transition-colors">
+                <td class="px-4 py-3">
+                    <div class="font-semibold text-xs text-zinc-900 dark:text-zinc-100">${escapeTT(r.day_name)}</div>
+                    <div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">${escapeTT(r.start_time)} – ${escapeTT(r.end_time)}</div>
+                </td>
+                <td class="px-4 py-3 font-semibold text-xs text-zinc-900 dark:text-zinc-100">${escapeTT(r.class_name)}</td>
+                <td class="px-4 py-3">
+                    <div class="flex items-center gap-2.5">
+                        <img src="${escapeTT(r.banner_url || '/assets/banners/general.svg')}" alt="" class="w-10 h-6 rounded object-cover border border-zinc-200 dark:border-zinc-700 shrink-0">
+                        <div>
+                            <div class="font-semibold text-xs text-zinc-900 dark:text-zinc-100">${escapeTT(r.subject_name)}</div>
+                            <div class="text-[11px] font-mono text-zinc-400">${escapeTT(r.subject_code)}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-4 py-3 text-xs text-zinc-700 dark:text-zinc-300">${escapeTT(r.staff_name)}</td>
+                <td class="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">${escapeTT(r.room || '-')}</td>
+                <td class="px-4 py-3 text-right">
+                    <div class="flex items-center justify-end gap-1">
+                        <button type="button" onclick="editTimetableModal(${r.id})"
+                            class="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition-colors">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="deleteTimetable(${r.id})"
+                            class="p-1.5 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md transition-colors">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    async function openTimetableModal() {
+        document.getElementById('form-timetable').reset();
+        document.getElementById('tt-id').value = '';
+        document.getElementById('timetable-modal-title').textContent = 'Tambah Slot Jadwal';
+        await ensureTeachingAssignmentsForTimetable();
+        openModal('modal-timetable');
+    }
+
+    async function editTimetableModal(id) {
+        const slot = timetableCache.find(x => x.id === id);
+        if (!slot) return;
+        await ensureTeachingAssignmentsForTimetable();
+        document.getElementById('tt-id').value = slot.id;
+        document.getElementById('tt-assignment').value = slot.assignment_id;
+        document.getElementById('tt-day').value = slot.day_of_week;
+        document.getElementById('tt-start').value = slot.start_time;
+        document.getElementById('tt-end').value = slot.end_time;
+        document.getElementById('tt-room').value = slot.room || '';
+        document.getElementById('tt-notes').value = slot.notes || '';
+        document.getElementById('timetable-modal-title').textContent = 'Edit Slot Jadwal';
+        openModal('modal-timetable');
+    }
+
+    async function saveTimetableForm(e) {
+        e.preventDefault();
+        const id = document.getElementById('tt-id').value;
+        const fd = new FormData(document.getElementById('form-timetable'));
+        const url = id ? `/admin/timetable/update/${id}` : '/admin/timetable/add';
+        try {
+            const res = await fetch(url, { method: 'POST', body: fd });
+            const data = await res.json();
+            if (res.ok) {
+                closeModal('modal-timetable');
+                loadTimetables();
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: data.message, timer: 1200, showConfirmButton: false });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Jadwal Bentrok / Gagal', text: data.message });
+            }
+        } catch (err) {
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan sistem' });
+        }
+    }
+
+    async function deleteTimetable(id) {
+        const confirm = await Swal.fire({
+            title: 'Hapus Slot Jadwal?',
+            text: 'Slot jadwal pelajaran ini akan dihapus.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            confirmButtonText: 'Ya, Hapus',
+            cancelButtonText: 'Batal'
+        });
+        if (!confirm.isConfirmed) return;
+        try {
+            const res = await fetch(`/admin/timetable/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (res.ok) {
+                loadTimetables();
+                Swal.fire({ icon: 'success', title: 'Terhapus', text: data.message, timer: 1200, showConfirmButton: false });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: data.message });
+            }
+        } catch (err) {
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Gagal menghapus jadwal' });
         }
     }
 </script>

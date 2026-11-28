@@ -1041,6 +1041,19 @@ func runSQLiteMigrations(db *sql.DB) {
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_student_leave_requests_student ON student_leave_requests(student_id, status)`,
 		`CREATE INDEX IF NOT EXISTS idx_student_leave_requests_status ON student_leave_requests(status, start_date)`,
+		`CREATE TABLE IF NOT EXISTS class_timetables (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			assignment_id INTEGER NOT NULL,
+			day_of_week INTEGER NOT NULL,
+			start_time TEXT NOT NULL,
+			end_time TEXT NOT NULL,
+			room TEXT DEFAULT '',
+			notes TEXT DEFAULT '',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (assignment_id) REFERENCES teacher_assignments(id) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_class_timetables_assignment ON class_timetables(assignment_id, day_of_week)`,
+		`CREATE INDEX IF NOT EXISTS idx_class_timetables_day_time ON class_timetables(day_of_week, start_time)`,
 	}
 	for _, ddl := range schema {
 		if _, err := db.Exec(ddl); err != nil {
@@ -1877,6 +1890,19 @@ func runMySQLMigrations(db *sql.DB) {
 		)`,
 		`CREATE INDEX idx_student_leave_requests_student ON student_leave_requests(student_id, status)`,
 		`CREATE INDEX idx_student_leave_requests_status ON student_leave_requests(status, start_date)`,
+		`CREATE TABLE IF NOT EXISTS class_timetables (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			assignment_id INT NOT NULL,
+			day_of_week INT NOT NULL,
+			start_time VARCHAR(10) NOT NULL,
+			end_time VARCHAR(10) NOT NULL,
+			room VARCHAR(100) DEFAULT '',
+			notes TEXT DEFAULT '',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (assignment_id) REFERENCES teacher_assignments(id) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX idx_class_timetables_assignment ON class_timetables(assignment_id, day_of_week)`,
+		`CREATE INDEX idx_class_timetables_day_time ON class_timetables(day_of_week, start_time)`,
 	}
 	for _, ddl := range schema {
 		if _, err := db.Exec(ddl); err != nil {

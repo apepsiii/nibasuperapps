@@ -316,6 +316,10 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.GET("/teacher-assignments", handler.GetTeacherAssignments(db))
 	admin.POST("/teacher-assignment/add", handler.AddTeacherAssignment(db))
 	admin.DELETE("/teacher-assignment/:id", handler.DeleteTeacherAssignment(db))
+	admin.GET("/timetables", handler.AdminGetTimetables(db))
+	admin.POST("/timetable/add", handler.AdminAddTimetable(db))
+	admin.POST("/timetable/update/:id", handler.AdminUpdateTimetable(db))
+	admin.DELETE("/timetable/:id", handler.AdminDeleteTimetable(db))
 
 	admin.GET("/holidays", handler.GetHolidays(db))
 	admin.GET("/academic-calendar", handler.GetAcademicCalendar(db))
@@ -487,6 +491,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 
 	guruAPI := e.Group("/api/guru", handler.TeacherAuth(db))
 	guruAPI.GET("/profile", handler.GetTeacherProfile(db))
+	guruAPI.GET("/timetable", handler.GetTeacherTimetable(db))
 	guruAPI.PUT("/password", handler.TeacherChangePassword(db))
 	guruAPI.GET("/meetings/:assignment_id", handler.GetTeacherMeetings(db))
 	guruAPI.POST("/meetings", handler.CreateTeacherMeeting(db))
@@ -591,6 +596,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 
 	// LMS Student Courses & Assignments
 	studentAPI.GET("/courses", handler.GetStudentCourses(db))
+	studentAPI.GET("/timetable", handler.GetStudentTimetable(db))
 	studentAPI.GET("/courses/:assignment_id", handler.GetStudentCourseDetail(db))
 	studentAPI.GET("/meetings/:meeting_id/discussions", handler.ListLMSDiscussions(db))
 	studentAPI.POST("/discussions", handler.CreateLMSDiscussion(db))
