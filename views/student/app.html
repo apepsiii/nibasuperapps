@@ -780,6 +780,22 @@
                     </div>
 
                     <div class="px-5 mt-4">
+                        <div class="soft-card p-4 bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200/70 flex items-center justify-between gap-3 mb-4">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-2xl bg-purple-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                                    <i class="ph-bold ph-file-plus text-lg"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h3 class="text-xs font-bold text-slate-900">Tidak Masuk Sekolah?</h3>
+                                    <p class="text-[11px] text-slate-500 truncate">Ajukan izin / surat sakit secara online</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="openLeaveRequestModal()"
+                                class="px-3.5 py-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-sm transition-all flex-shrink-0">
+                                Ajukan Izin
+                            </button>
+                        </div>
+
                         <div class="soft-card p-5">
                             <div class="flex justify-between items-center mb-6">
                                 <button onclick="prevMonth()"
@@ -821,15 +837,27 @@
                             </div>
                         </div>
                     </div>
-                    <div class="px-5 mt-6 mb-8">
-                        <h3 class="text-sm font-bold text-text-main mb-3">Detail Kehadiran</h3>
-                        <div id="attendance-detail" class="soft-card p-6 text-center">
-                            <div
-                                class="w-14 h-14 rounded-3xl bg-purple-50 text-brand-blue flex items-center justify-center mx-auto mb-3 shadow-icon">
-                                <i class="ph-fill ph-calendar-check text-2xl"></i>
+                    <div class="px-5 mt-6 mb-8 space-y-6">
+                        <div>
+                            <h3 class="text-sm font-bold text-text-main mb-3">Detail Kehadiran</h3>
+                            <div id="attendance-detail" class="soft-card p-6 text-center">
+                                <div
+                                    class="w-14 h-14 rounded-3xl bg-purple-50 text-brand-blue flex items-center justify-center mx-auto mb-3 shadow-icon">
+                                    <i class="ph-fill ph-calendar-check text-2xl"></i>
+                                </div>
+                                <p class="font-semibold text-text-main mb-1">Pilih Tanggal</p>
+                                <p class="text-xs text-text-muted">Ketuk tanggal di kalender untuk melihat detail.</p>
                             </div>
-                            <p class="font-semibold text-text-main mb-1">Pilih Tanggal</p>
-                            <p class="text-xs text-text-muted">Ketuk tanggal di kalender untuk melihat detail.</p>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-sm font-bold text-text-main">Riwayat Pengajuan Izin</h3>
+                                <button type="button" onclick="openLeaveRequestModal()" class="text-xs font-bold text-purple-600 hover:text-purple-700">+ Ajukan Baru</button>
+                            </div>
+                            <div id="studentLeaveList" class="space-y-2.5">
+                                <div class="soft-card p-5 text-center text-xs text-text-muted">Memuat riwayat izin...</div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1654,6 +1682,74 @@
             </div>
         </div>
 
+        <!-- LEAVE REQUEST MODAL (PENGAJUAN IZIN / SAKIT ONLINE) -->
+        <div id="leaveRequestModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+            style="display:none!important">
+            <div class="bg-white rounded-t-[36px] sm:rounded-[36px] w-full max-w-md p-6 max-h-[90vh] overflow-y-auto shadow-2xl border border-purple-100/70">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl bg-purple-50 border border-purple-200/60 text-purple-600 flex items-center justify-center text-xl">
+                            <i class="ph-fill ph-file-text"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-base text-slate-900 leading-tight">Ajukan Izin / Sakit</h3>
+                            <p class="text-xs text-slate-500">Kirim permohonan ketidakhadiran ke sekolah</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeLeaveRequestModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors cursor-pointer">
+                        <i class="ph-bold ph-x text-base"></i>
+                    </button>
+                </div>
+
+                <form id="leaveRequestForm" onsubmit="submitLeaveRequest(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Jenis Ketidakhadiran</label>
+                        <select id="leaveTypeInput" name="leave_type" required
+                            class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600">
+                            <option value="Sakit">Sakit</option>
+                            <option value="Izin">Izin Keluarga / Pribadi</option>
+                            <option value="Dispensasi">Dispensasi Sekolah / Lomba</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Mulai</label>
+                            <input type="date" id="leaveStartDate" name="start_date" required
+                                class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Selesai</label>
+                            <input type="date" id="leaveEndDate" name="end_date" required
+                                class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Alasan / Keterangan</label>
+                        <textarea id="leaveReason" name="reason" rows="3" required maxlength="1000"
+                            placeholder="Contoh: Demam sejak semalam, beristirahat di rumah"
+                            class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Bukti Surat Dokter / Wali (Opsional)</label>
+                        <input type="file" id="leaveAttachment" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf"
+                            class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
+                        <p class="text-[11px] text-slate-400 mt-1">Format JPG, PNG, WEBP, atau PDF (maks. 5 MB)</p>
+                    </div>
+                    <div id="leaveFormError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-2xl px-3.5 py-2.5 font-medium"></div>
+                    <div class="flex gap-2.5 pt-2">
+                        <button type="button" onclick="closeLeaveRequestModal()"
+                            class="flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit" id="leaveSubmitBtn"
+                            class="flex-1 py-3 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-md transition-all">
+                            Kirim Pengajuan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <!-- VIEW BELAJAR / LMS KBM -->
         <div id="view-belajar" class="view-section">
             <div class="px-5 pt-6 pb-24">
@@ -2067,7 +2163,10 @@
                 const mainContent = document.getElementById('main-content');
                 if (mainContent) mainContent.scrollTop = 0;
 
-                if (tabName === 'presensi' && Object.keys(calendarData).length === 0) loadCalendar();
+                if (tabName === 'presensi') {
+                    if (Object.keys(calendarData).length === 0) loadCalendar();
+                    loadStudentLeaveRequests();
+                }
                 if (tabName === 'english') loadEnglishTab();
                 if (tabName === 'poin') loadPoinPage();
                 if (tabName === 'belajar') loadStudentCourses();
@@ -4383,6 +4482,119 @@
                 } finally {
                     btn.disabled = false;
                     btn.innerHTML = orig;
+                }
+            }
+
+            // ===== PENGAJUAN IZIN / SAKIT ONLINE =====
+            function escapeLeaveHtml(str) {
+                return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+            }
+
+            function openLeaveRequestModal() {
+                const m = document.getElementById('leaveRequestModal');
+                const today = new Date().toISOString().split('T')[0];
+                const startEl = document.getElementById('leaveStartDate');
+                const endEl = document.getElementById('leaveEndDate');
+                const errEl = document.getElementById('leaveFormError');
+                if (startEl && !startEl.value) startEl.value = today;
+                if (endEl && !endEl.value) endEl.value = today;
+                if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+                if (m) m.style.setProperty('display', 'flex', 'important');
+            }
+
+            function closeLeaveRequestModal() {
+                const m = document.getElementById('leaveRequestModal');
+                if (m) m.style.setProperty('display', 'none', 'important');
+            }
+
+            async function loadStudentLeaveRequests() {
+                const listEl = document.getElementById('studentLeaveList');
+                if (!listEl) return;
+                try {
+                    const res = await fetch('/api/student/leave-requests');
+                    const items = await res.json();
+                    if (!Array.isArray(items) || items.length === 0) {
+                        listEl.innerHTML = '<div class="soft-card p-5 text-center text-xs text-text-muted">Belum ada pengajuan izin atau sakit.</div>';
+                        return;
+                    }
+                    const statusBadge = {
+                        pending: '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Menunggu</span>',
+                        approved: '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Disetujui</span>',
+                        rejected: '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Ditolak</span>'
+                    };
+                    listEl.innerHTML = items.map(it => `
+                        <div class="soft-card p-4 border border-slate-100 space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-bold text-slate-900">${escapeLeaveHtml(it.leave_type)}</span>
+                                        <span class="text-[11px] text-slate-500 font-medium">${escapeLeaveHtml(it.start_date)}${it.end_date && it.end_date !== it.start_date ? ' s.d. ' + escapeLeaveHtml(it.end_date) : ''}</span>
+                                    </div>
+                                    <p class="text-xs text-slate-600 mt-1">${escapeLeaveHtml(it.reason)}</p>
+                                </div>
+                                ${statusBadge[it.status] || escapeLeaveHtml(it.status)}
+                            </div>
+                            ${it.admin_note ? `<div class="text-[11px] bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2 text-slate-600">Catatan Admin: ${escapeLeaveHtml(it.admin_note)}</div>` : ''}
+                            <div class="flex items-center justify-between pt-1">
+                                <div>
+                                    ${it.attachment_url ? `<a href="${escapeLeaveHtml(it.attachment_url)}" target="_blank" class="text-[11px] font-bold text-purple-600 hover:underline">Lihat Lampiran</a>` : ''}
+                                </div>
+                                ${it.status === 'pending' ? `<button type="button" onclick="cancelLeaveRequest(${it.id})" class="text-[11px] font-bold text-rose-600 hover:underline">Batalkan</button>` : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                } catch (e) {
+                    listEl.innerHTML = '<div class="soft-card p-5 text-center text-xs text-rose-500">Gagal memuat riwayat izin.</div>';
+                }
+            }
+
+            async function submitLeaveRequest(e) {
+                e.preventDefault();
+                const btn = document.getElementById('leaveSubmitBtn');
+                const errEl = document.getElementById('leaveFormError');
+                if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+                const origText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Mengirim...';
+
+                try {
+                    const fd = new FormData(e.target);
+                    const res = await fetch('/api/student/leave-requests', { method: 'POST', body: fd });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        if (errEl) {
+                            errEl.textContent = data.message || 'Gagal mengirim pengajuan.';
+                            errEl.classList.remove('hidden');
+                        }
+                        return;
+                    }
+                    e.target.reset();
+                    closeLeaveRequestModal();
+                    loadStudentLeaveRequests();
+                    alert(data.message || 'Pengajuan izin berhasil dikirim!');
+                } catch (err) {
+                    if (errEl) {
+                        errEl.textContent = 'Terjadi kesalahan jaringan.';
+                        errEl.classList.remove('hidden');
+                    }
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = origText;
+                }
+            }
+
+            async function cancelLeaveRequest(id) {
+                if (!confirm('Batalkan pengajuan izin ini?')) return;
+                try {
+                    const res = await fetch(`/api/student/leave-requests/${id}`, { method: 'DELETE' });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok) {
+                        loadStudentLeaveRequests();
+                    } else {
+                        alert(data.message || 'Gagal membatalkan pengajuan.');
+                    }
+                } catch (err) {
+                    alert('Terjadi kesalahan jaringan.');
                 }
             }
         </script>

@@ -49,6 +49,12 @@
         <span>Presensi Guru & Staff</span>
         <span class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-zinc-200 dark:bg-zinc-700 text-zinc-800 dark:text-zinc-200">{{.StaffAttendanceStats.PresentStaff}}/{{.StaffAttendanceStats.TotalStaff}}</span>
     </button>
+    <button type="button" onclick="switchAttTab('leaves')" id="tab-btn-leaves"
+        class="px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300">
+        <i data-lucide="file-text" class="w-4 h-4"></i>
+        <span>Pengajuan Izin / Sakit</span>
+        <span id="leaves-pending-badge" class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">0</span>
+    </button>
 </div>
 
 <!-- ========================================== -->
@@ -493,6 +499,84 @@
 </div>
 
 <!-- ========================================== -->
+<!-- TAB 3: PENGAJUAN IZIN / SAKIT ONLINE       -->
+<!-- ========================================== -->
+<div id="att-tab-leaves" class="hidden space-y-6">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Menunggu Review</p>
+                <h3 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mt-1 font-mono" id="leave-stat-pending">0</h3>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-200/60 dark:border-amber-800/40">
+                <i data-lucide="clock" class="w-5 h-5"></i>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Disetujui</p>
+                <h3 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mt-1 font-mono" id="leave-stat-approved">0</h3>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200/60 dark:border-emerald-800/40">
+                <i data-lucide="check-circle" class="w-5 h-5"></i>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 uppercase tracking-wider">Ditolak</p>
+                <h3 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mt-1 font-mono" id="leave-stat-rejected">0</h3>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-200/60 dark:border-rose-800/40">
+                <i data-lucide="x-circle" class="w-5 h-5"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100">Antrean Pengajuan Izin / Sakit Siswa</h3>
+            </div>
+            <div class="flex items-center gap-2">
+                <select id="leave-status-filter" onchange="loadLeaveRequests()"
+                    class="text-xs bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-950/10">
+                    <option value="pending">Menunggu Review</option>
+                    <option value="approved">Disetujui</option>
+                    <option value="rejected">Ditolak</option>
+                    <option value="all">Semua Status</option>
+                </select>
+                <button type="button" onclick="loadLeaveRequests()"
+                    class="px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-zinc-50/80 dark:bg-zinc-900/80 border-b border-zinc-100 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+                    <tr>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Siswa</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Jenis</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Tanggal</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Alasan</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Lampiran</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider">Status</th>
+                        <th class="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="table-leave-requests-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                    <tr>
+                        <td colspan="7" class="px-4 py-12 text-center text-zinc-400 dark:text-zinc-500 text-xs">Memuat data pengajuan izin...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
 <!-- MODALS                                     -->
 <!-- ========================================== -->
 
@@ -711,38 +795,47 @@
         const dateInput = document.getElementById('prayer-date-input');
         if (dateInput) dateInput.value = today;
 
-        // Check hash in URL (e.g. #staff or #students)
+        // Check hash in URL (e.g. #staff, #leaves, or #students)
         if (window.location.hash === '#staff') {
             switchAttTab('staff');
+        } else if (window.location.hash === '#leaves') {
+            switchAttTab('leaves');
         } else {
             switchAttTab('students');
         }
+        loadLeaveRequests();
     });
 
     function switchAttTab(tab) {
         currentAttTab = tab;
         const studentTab = document.getElementById('att-tab-students');
         const staffTab = document.getElementById('att-tab-staff');
+        const leavesTab = document.getElementById('att-tab-leaves');
         const studentBtn = document.getElementById('tab-btn-students');
         const staffBtn = document.getElementById('tab-btn-staff');
+        const leavesBtn = document.getElementById('tab-btn-leaves');
         const manualLabel = document.getElementById('btn-manual-label');
 
+        const activeCls = 'px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 shadow-xs';
+        const inactiveCls = 'px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300';
+
+        [studentTab, staffTab, leavesTab].forEach(el => { if (el) el.classList.add('hidden'); });
+        [studentBtn, staffBtn, leavesBtn].forEach(el => { if (el) el.className = inactiveCls; });
+
         if (tab === 'staff') {
-            studentTab.classList.add('hidden');
-            staffTab.classList.remove('hidden');
-
-            staffBtn.className = 'px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 shadow-xs';
-            studentBtn.className = 'px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300';
-
+            if (staffTab) staffTab.classList.remove('hidden');
+            if (staffBtn) staffBtn.className = activeCls;
             if (manualLabel) manualLabel.textContent = 'Presensi Staff';
             window.location.hash = 'staff';
+        } else if (tab === 'leaves') {
+            if (leavesTab) leavesTab.classList.remove('hidden');
+            if (leavesBtn) leavesBtn.className = activeCls;
+            if (manualLabel) manualLabel.textContent = 'Presensi Siswa';
+            window.location.hash = 'leaves';
+            loadLeaveRequests();
         } else {
-            staffTab.classList.add('hidden');
-            studentTab.classList.remove('hidden');
-
-            studentBtn.className = 'px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 shadow-xs';
-            staffBtn.className = 'px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300';
-
+            if (studentTab) studentTab.classList.remove('hidden');
+            if (studentBtn) studentBtn.className = activeCls;
             if (manualLabel) manualLabel.textContent = 'Presensi Siswa';
             window.location.hash = 'students';
         }
@@ -897,6 +990,136 @@
             }
         } catch (e) {
             Swal.fire('Error', 'Koneksi ke server gagal', 'error');
+        }
+    }
+
+    function escapeAttr(str) {
+        return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    async function loadLeaveRequests() {
+        const filterEl = document.getElementById('leave-status-filter');
+        const status = filterEl ? filterEl.value : 'pending';
+        const tbody = document.getElementById('table-leave-requests-body');
+        try {
+            const res = await fetch(`/admin/leave-requests?status=${encodeURIComponent(status)}`);
+            const data = await res.json();
+            const counts = data.counts || {};
+            const items = data.items || [];
+
+            const badgeEl = document.getElementById('leaves-pending-badge');
+            if (badgeEl) badgeEl.textContent = counts.pending ?? 0;
+            const sPen = document.getElementById('leave-stat-pending');
+            const sApp = document.getElementById('leave-stat-approved');
+            const sRej = document.getElementById('leave-stat-rejected');
+            if (sPen) sPen.textContent = counts.pending ?? 0;
+            if (sApp) sApp.textContent = counts.approved ?? 0;
+            if (sRej) sRej.textContent = counts.rejected ?? 0;
+
+            if (!tbody) return;
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-12 text-center text-zinc-400 dark:text-zinc-500 text-xs">Tidak ada pengajuan izin pada filter ini.</td></tr>';
+                return;
+            }
+
+            const statusMap = {
+                pending: '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40">Menunggu</span>',
+                approved: '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">Disetujui</span>',
+                rejected: '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40">Ditolak</span>'
+            };
+
+            tbody.innerHTML = items.map(it => `
+                <tr class="hover:bg-zinc-50/60 dark:hover:bg-zinc-800/30 transition-colors">
+                    <td class="px-4 py-3">
+                        <div class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">${escapeAttr(it.student_name)}</div>
+                        <div class="text-[11px] text-zinc-500 dark:text-zinc-400">${escapeAttr(it.class_name)} · NIS ${escapeAttr(it.nis)}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700">${escapeAttr(it.leave_type)}</span>
+                    </td>
+                    <td class="px-4 py-3 text-xs font-mono text-zinc-700 dark:text-zinc-300">
+                        ${escapeAttr(it.start_date)}${it.end_date && it.end_date !== it.start_date ? '<br><span class="text-[10px] text-zinc-400">s.d. ' + escapeAttr(it.end_date) + '</span>' : ''}
+                    </td>
+                    <td class="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-300 max-w-xs">
+                        <div class="line-clamp-2">${escapeAttr(it.reason)}</div>
+                        ${it.admin_note ? `<div class="text-[10px] text-zinc-400 mt-0.5">Catatan: ${escapeAttr(it.admin_note)}</div>` : ''}
+                    </td>
+                    <td class="px-4 py-3 text-xs">
+                        ${it.attachment_url ? `<a href="${escapeAttr(it.attachment_url)}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 font-medium text-[11px]">Lihat Bukti</a>` : '<span class="text-zinc-400">-</span>'}
+                    </td>
+                    <td class="px-4 py-3">${statusMap[it.status] || escapeAttr(it.status)}</td>
+                    <td class="px-4 py-3 text-right space-x-1">
+                        ${it.status === 'pending' ? `
+                            <button type="button" onclick="approveLeaveRequest(${it.id})" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors">Setujui</button>
+                            <button type="button" onclick="rejectLeaveRequest(${it.id})" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition-colors">Tolak</button>
+                        ` : '<span class="text-[11px] text-zinc-400">Selesai</span>'}
+                    </td>
+                </tr>
+            `).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        } catch (err) {
+            if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-12 text-center text-rose-500 text-xs">Gagal memuat data pengajuan izin.</td></tr>';
+        }
+    }
+
+    async function approveLeaveRequest(id) {
+        const result = await Swal.fire({
+            title: 'Setujui Pengajuan Izin?',
+            input: 'text',
+            inputLabel: 'Catatan Admin (opsional)',
+            inputPlaceholder: 'Misal: Surat dokter sudah diverifikasi',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Setujui',
+            cancelButtonText: 'Batal'
+        });
+        if (!result.isConfirmed) return;
+
+        try {
+            const res = await fetch(`/admin/leave-requests/${id}/approve`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ note: result.value || '' })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                Swal.fire({ icon: 'success', title: 'Disetujui', text: data.message || 'Izin disetujui', timer: 1600, showConfirmButton: false });
+                loadLeaveRequests();
+            } else {
+                Swal.fire('Gagal', data.message || 'Gagal menyetujui izin', 'error');
+            }
+        } catch (e) {
+            Swal.fire('Error', 'Koneksi gagal', 'error');
+        }
+    }
+
+    async function rejectLeaveRequest(id) {
+        const result = await Swal.fire({
+            title: 'Tolak Pengajuan Izin?',
+            input: 'text',
+            inputLabel: 'Alasan Penolakan',
+            inputPlaceholder: 'Misal: Lampiran surat tidak jelas',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            confirmButtonText: 'Tolak Pengajuan',
+            cancelButtonText: 'Batal'
+        });
+        if (!result.isConfirmed) return;
+
+        try {
+            const res = await fetch(`/admin/leave-requests/${id}/reject`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ note: result.value || '' })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                Swal.fire({ icon: 'success', title: 'Ditolak', text: data.message || 'Izin ditolak', timer: 1500, showConfirmButton: false });
+                loadLeaveRequests();
+            } else {
+                Swal.fire('Gagal', data.message || 'Gagal menolak izin', 'error');
+            }
+        } catch (e) {
+            Swal.fire('Error', 'Koneksi gagal', 'error');
         }
     }
 </script>

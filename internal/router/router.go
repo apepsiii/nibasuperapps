@@ -12,10 +12,10 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 
-	"belsekolah/internal/config"
-	"belsekolah/internal/handler"
-	appMiddleware "belsekolah/internal/middleware"
-	"belsekolah/internal/service"
+	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/handler"
+	appMiddleware "nibasuperapps/internal/middleware"
+	"nibasuperapps/internal/service"
 )
 
 type templateRenderer struct {
@@ -332,7 +332,10 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.POST("/points/adjust-bulk", handler.BulkAdjustPoints(db))
 
 	admin.GET("/points/student-profile", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "student_point_profile.html", nil)
+		return c.Render(http.StatusOK, "student_point_profile.html", map[string]interface{}{
+			"PageTitle": "Profil Poin Siswa",
+			"Username":  "Admin",
+		})
 	})
 	admin.GET("/point-rules-v2", handler.GetPointRulesV2(db))
 	admin.POST("/point-claims", handler.SubmitPointClaim(db))
@@ -340,7 +343,10 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.POST("/point-claims/:id/approve", handler.ApprovePointClaim(db))
 	admin.POST("/point-claims/:id/reject", handler.RejectPointClaim(db))
 	admin.GET("/point-claims-page", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "admin_point_claims.html", nil)
+		return c.Render(http.StatusOK, "point_claims.html", map[string]interface{}{
+			"PageTitle": "Validasi Klaim Poin",
+			"Username":  "Admin",
+		})
 	})
 
 	admin.GET("/point-rewards", handler.GetPointRewards(db))
@@ -373,6 +379,9 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.GET("/attendance/sheet", handler.GetClassAttendanceSheet(db))
 	admin.POST("/attendance/bulk", handler.BulkAttendance(db))
 	admin.POST("/attendance/settings", handler.UpdateAttendanceSettings(db))
+	admin.GET("/leave-requests", handler.AdminGetLeaveRequests(db))
+	admin.POST("/leave-requests/:id/approve", handler.AdminApproveLeaveRequest(db))
+	admin.POST("/leave-requests/:id/reject", handler.AdminRejectLeaveRequest(db))
 
 	admin.GET("/prayer/attendance", handler.GetPrayerAttendance(db))
 	admin.POST("/prayer/attendance", handler.BulkPrayerAttendance(db))
@@ -565,6 +574,9 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	studentAPI.POST("/announcement/:id/read", handler.MarkAnnouncementRead(db))
 	studentAPI.POST("/announcements/read-all", handler.MarkAllAnnouncementsRead(db))
 	studentAPI.GET("/doa", handler.GetDailyPrayers())
+	studentAPI.GET("/leave-requests", handler.GetStudentLeaveRequests(db))
+	studentAPI.POST("/leave-requests", handler.SubmitStudentLeaveRequest(db, storageService))
+	studentAPI.DELETE("/leave-requests/:id", handler.CancelStudentLeaveRequest(db, storageService))
 
 	// LMS Student Courses & Assignments
 	studentAPI.GET("/courses", handler.GetStudentCourses(db))

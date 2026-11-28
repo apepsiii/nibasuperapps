@@ -11,7 +11,7 @@ import (
 	_ "github.com/go-sql-driver/mysql"
 	_ "modernc.org/sqlite"
 
-	"belsekolah/internal/config"
+	"nibasuperapps/internal/config"
 )
 
 var dbDriver string
@@ -1023,6 +1023,24 @@ func runSQLiteMigrations(db *sql.DB) {
 			FOREIGN KEY (bank_question_id) REFERENCES lms_question_bank(id) ON DELETE CASCADE
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_lms_question_bank_staff ON lms_question_bank(staff_id, subject_id)`,
+		`CREATE TABLE IF NOT EXISTS student_leave_requests (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			student_id INTEGER NOT NULL,
+			leave_type TEXT NOT NULL DEFAULT 'Izin',
+			start_date TEXT NOT NULL,
+			end_date TEXT NOT NULL,
+			reason TEXT NOT NULL,
+			attachment_url TEXT DEFAULT '',
+			attachment_key TEXT DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'pending',
+			admin_note TEXT DEFAULT '',
+			reviewed_by TEXT DEFAULT '',
+			reviewed_at DATETIME,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_student_leave_requests_student ON student_leave_requests(student_id, status)`,
+		`CREATE INDEX IF NOT EXISTS idx_student_leave_requests_status ON student_leave_requests(status, start_date)`,
 	}
 	for _, ddl := range schema {
 		if _, err := db.Exec(ddl); err != nil {
@@ -1841,6 +1859,24 @@ func runMySQLMigrations(db *sql.DB) {
 		`CREATE INDEX idx_lms_question_bank_staff ON lms_question_bank(staff_id, subject_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_student_points_student ON student_points(student_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_student_points_timestamp ON student_points(timestamp)`,
+		`CREATE TABLE IF NOT EXISTS student_leave_requests (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			student_id INT NOT NULL,
+			leave_type VARCHAR(30) NOT NULL DEFAULT 'Izin',
+			start_date VARCHAR(20) NOT NULL,
+			end_date VARCHAR(20) NOT NULL,
+			reason TEXT NOT NULL,
+			attachment_url VARCHAR(500) DEFAULT '',
+			attachment_key VARCHAR(500) DEFAULT '',
+			status VARCHAR(20) NOT NULL DEFAULT 'pending',
+			admin_note TEXT DEFAULT '',
+			reviewed_by VARCHAR(100) DEFAULT '',
+			reviewed_at DATETIME,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX idx_student_leave_requests_student ON student_leave_requests(student_id, status)`,
+		`CREATE INDEX idx_student_leave_requests_status ON student_leave_requests(status, start_date)`,
 	}
 	for _, ddl := range schema {
 		if _, err := db.Exec(ddl); err != nil {
