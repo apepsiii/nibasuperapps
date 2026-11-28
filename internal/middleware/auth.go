@@ -6,8 +6,8 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/internal/config"
-	"belsekolah/internal/handler"
+	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/handler"
 )
 
 // AlreadyLoggedIn redirects to /admin if user is already logged in

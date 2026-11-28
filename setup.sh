@@ -35,17 +35,15 @@ if [ "$EUID" -ne 0 ]; then
   exit 1
 fi
 
-# --- Find the binary: prefer a bare `smartbell`/`nibasuperapps`,
-# --- otherwise the newest smartbell_linux_* file. ---
+# --- Find the binary: prefer a bare `nibasuperapps`/`smartbell`,
+# --- otherwise the newest nibasuperapps_linux_* / smartbell_linux_* file. ---
 detect_binary() {
-    local preferred
-    for c in smartbell nibasuperapps app; do
+    for c in nibasuperapps smartbell app; do
         if [ -f "$APP_DIR/$c" ] && [ -x "$APP_DIR/$c" ]; then
             echo "$c"
             return
         fi
     done
-    # newest smartbell_linux_<arch>
     local arch
     arch=$(uname -m 2>/dev/null)
     case "$arch" in
@@ -55,18 +53,23 @@ detect_binary() {
     esac
     if [ -n "$arch" ]; then
         local found
-        found=$(ls -t "$APP_DIR"/smartbell_linux_${arch} 2>/dev/null | head -1)
-        if [ -n "$found" ]; then echo "$(basename "$found")"; return; fi
+        for pattern in "nibasuperapps_linux_${arch}" "smartbell_linux_${arch}"; do
+            found=$(ls -t "$APP_DIR"/$pattern 2>/dev/null | head -1)
+            if [ -n "$found" ]; then echo "$(basename "$found")"; return; fi
+        done
     fi
-    found=$(ls -t "$APP_DIR"/smartbell_linux_* 2>/dev/null | head -1)
-    if [ -n "$found" ]; then echo "$(basename "$found")"; return; fi
+    local found
+    for pattern in "nibasuperapps_linux_*" "smartbell_linux_*"; do
+        found=$(ls -t "$APP_DIR"/$pattern 2>/dev/null | head -1)
+        if [ -n "$found" ]; then echo "$(basename "$found")"; return; fi
+    done
     echo ""
 }
 
 CURRENT_BIN=$(detect_binary)
 if [ -z "$CURRENT_BIN" ]; then
     echo "❌ Binary tidak ditemukan di $APP_DIR"
-    echo "   Upload binary (smartbell_linux_amd64 / arm64) ke folder ini."
+    echo "   Upload binary (nibasuperapps / nibasuperapps_linux_amd64 / arm64) ke folder ini."
     exit 1
 fi
 echo "[*] Binary terdeteksi: $CURRENT_BIN"
@@ -150,13 +153,12 @@ EOF
         echo ""
         echo "--- Update Aplikasi ---"
 
-        # Find new binary (any smartbell_linux_* newer than current, or a .new file)
+        # Find new binary (any nibasuperapps_linux_* / smartbell_linux_* or a .new file)
         NEW_BIN=""
-        for c in "$APP_DIR/smartbell.new" "$APP_DIR/$CURRENT_BIN.new"; do
+        for c in "$APP_DIR/nibasuperapps.new" "$APP_DIR/$CURRENT_BIN.new" "$APP_DIR/smartbell.new"; do
             if [ -f "$c" ]; then NEW_BIN="$c"; break; fi
         done
         if [ -z "$NEW_BIN" ]; then
-            # newest smartbell_linux_* that is different from current
             arch=$(uname -m 2>/dev/null)
             case "$arch" in
                 x86_64)        arch="amd64" ;;
@@ -164,16 +166,22 @@ EOF
                 *)             arch="" ;;
             esac
             if [ -n "$arch" ]; then
-                NEW_BIN=$(ls -t "$APP_DIR"/smartbell_linux_${arch} 2>/dev/null | head -1)
+                for pattern in "nibasuperapps_linux_${arch}" "smartbell_linux_${arch}"; do
+                    NEW_BIN=$(ls -t "$APP_DIR"/$pattern 2>/dev/null | head -1)
+                    if [ -n "$NEW_BIN" ]; then break; fi
+                done
             fi
             if [ -z "$NEW_BIN" ]; then
-                NEW_BIN=$(ls -t "$APP_DIR"/smartbell_linux_* 2>/dev/null | head -1)
+                for pattern in "nibasuperapps_linux_*" "smartbell_linux_*"; do
+                    NEW_BIN=$(ls -t "$APP_DIR"/$pattern 2>/dev/null | head -1)
+                    if [ -n "$NEW_BIN" ]; then break; fi
+                done
             fi
         fi
 
         if [ -z "$NEW_BIN" ] || [ ! -f "$NEW_BIN" ]; then
             echo "❌ Binary baru tidak ditemukan."
-            echo "   Upload smartbell_linux_<arch> (atau rename ke smartbell.new) di $APP_DIR"
+            echo "   Upload nibasuperapps_linux_<arch> (atau rename ke nibasuperapps.new) di $APP_DIR"
             break
         fi
 

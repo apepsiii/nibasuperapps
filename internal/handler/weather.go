@@ -8,7 +8,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/internal/config"
+	"nibasuperapps/internal/config"
 )
 
 const openWeatherBaseURL = "https://api.openweathermap.org/data/2.5"

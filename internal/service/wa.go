@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"belsekolah/pkg/onesender"
+	"nibasuperapps/pkg/onesender"
 	"database/sql"
 )
 

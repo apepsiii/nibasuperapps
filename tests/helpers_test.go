@@ -18,10 +18,10 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	_ "modernc.org/sqlite"
 
-	"belsekolah/internal/config"
-	"belsekolah/internal/handler"
-	"belsekolah/internal/repository"
-	"belsekolah/internal/router"
+	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/handler"
+	"nibasuperapps/internal/repository"
+	"nibasuperapps/internal/router"
 )
 
 // TestMain sets the working directory to the repository root so relative paths

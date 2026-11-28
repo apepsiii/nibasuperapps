@@ -17,8 +17,8 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/stretchr/testify/assert"
 
-	"belsekolah/internal/handler"
-	appMiddleware "belsekolah/internal/middleware"
+	"nibasuperapps/internal/handler"
+	appMiddleware "nibasuperapps/internal/middleware"
 )
 
 func TestAdminModularLayout_StislaMeridian(t *testing.T) {

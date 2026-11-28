@@ -34,7 +34,7 @@ jobs:
           
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build \
             -ldflags="-s -w -X main.Version=${VERSION} -X main.BuildDate=${BUILD_DATE} -X main.GitCommit=${GIT_COMMIT}" \
-            -o bell-apps .
+            -o nibasuperapps .
 
       - name: Setup SSH & Cloudflare Tunnel
         env:
@@ -80,25 +80,25 @@ jobs:
         id: deploy
         run: |
           echo "Uploading production binary..."
-          scp bell-apps armbian-server:/tmp/bell-apps-new
+          scp nibasuperapps armbian-server:/tmp/nibasuperapps-new
 
-          echo "Applying update to /var/www/bell-apps with health check and auto-rollback..."
+          echo "Applying update to /var/www/nibasuperapps with health check and auto-rollback..."
           ssh armbian-server << 'EOF'
             set -e
 
-            PROD_DIR="/var/www/bell-apps"
-            SERVICE="bell-apps.service"
+            PROD_DIR="/var/www/nibasuperapps"
+            SERVICE="nibasuperapps.service"
             HEALTH_URL="http://localhost:8080/health"
 
             # 1. Backup binary lama
-            if [ -f "$PROD_DIR/bell-apps" ]; then
-              echo "Membuat cadangan: $PROD_DIR/bell-apps.bak"
-              cp -f "$PROD_DIR/bell-apps" "$PROD_DIR/bell-apps.bak"
+            if [ -f "$PROD_DIR/nibasuperapps" ]; then
+              echo "Membuat cadangan: $PROD_DIR/nibasuperapps.bak"
+              cp -f "$PROD_DIR/nibasuperapps" "$PROD_DIR/nibasuperapps.bak"
             fi
 
             # 2. Swap binary baru
-            mv -f /tmp/bell-apps-new "$PROD_DIR/bell-apps"
-            chmod +x "$PROD_DIR/bell-apps"
+            mv -f /tmp/nibasuperapps-new "$PROD_DIR/nibasuperapps"
+            chmod +x "$PROD_DIR/nibasuperapps"
 
             # 3. Restart service
             echo "Restarting $SERVICE..."
@@ -120,8 +120,8 @@ jobs:
             # 5. Rollback jika health check gagal
             if [ $SUCCESS -ne 1 ]; then
               echo "❌ Health check GAGAL! Memulai auto-rollback..."
-              if [ -f "$PROD_DIR/bell-apps.bak" ]; then
-                cp -f "$PROD_DIR/bell-apps.bak" "$PROD_DIR/bell-apps"
+              if [ -f "$PROD_DIR/nibasuperapps.bak" ]; then
+                cp -f "$PROD_DIR/nibasuperapps.bak" "$PROD_DIR/nibasuperapps"
                 sudo systemctl restart "$SERVICE"
                 echo "✓ Rollback ke binary cadangan berhasil dipulihkan."
               fi

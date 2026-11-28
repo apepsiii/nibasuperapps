@@ -17,10 +17,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/crypto/bcrypt"
 
-	"belsekolah/internal/config"
-	"belsekolah/internal/handler"
-	appMiddleware "belsekolah/internal/middleware"
-	"belsekolah/internal/router"
+	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/handler"
+	appMiddleware "nibasuperapps/internal/middleware"
+	"nibasuperapps/internal/router"
 )
 
 // --- SEC-05: Attendance & WA Test Endpoint Security ---

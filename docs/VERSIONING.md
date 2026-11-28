@@ -84,7 +84,7 @@ $LDFLAGS="-s -w -X main.Version=$VERSION -X main.BuildDate=$BUILD_DATE -X main.G
 $env:GOOS="linux"
 $env:GOARCH="arm64"
 $env:CGO_ENABLED="0"
-go build -ldflags="$LDFLAGS" -o dist/smartbell_linux_arm64 .
+go build -ldflags="$LDFLAGS" -o dist/nibasuperapps_linux_arm64 .
 ```
 
 ### Linux/Mac (via build.sh)
@@ -142,8 +142,8 @@ Format: `MAJOR.MINOR.PATCH`
 
 4. **Deploy**
    ```bash
-   scp dist/smartbell_linux_arm64 user@vps:/opt/nibasuperappsv2/
-   ssh user@vps "cd /opt/nibasuperappsv2 && sudo bash setup.sh"
+   scp dist/nibasuperapps_linux_arm64 user@vps:/opt/nibasuperapps/
+   ssh user@vps "cd /opt/nibasuperapps && sudo bash setup.sh"
    ```
 
 ## Configuration Files
@@ -190,7 +190,7 @@ rm dist/*
 VERSION=2.1.0 sh build.sh
 
 # Verify
-./dist/smartbell_linux_arm64 --help 2>&1 | grep version
+./dist/nibasuperapps_linux_arm64 --help 2>&1 | grep version
 ```
 
 ### Version masih "v1.3.0" di UI
@@ -199,8 +199,8 @@ VERSION=2.1.0 sh build.sh
 
 **Solusi:**
 1. Hard refresh browser (Ctrl+Shift+R)
-2. Restart service: `sudo systemctl restart nibasuperappsv2`
-3. Check logs: `journalctl -u nibasuperappsv2 -n 50`
+2. Restart service: `sudo systemctl restart nibasuperapps`
+3. Check logs: `journalctl -u nibasuperapps -n 50`
 
 ### Git commit "unknown"
 
@@ -209,7 +209,7 @@ VERSION=2.1.0 sh build.sh
 **Solusi:**
 ```bash
 # Build di dalam git repo
-cd /path/to/bell-apps
+cd /path/to/nibasuperapps
 git status  # verify repo
 sh build.sh
 ```

@@ -12,7 +12,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/internal/service"
+	"nibasuperapps/internal/service"
 )
 
 // --- TEACHER MATERIALS ---

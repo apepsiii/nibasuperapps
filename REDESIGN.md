@@ -1,6 +1,6 @@
 # 🎨 Master Plan Redesain UI SMK NIBA Super Apps (Gaya shadcn)
 
-Dokumen ini adalah cetak biru (*blueprint*) dan panduan eksekusi untuk meredesain seluruh antarmuka aplikasi **SMK NIBA Super Apps (`bell-apps`)** dari tampilan bertema *Stisla* lama menjadi antarmuka modern, minimalis, dan elegan bergaya **shadcn/ui**, dengan mengadopsi prinsip semantik dan token dari repositori **[`codylindley/shadcn-html`](https://github.com/codylindley/shadcn-html)**.
+Dokumen ini adalah cetak biru (*blueprint*) dan panduan eksekusi untuk meredesain seluruh antarmuka aplikasi **SMK NIBA Super Apps (`nibasuperapps`)** dari tampilan bertema *Stisla* lama menjadi antarmuka modern, minimalis, dan elegan bergaya **shadcn/ui**, dengan mengadopsi prinsip semantik dan token dari repositori **[`codylindley/shadcn-html`](https://github.com/codylindley/shadcn-html)**.
 
 ---
 

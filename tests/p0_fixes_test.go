@@ -14,8 +14,8 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/stretchr/testify/assert"
 
-	"belsekolah/internal/handler"
-	"belsekolah/internal/repository"
+	"nibasuperapps/internal/handler"
+	"nibasuperapps/internal/repository"
 )
 
 // --- P0-1: RecordViolation Success and Escalation ---

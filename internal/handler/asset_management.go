@@ -1,4 +1,4 @@
-﻿package handler
+package handler
 
 import (
 	"database/sql"
@@ -10,7 +10,7 @@ import (
 	"github.com/labstack/echo/v4"
 	qrcode "github.com/skip2/go-qrcode"
 
-	"belsekolah/internal/models"
+	"nibasuperapps/internal/models"
 )
 
 // =====================

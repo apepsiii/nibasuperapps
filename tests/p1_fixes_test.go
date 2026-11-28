@@ -13,7 +13,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/stretchr/testify/assert"
 
-	"belsekolah/internal/handler"
+	"nibasuperapps/internal/handler"
 )
 
 // --- P1-1: Attendance Isolation for Students Without RFID (LOG-06) ---

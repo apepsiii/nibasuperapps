@@ -15,7 +15,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/internal/handler"
+	"nibasuperapps/internal/handler"
 )
 
 // setWebhookSecret configures the shared secret used to sign webhook test

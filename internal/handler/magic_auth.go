@@ -19,9 +19,9 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/internal/config"
-	"belsekolah/internal/service"
-	"belsekolah/pkg/utils"
+	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/service"
+	"nibasuperapps/pkg/utils"
 )
 
 const (

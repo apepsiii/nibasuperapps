@@ -128,7 +128,7 @@ Sistem informasi sekolah terpadu untuk SMK berbasis web — menggabungkan absens
 ## Struktur Proyek
 
 ```
-bell-apps/
+nibasuperapps/
 ├── main.go                      # Entry point & App struct
 ├── config.yaml                  # Konfigurasi server & database
 ├── internal/
@@ -227,14 +227,14 @@ bell-apps/
 ### 1. Clone & Build
 
 ```bash
-git clone https://github.com/apepsiii/bell-apps.git
-cd bell-apps
+git clone https://github.com/apepsiii/nibasuperapps.git
+cd nibasuperapps
 
 # Build
-go build -o bell-apps .
+go build -o nibasuperapps .
 
 # Jalankan
-./bell-apps
+./nibasuperapps
 ```
 
 Server berjalan di `http://localhost:8080` secara default.
@@ -243,10 +243,10 @@ Server berjalan di `http://localhost:8080` secara default.
 
 ```bash
 # Linux/ARM64 (Raspberry Pi, server ARM)
-GOOS=linux GOARCH=arm64 go build -o bell-apps-arm64 .
+GOOS=linux GOARCH=arm64 go build -o nibasuperapps-arm64 .
 
 # Linux AMD64
-GOOS=linux GOARCH=amd64 go build -o bell-apps-linux .
+GOOS=linux GOARCH=amd64 go build -o nibasuperapps-linux .
 ```
 
 ### 3. Face Service (opsional)
@@ -284,7 +284,7 @@ database:
   driver: "mysql"
   host: "localhost"
   port: "3306"
-  name: "bellsekolah"
+  name: "nibasuperapps"
   user: "root"
   password: "yourpassword"
 ```

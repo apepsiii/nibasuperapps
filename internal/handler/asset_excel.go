@@ -12,7 +12,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/xuri/excelize/v2"
 
-	"belsekolah/internal/models"
+	"nibasuperapps/internal/models"
 )
 
 // ExportAssetsExcel exports all or filtered assets to a professional Excel (.xlsx) spreadsheet

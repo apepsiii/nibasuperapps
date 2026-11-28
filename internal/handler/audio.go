@@ -1,4 +1,4 @@
-﻿package handler
+package handler
 
 import (
 	"database/sql"
@@ -12,7 +12,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/internal/config"
+	"nibasuperapps/internal/config"
 )
 
 const (

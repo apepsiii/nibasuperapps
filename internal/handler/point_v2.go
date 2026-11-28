@@ -9,7 +9,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/internal/repository"
+	"nibasuperapps/internal/repository"
 )
 
 // =====================

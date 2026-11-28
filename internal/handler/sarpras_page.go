@@ -11,8 +11,8 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/internal/config"
-	"belsekolah/internal/models"
+	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/models"
 )
 
 // parseSqliteIntPtr safely converts interface{} values from SQLite into *int

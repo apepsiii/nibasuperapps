@@ -13,8 +13,8 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/internal/config"
-	"belsekolah/internal/repository"
+	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/repository"
 )
 
 // BackupDatabase creates a zip file containing the SQLite database and uploaded assets

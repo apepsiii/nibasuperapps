@@ -14,8 +14,8 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/stretchr/testify/assert"
 
-	"belsekolah/internal/handler"
-	"belsekolah/internal/repository"
+	"nibasuperapps/internal/handler"
+	"nibasuperapps/internal/repository"
 )
 
 // --- P2-1: Face Attendance Dynamic Late Threshold & Points (LOG-10 & LOG-11) ---

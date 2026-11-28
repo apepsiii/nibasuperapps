@@ -31,7 +31,7 @@ jobs:
           echo "Building for ARM64 with commit ${GIT_COMMIT}..."
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build \
             -ldflags="-s -w -X main.Version=dev -X main.BuildDate=${BUILD_DATE} -X main.GitCommit=${GIT_COMMIT}" \
-            -o bell-apps .
+            -o nibasuperapps .
 
       - name: Setup SSH & Cloudflare Tunnel
         env:
@@ -76,15 +76,15 @@ jobs:
       - name: Deploy to Staging Server
         run: |
           echo "Uploading binary to staging..."
-          scp bell-apps armbian-server:/tmp/bell-apps-staging
+          scp nibasuperapps armbian-server:/tmp/nibasuperapps-staging
 
-          echo "Applying update & restarting bell-apps-dev service..."
+          echo "Applying update & restarting nibasuperapps-dev service..."
           ssh armbian-server << 'EOF'
             set -e
-            mkdir -p /var/www/bell-apps-dev
-            mv -f /tmp/bell-apps-staging /var/www/bell-apps-dev/bell-apps
-            chmod +x /var/www/bell-apps-dev/bell-apps
-            sudo systemctl restart bell-apps-dev.service
+            mkdir -p /var/www/nibasuperapps-dev
+            mv -f /tmp/nibasuperapps-staging /var/www/nibasuperapps-dev/nibasuperapps
+            chmod +x /var/www/nibasuperapps-dev/nibasuperapps
+            sudo systemctl restart nibasuperapps-dev.service
           EOF
 
       - name: Health Check Staging

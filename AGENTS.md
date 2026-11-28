@@ -1,4 +1,4 @@
-# AI Agents & Maintainer Instructions — SMK NIBA Super Apps (`bell-apps`)
+# AI Agents & Maintainer Instructions — SMK NIBA Super Apps (`nibasuperapps`)
 
 File ini adalah instruksi operasional untuk AI Coding Agent (Gemini, Claude, Copilot, ChatGPT) dan pengembang dalam memelihara, memodifikasi, dan mengeksekusi redesain sistem **SMK NIBA Super Apps**.
 

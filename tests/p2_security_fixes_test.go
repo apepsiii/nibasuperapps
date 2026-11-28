@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/crypto/bcrypt"
 
-	"belsekolah/internal/config"
-	"belsekolah/internal/handler"
-	"belsekolah/internal/router"
+	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/handler"
+	"nibasuperapps/internal/router"
 )
 
 // --- SEC-09: Rate Limiter IP Extraction Hardening (Anti-Spoofing) ---

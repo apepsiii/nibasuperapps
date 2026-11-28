@@ -13,7 +13,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"golang.org/x/crypto/bcrypt"
 
-	"belsekolah/internal/config"
+	"nibasuperapps/internal/config"
 )
 
 type adminSession struct {

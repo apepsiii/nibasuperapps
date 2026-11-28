@@ -200,7 +200,7 @@ func GetDBConfig() DatabaseConfig {
 		Port:     getEnv("DB_PORT", "3306"),
 		User:     getEnv("DB_USER", "root"),
 		Password: getEnv("DB_PASSWORD", ""),
-		Name:     getEnv("DB_NAME", "bell"),
+		Name:     getEnv("DB_NAME", "nibasuperapps"),
 		Path:     getEnv("DB_PATH", "./database.db"),
 	}
 }

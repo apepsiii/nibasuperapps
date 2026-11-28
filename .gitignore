@@ -6,11 +6,16 @@
 bell.exe
 bell_linux
 bell_arm64
+bell-apps
+nibasuperapps
+nibasuperapps-linux
+nibasuperapps-arm64
 smartbell*
 *.pdb
 
 # Build artifacts (cross-compiled binaries + deploy folders)
 smartbell_v*_linux_*
+nibasuperapps-vps-*.zip
 deploy_*/
 dist/
 

@@ -9,9 +9,9 @@ import (
 	"github.com/labstack/echo/v4"
 	"golang.org/x/crypto/bcrypt"
 
-	"belsekolah/internal/config"
-	"belsekolah/pkg/qrcode"
-	"belsekolah/pkg/utils"
+	"nibasuperapps/internal/config"
+	"nibasuperapps/pkg/qrcode"
+	"nibasuperapps/pkg/utils"
 )
 
 func AddStudent(db *sql.DB) echo.HandlerFunc {

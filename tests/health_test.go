@@ -10,7 +10,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/stretchr/testify/assert"
 
-	"belsekolah/internal/router"
+	"nibasuperapps/internal/router"
 )
 
 func TestHealthCheckEndpoint(t *testing.T) {

@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/bcrypt"
 
-	"belsekolah/internal/handler"
-	"belsekolah/internal/service"
+	"nibasuperapps/internal/handler"
+	"nibasuperapps/internal/service"
 )
 
 func TestLMSSubjectsAndAssignments(t *testing.T) {

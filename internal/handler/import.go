@@ -10,7 +10,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/pkg/utils"
+	"nibasuperapps/pkg/utils"
 )
 
 func ImportStudents(db *sql.DB) echo.HandlerFunc {

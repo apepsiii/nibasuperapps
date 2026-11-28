@@ -19,11 +19,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/crypto/bcrypt"
 
-	"belsekolah/internal/config"
-	"belsekolah/internal/handler"
-	appMiddleware "belsekolah/internal/middleware"
-	"belsekolah/internal/repository"
-	"belsekolah/internal/router"
+	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/handler"
+	appMiddleware "nibasuperapps/internal/middleware"
+	"nibasuperapps/internal/repository"
+	"nibasuperapps/internal/router"
 )
 
 // --- SEC-01: Zip Slip Path Traversal Protection ---

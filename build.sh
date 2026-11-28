@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Script Build & Package Deployment VPS (Linux amd64)
-# SMK NIBA Super Apps (bell-apps)
+# SMK NIBA Super Apps (nibasuperapps)
 # ==============================================================================
 
 set -e
@@ -17,8 +17,8 @@ echo -e "${CYAN}   SMK NIBA Super Apps - Build Deployment VPS Linux   ${NC}"
 echo -e "${CYAN}======================================================${NC}"
 
 DIST_DIR="dist"
-APP_NAME="bell-apps"
-# Format penamaan dengan penanda waktu: TAHUNBULANTANGGAL_JAMMENIT (cth: bell-apps-vps-20261017_2135.zip)
+APP_NAME="nibasuperapps"
+# Format penamaan dengan penanda waktu: TAHUNBULANTANGGAL_JAMMENIT (cth: nibasuperapps-vps-20261017_2135.zip)
 TIMESTAMP=$(date +"%Y%m%d_%H%M")
 ZIP_NAME="${APP_NAME}-vps-${TIMESTAMP}.zip"
 
@@ -73,8 +73,8 @@ After=network.target
 [Service]
 Type=simple
 User=root
-WorkingDirectory=/var/www/bell-apps
-ExecStart=/var/www/bell-apps/bell-apps
+WorkingDirectory=/var/www/nibasuperapps
+ExecStart=/var/www/nibasuperapps/nibasuperapps
 Restart=always
 RestartSec=5
 LimitNOFILE=65535
@@ -92,8 +92,8 @@ cat << 'EOF' > "${DIST_DIR}/install.sh"
 # Script instalasi otomatis di VPS
 set -e
 
-INSTALL_DIR="/var/www/bell-apps"
-SERVICE_NAME="bell-apps"
+INSTALL_DIR="/var/www/nibasuperapps"
+SERVICE_NAME="nibasuperapps"
 
 echo "=== Memulai Instalasi ${SERVICE_NAME} di VPS ==="
 
@@ -107,14 +107,14 @@ mkdir -p "${INSTALL_DIR}/public/assets/signage"
 # 2. Salin binary & file pendukung jika dijalankan dari luar INSTALL_DIR
 if [ "$(pwd)" != "${INSTALL_DIR}" ]; then
     echo "Menyalin file ke ${INSTALL_DIR}..."
-    cp -f bell-apps "${INSTALL_DIR}/"
+    cp -f nibasuperapps "${INSTALL_DIR}/"
     [ -f config.yaml ] && cp -n config.yaml "${INSTALL_DIR}/"
     cp -rn public "${INSTALL_DIR}/" 2>/dev/null || true
     [ -f "${SERVICE_NAME}.service" ] && cp -f "${SERVICE_NAME}.service" "${INSTALL_DIR}/"
 fi
 
 # 3. Beri permission eksekusi
-chmod +x "${INSTALL_DIR}/bell-apps"
+chmod +x "${INSTALL_DIR}/nibasuperapps"
 
 # 4. Pasang Systemd Service
 if [ -f "${SERVICE_NAME}.service" ] || [ -f "/etc/systemd/system/${SERVICE_NAME}.service" ]; then
@@ -126,7 +126,7 @@ if [ -f "${SERVICE_NAME}.service" ] || [ -f "/etc/systemd/system/${SERVICE_NAME}
     echo "Service ${SERVICE_NAME} berhasil diaktifkan dan dijalankan!"
     echo "Cek status dengan: systemctl status ${SERVICE_NAME}"
 else
-    echo "File service tidak ditemukan, jalankan manual: cd ${INSTALL_DIR} && ./bell-apps"
+    echo "File service tidak ditemukan, jalankan manual: cd ${INSTALL_DIR} && ./nibasuperapps"
 fi
 
 echo "=== Instalasi Selesai! ==="
@@ -174,6 +174,6 @@ echo -e "Cara upload & deploy di VPS:"
 echo -e "  1. Upload ${YELLOW}${DIST_DIR}/${ZIP_NAME}${NC} ke VPS:"
 echo -e "     ${CYAN}scp ${DIST_DIR}/${ZIP_NAME} root@IP_VPS:/tmp/${NC}"
 echo -e "  2. Di terminal VPS, ekstrak dan jalankan installer:"
-echo -e "     ${CYAN}mkdir -p /var/www/bell-apps && unzip -o /tmp/${ZIP_NAME} -d /var/www/bell-apps${NC}"
-echo -e "     ${CYAN}cd /var/www/bell-apps && bash install.sh${NC}"
+echo -e "     ${CYAN}mkdir -p /var/www/nibasuperapps && unzip -o /tmp/${ZIP_NAME} -d /var/www/nibasuperapps${NC}"
+echo -e "     ${CYAN}cd /var/www/nibasuperapps && bash install.sh${NC}"
 echo -e ""

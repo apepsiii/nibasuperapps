@@ -7,7 +7,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"belsekolah/pkg/utils"
+	"nibasuperapps/pkg/utils"
 )
 
 func AddStaff(db *sql.DB) echo.HandlerFunc {

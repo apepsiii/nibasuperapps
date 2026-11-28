@@ -1,4 +1,4 @@
-module belsekolah
+module nibasuperapps
 
 go 1.25.6
 
