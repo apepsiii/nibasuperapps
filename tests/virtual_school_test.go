@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/labstack/echo/v4"
-	"belsekolah/internal/handler"
+	"nibasuperapps/internal/handler"
 )
 
 func TestVirtualSchoolStateEndpoint(t *testing.T) {
