@@ -74,6 +74,65 @@
             <i data-lucide="notebook-pen" class="w-4 h-4"></i>
             <span>Approval Jurnal Guru</span>
         </a>
+        <!-- Section: KEUANGAN (Dropdown Group) -->
+        <div id="finance-dropdown-container">
+            <button type="button" onclick="toggleSidebarDropdown('finance-submenu', 'finance-chevron')"
+                id="finance-parent-btn"
+                class="sidebar-menu-item w-full flex items-center justify-between cursor-pointer text-left"
+                data-path="/admin/finance">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                    <span>Keuangan</span>
+                </div>
+                <i data-lucide="chevron-down" id="finance-chevron" class="w-3.5 h-3.5 text-zinc-400 transition-transform duration-200"></i>
+            </button>
+            <div id="finance-submenu" class="hidden pl-3 pr-1 py-1 space-y-0.5 border-l border-zinc-200/80 dark:border-zinc-800 ml-5 my-1">
+                <a href="/admin/finance?tab=dashboard" class="sidebar-submenu-item" data-tab="dashboard">
+                    <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+                    <span>Dashboard Keuangan</span>
+                </a>
+                <a href="/admin/finance?tab=master" class="sidebar-submenu-item" data-tab="master">
+                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                    <span>Master Tagihan</span>
+                </a>
+                <a href="/admin/finance?tab=invoices" class="sidebar-submenu-item" data-tab="invoices">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                    <span>Tagihan &amp; Generate</span>
+                </a>
+                <a href="/admin/finance?tab=checkout" class="sidebar-submenu-item" data-tab="checkout">
+                    <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+                    <span>Kasir &amp; Pembayaran</span>
+                </a>
+                <a href="/admin/finance?tab=history" class="sidebar-submenu-item" data-tab="history">
+                    <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                    <span>Riwayat &amp; Jurnal Audit</span>
+                </a>
+                <a href="/admin/finance?tab=tariffs" class="sidebar-submenu-item" data-tab="tariffs">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>Tarif &amp; Beasiswa</span>
+                </a>
+                <a href="/admin/finance?tab=spp-card" class="sidebar-submenu-item" data-tab="spp-card">
+                    <i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i>
+                    <span>Kartu Kontrol SPP</span>
+                </a>
+                <a href="/admin/finance?tab=savings" class="sidebar-submenu-item" data-tab="savings">
+                    <i data-lucide="piggy-bank" class="w-3.5 h-3.5"></i>
+                    <span>Tabungan Siswa</span>
+                </a>
+                <a href="/admin/finance?tab=reports" class="sidebar-submenu-item" data-tab="reports">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>Rekap &amp; Excel</span>
+                </a>
+            </div>
+        </div>
+        <a href="/admin/exam-cards" class="sidebar-menu-item" data-path="/admin/exam-cards">
+            <i data-lucide="id-card" class="w-4 h-4"></i>
+            <span>Kartu Ujian</span>
+        </a>
+        <a href="/admin/ppdb" class="sidebar-menu-item" data-path="/admin/ppdb">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>PPDB Online</span>
+        </a>
 
         <!-- Section: SARPRAS & ASSET (Dropdown Group) -->
         <div class="sidebar-menu-header pt-3">Sarpras & Aset</div>

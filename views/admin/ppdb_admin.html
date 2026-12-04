@@ -1,0 +1,128 @@
+{{template "admin_head" .}}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+        <div>
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">Manajemen PPDB Online</h1>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Kelola periode pendaftaran, verifikasi calon siswa, dan konversi pendaftar diterima menjadi siswa aktif</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="ppdb-new-title" aria-label="Judul Periode PPDB" placeholder="PPDB 2027/2028 Gel. 1" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+            <button type="button" onclick="createPPDBPeriod()" class="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">
+                + Buka Periode
+            </button>
+            <a href="/ppdb" target="_blank" class="px-3.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-semibold">Form Publik ↗</a>
+        </div>
+    </div>
+
+    <!-- Applicants Table -->
+    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-zinc-50/80 dark:bg-zinc-900/80 border-b border-zinc-200/80 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+                    <tr>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase">No. Daftar</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase">Nama &amp; NISN</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase">Asal Sekolah</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase">Jurusan</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase text-center">Status</th>
+                        <th class="px-4 py-3 text-[11px] font-semibold uppercase text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="ppdbApplicantsBody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Memuat data pendaftar...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let ppdbClassesCache = [];
+    async function initAdminPPDB() {
+        const cRes = await fetch('/admin/classes/json');
+        const cJson = await cRes.json();
+        ppdbClassesCache = Array.isArray(cJson) ? cJson : (cJson.data || []);
+        loadPPDBApplicants();
+    }
+
+    async function createPPDBPeriod() {
+        const title = document.getElementById('ppdb-new-title').value.trim();
+        if (!title) return Swal.fire('Perhatian', 'Judul periode PPDB wajib diisi', 'warning');
+        const res = await fetch('/admin/ppdb/periods', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title })
+        });
+        if (res.ok) {
+            document.getElementById('ppdb-new-title').value = '';
+            Swal.fire('Berhasil', 'Periode PPDB dibuka', 'success');
+        }
+    }
+
+    async function loadPPDBApplicants() {
+        const res = await fetch('/admin/ppdb/applicants');
+        const json = await res.json();
+        const rows = json.data || [];
+        const tbody = document.getElementById('ppdbApplicantsBody');
+        tbody.innerHTML = rows.length ? rows.map(a => {
+            const converted = a.converted_student_id ? `<span class="text-[11px] font-semibold text-emerald-600">Sudah Jadi Siswa (#${a.converted_student_id})</span>` : '';
+            return `
+                <tr>
+                    <td class="px-4 py-2.5 font-mono font-semibold text-zinc-800 dark:text-zinc-200">${a.reg_number}</td>
+                    <td class="px-4 py-2.5 font-semibold text-zinc-900 dark:text-zinc-100">${a.name}<div class="text-[10px] text-zinc-400">NISN: ${a.nisn || '-'} · ${a.phone || '-'}</div></td>
+                    <td class="px-4 py-2.5 text-zinc-600 dark:text-zinc-300">${a.origin_school || '-'}</td>
+                    <td class="px-4 py-2.5 text-zinc-700 dark:text-zinc-200">${a.major_name || '-'}</td>
+                    <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 dark:bg-zinc-800">${a.status}</span></td>
+                    <td class="px-4 py-2.5 text-right space-x-1 whitespace-nowrap">
+                        ${!a.converted_student_id ? `
+                            <button type="button" onclick="setPPDBStatus(${a.id}, 'verified')" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[11px]">Verifikasi</button>
+                            <button type="button" onclick="setPPDBStatus(${a.id}, 'accepted')" class="px-2 py-1 rounded bg-emerald-600 text-white text-[11px] font-semibold">Terima</button>
+                            <button type="button" onclick="setPPDBStatus(${a.id}, 'rejected')" class="px-2 py-1 rounded bg-rose-600 text-white text-[11px]">Tolak</button>
+                            ${a.status === 'accepted' ? `<button type="button" onclick="convertPPDB(${a.id}, '${(a.nisn || '').replace(/'/g, '')}')" class="px-2.5 py-1 rounded bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-[11px] font-semibold">Konversi Siswa</button>` : ''}
+                        ` : converted}
+                    </td>
+                </tr>`;
+        }).join('') : '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Belum ada pendaftar PPDB.</td></tr>';
+    }
+
+    async function setPPDBStatus(id, status) {
+        const res = await fetch(`/admin/ppdb/applicants/${id}/status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+        });
+        if (res.ok) loadPPDBApplicants();
+    }
+
+    async function convertPPDB(id, defaultNIS) {
+        const opts = ppdbClassesCache.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        const { value: val } = await Swal.fire({
+            title: 'Konversi ke Siswa Aktif',
+            html: `<div class="space-y-2 text-left text-xs">
+                <label class="block font-semibold">Pilih Kelas Tujuan</label>
+                <select id="swal-ppdb-class" class="swal2-select w-full m-0">${opts}</select>
+                <label class="block font-semibold mt-2">NIS Baru</label>
+                <input id="swal-ppdb-nis" class="swal2-input w-full m-0" value="${defaultNIS}">
+            </div>`,
+            showCancelButton: true,
+            confirmButtonText: 'Konversi Sekarang',
+            preConfirm: () => ({
+                class_id: parseInt(document.getElementById('swal-ppdb-class').value || '0', 10),
+                nis: document.getElementById('swal-ppdb-nis').value.trim()
+            })
+        });
+        if (!val || !val.class_id) return;
+        const res = await fetch(`/admin/ppdb/applicants/${id}/convert`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(val)
+        });
+        const json = await res.json();
+        Swal.fire(res.ok ? 'Berhasil' : 'Gagal', json.message || '', res.ok ? 'success' : 'error');
+        if (res.ok) loadPPDBApplicants();
+    }
+
+    document.addEventListener('DOMContentLoaded', initAdminPPDB);
+</script>
+{{template "admin_footer" .}}

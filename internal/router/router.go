@@ -158,7 +158,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	}
 
 	e.Renderer = &templateRenderer{
-		templates: template.Must(template.ParseFS(viewsFS, "views/*.html", "views/admin/*.html")),
+		templates: template.Must(template.ParseFS(viewsFS, "views/*.html", "views/admin/*.html", "views/print/*.html")),
 	}
 	e.Static("/assets", "public/assets")
 	e.Static("/assets/uploads", "public/uploads")
@@ -243,6 +243,9 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.GET("/settings", app.SettingsPageHandler)
 	admin.GET("/reports", app.ReportsPageHandler)
 	admin.GET("/journals", func(c echo.Context) error { return c.Render(http.StatusOK, "journals.html", nil) })
+	admin.GET("/finance", func(c echo.Context) error { return c.Render(http.StatusOK, "finance.html", map[string]interface{}{"PageTitle": "Keuangan & Tagihan SPP", "Username": "Admin"}) })
+	admin.GET("/exam-cards", func(c echo.Context) error { return c.Render(http.StatusOK, "exam_cards.html", map[string]interface{}{"PageTitle": "Kartu Ujian & Dispensasi", "Username": "Admin"}) })
+	admin.GET("/ppdb", func(c echo.Context) error { return c.Render(http.StatusOK, "ppdb_admin.html", map[string]interface{}{"PageTitle": "PPDB Online", "Username": "Admin"}) })
 
 	// Admin account
 	admin.PUT("/password", handler.AdminChangePassword(db))
@@ -320,6 +323,78 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.POST("/timetable/add", handler.AdminAddTimetable(db))
 	admin.POST("/timetable/update/:id", handler.AdminUpdateTimetable(db))
 	admin.DELETE("/timetable/:id", handler.AdminDeleteTimetable(db))
+
+	// SIAKAD Phase 1: Academic Years, Homeroom Teachers & Student Enrollments
+	admin.GET("/academic-years", handler.AdminListAcademicYears(db))
+	admin.POST("/academic-years", handler.AdminCreateAcademicYear(db))
+	admin.POST("/academic-years/:id/activate", handler.AdminActivateAcademicYear(db))
+	admin.POST("/academic-years/:id/lock", handler.AdminToggleAcademicYearLock(db))
+	admin.GET("/homeroom-teachers", handler.AdminListHomeroomTeachers(db))
+	admin.POST("/homeroom-teachers", handler.AdminSetHomeroomTeacher(db))
+	admin.DELETE("/homeroom-teachers/:id", handler.AdminDeleteHomeroomTeacher(db))
+	admin.GET("/enrollments", handler.AdminListEnrollments(db))
+	admin.POST("/enrollments/promote", handler.AdminProcessPromotion(db))
+
+	// SIAKAD Phase 2: Grading Schemes, Extracurriculars & P5
+	admin.GET("/grading-schemes", handler.AdminListGradingSchemes(db))
+	admin.POST("/grading-schemes", handler.AdminUpsertGradingScheme(db))
+	admin.GET("/extracurriculars", handler.AdminListExtracurriculars(db))
+	admin.POST("/extracurriculars", handler.AdminCreateExtracurricular(db))
+	admin.DELETE("/extracurriculars/:id", handler.AdminDeleteExtracurricular(db))
+	admin.GET("/p5-projects", handler.AdminListP5Projects(db))
+	admin.POST("/p5-projects", handler.AdminCreateP5Project(db))
+	admin.DELETE("/p5-projects/:id", handler.AdminDeleteP5Project(db))
+	admin.GET("/report-card/print/:student_id", handler.PrintReportCardPage(db, false))
+
+	// SIAKAD Phase 4: PKL / Prakerin SMK
+	admin.GET("/pkl/industries", handler.AdminListPKLIndustries(db))
+	admin.POST("/pkl/industries", handler.AdminCreatePKLIndustry(db))
+	admin.DELETE("/pkl/industries/:id", handler.AdminDeletePKLIndustry(db))
+	admin.GET("/pkl/placements", handler.AdminListPKLPlacements(db))
+	admin.POST("/pkl/placements", handler.AdminCreatePKLPlacement(db))
+	admin.DELETE("/pkl/placements/:id", handler.AdminDeletePKLPlacement(db))
+
+	// SIAKAD Phase 5: Keuangan / SPP & PPDB Online
+	admin.GET("/finance/fee-types", handler.AdminListFeeTypes(db))
+	admin.POST("/finance/fee-types", handler.AdminCreateFeeType(db))
+	admin.PUT("/finance/fee-types/:id", handler.AdminUpdateFeeType(db))
+	admin.DELETE("/finance/fee-types/:id", handler.AdminDeleteFeeType(db))
+	admin.GET("/finance/tariffs", handler.AdminListFeeTariffs(db))
+	admin.POST("/finance/tariffs", handler.AdminUpsertFeeTariff(db))
+	admin.GET("/finance/discounts", handler.AdminListStudentDiscounts(db))
+	admin.POST("/finance/discounts", handler.AdminCreateStudentDiscount(db))
+	admin.DELETE("/finance/discounts/:id", handler.AdminDeleteStudentDiscount(db))
+	admin.POST("/finance/invoices/generate", handler.AdminGenerateClassInvoices(db))
+	admin.GET("/finance/invoices", handler.AdminListInvoices(db))
+	admin.POST("/finance/payments", handler.AdminRecordPayment(db))
+	admin.POST("/finance/checkout", handler.AdminCheckoutPayments(db))
+	admin.GET("/finance/transactions", handler.AdminListTransactions(db))
+	admin.POST("/finance/transactions/:id/void", handler.AdminVoidTransaction(db))
+	admin.GET("/finance/receipt/:receipt_no", handler.PrintPaymentReceipt(db, false))
+	admin.GET("/finance/spp-card", handler.AdminGetSPPControlCard(db))
+	admin.GET("/finance/export-excel", handler.AdminExportFinanceExcel(db))
+	admin.POST("/finance/import-excel", handler.AdminImportPaymentsExcel(db))
+	admin.POST("/finance/invoices/:id/remind-wa", handler.AdminSendInvoiceWAReminder(db))
+	admin.GET("/finance/savings", handler.AdminListSavingsAccounts(db))
+	admin.GET("/finance/savings/:student_id", handler.AdminGetStudentSavingsMutations(db))
+	admin.POST("/finance/savings/transaction", handler.AdminSavingsTransaction(db))
+	admin.GET("/finance/student/:student_id", handler.AdminStudentFinanceDetailPage(db))
+	admin.GET("/finance/student/:student_id/json", handler.AdminGetStudentFinanceDetail(db))
+	admin.GET("/finance/ledger", handler.AdminGetAccountingLedger(db))
+	admin.GET("/finance/activity-logs", handler.AdminListFinanceActivityLogs(db))
+	admin.GET("/finance/students", handler.AdminSearchFinanceStudents(db))
+	admin.GET("/finance/dashboard", handler.AdminGetFinanceDashboard(db))
+	admin.POST("/finance/expenses", handler.AdminCreateExpense(db))
+	admin.POST("/ppdb/periods", handler.AdminCreatePPDBPeriod(db))
+	admin.GET("/ppdb/applicants", handler.AdminListPPDBApplicants(db))
+	admin.POST("/ppdb/applicants/:id/status", handler.AdminUpdatePPDBStatus(db))
+	admin.POST("/ppdb/applicants/:id/convert", handler.AdminConvertPPDBToStudent(db))
+
+	// SIAKAD Phase 6: Exam Periods, Exam Cards & Eligibility Overrides
+	admin.GET("/exam-periods", handler.AdminListExamPeriods(db))
+	admin.POST("/exam-periods", handler.AdminCreateExamPeriod(db))
+	admin.POST("/exam-cards/generate", handler.AdminGenerateExamCards(db))
+	admin.POST("/exam-cards/override", handler.AdminGrantExamOverride(db))
 
 	admin.GET("/holidays", handler.GetHolidays(db))
 	admin.GET("/academic-calendar", handler.GetAcademicCalendar(db))
@@ -488,9 +563,11 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	guruPages.GET("", func(c echo.Context) error { return c.Redirect(http.StatusSeeOther, "/guru/dashboard") })
 	guruPages.GET("/dashboard", serveTeacherPage("dashboard.html"))
 	guruPages.GET("/class/:id", serveTeacherPage("class_detail.html"))
+	guruPages.GET("/homeroom/report-card/print/:student_id", handler.PrintReportCardPage(db, false))
 
 	guruAPI := e.Group("/api/guru", handler.TeacherAuth(db))
 	guruAPI.GET("/profile", handler.GetTeacherProfile(db))
+	guruAPI.GET("/homeroom-status", handler.GetTeacherHomeroomStatus(db))
 	guruAPI.GET("/timetable", handler.GetTeacherTimetable(db))
 	guruAPI.PUT("/password", handler.TeacherChangePassword(db))
 	guruAPI.GET("/meetings/:assignment_id", handler.GetTeacherMeetings(db))
@@ -525,6 +602,22 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	guruAPI.POST("/submissions/grade", handler.GradeSubmission(db))
 	guruAPI.GET("/gradebook/:assignment_id", handler.GetTeacherGradebook(db))
 	guruAPI.GET("/gradebook/:assignment_id/export-excel", handler.ExportTeacherGradebookExcel(db))
+	guruAPI.GET("/subject-grades/:assignment_id", handler.GetTeacherSubjectGrades(db))
+	guruAPI.POST("/subject-grades/:assignment_id", handler.SaveTeacherSubjectGrades(db))
+	guruAPI.POST("/subject-grades/:assignment_id/sync-lms", handler.SyncLMSGradesToSubjectGrades(db))
+	guruAPI.GET("/extracurriculars", handler.AdminListExtracurriculars(db))
+	guruAPI.GET("/extracurriculars/class/:class_id", handler.GetClassStudentExtracurriculars(db))
+	guruAPI.POST("/extracurriculars/student", handler.SaveStudentExtracurricular(db))
+	guruAPI.GET("/p5-projects", handler.AdminListP5Projects(db))
+	guruAPI.GET("/p5-assessments", handler.GetClassP5Assessments(db))
+	guruAPI.POST("/p5-assessments", handler.SaveClassP5Assessments(db))
+	guruAPI.GET("/homeroom/class/:class_id", handler.GetHomeroomDashboardData(db))
+	guruAPI.POST("/homeroom/class/:class_id/report-cards", handler.SaveHomeroomReportCards(db))
+	guruAPI.POST("/homeroom/report-cards/:id/unpublish", handler.UnpublishHomeroomReportCard(db))
+	guruAPI.GET("/homeroom/class/:class_id/leger-excel", handler.ExportHomeroomLegerExcel(db))
+	guruAPI.GET("/pkl/mentorships", handler.GetTeacherPKLMentorships(db))
+	guruAPI.POST("/pkl/placements/:id/grade", handler.GradePKLPlacement(db))
+	guruAPI.POST("/pkl/journals/:id/approve", handler.ApprovePKLJournal(db))
 	guruAPI.POST("/quizzes", handler.CreateMeetingQuiz(db))
 	guruAPI.GET("/quizzes/:id/questions", handler.GetQuizQuestions(db))
 	guruAPI.POST("/quizzes/questions", handler.AddQuizQuestion(db))
@@ -548,6 +641,27 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 		return serveStudentPage("login.html")(c)
 	})
 	e.POST("/api/student/login", handler.StudentLogin(db), appMiddleware.AuthRateLimiter())
+	e.GET("/api/ppdb/active", handler.PublicGetActivePPDB(db))
+	e.POST("/api/ppdb/register", handler.PublicSubmitPPDB(db))
+	e.GET("/api/ppdb/status", handler.PublicCheckPPDBStatus(db))
+	e.GET("/ppdb", func(c echo.Context) error {
+		type majorOpt struct {
+			ID   int
+			Name string
+		}
+		var majors []majorOpt
+		if rows, err := db.Query("SELECT id, name FROM majors ORDER BY name ASC"); err == nil {
+			defer rows.Close()
+			for rows.Next() {
+				var m majorOpt
+				if rows.Scan(&m.ID, &m.Name) == nil {
+					majors = append(majors, m)
+				}
+			}
+		}
+		return c.Render(http.StatusOK, "ppdb.html", map[string]interface{}{"Majors": majors})
+	})
+	e.GET("/api/exam-verify/:token", handler.VerifyExamCardQR(db))
 	e.POST("/api/student/logout", handler.StudentLogout(db))
 
 	// --- REVERSE OTP & MAGIC LINK AUTHENTICATION ROUTES ---
@@ -575,10 +689,19 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	studentPages.GET("/profil", serveStudentPage("app.html"))
 	studentPages.GET("/belajar", serveStudentPage("app.html"))
 	studentPages.GET("/lms", serveStudentPage("app.html"))
+	studentPages.GET("/report-card/print", handler.PrintReportCardPage(db, true))
+	studentPages.GET("/exam-card/print", handler.PrintStudentExamCard(db))
+	studentPages.GET("/finance/receipt/:receipt_no", handler.PrintPaymentReceipt(db, true))
 
 	studentAPI := e.Group("/api/student")
 	studentAPI.Use(handler.StudentAuth(db))
 	studentAPI.GET("/dashboard", handler.GetStudentDashboard(db))
+	studentAPI.GET("/report-cards", handler.GetStudentPublishedReportCards(db))
+	studentAPI.GET("/pkl", handler.GetStudentPKL(db))
+	studentAPI.POST("/pkl/journals", handler.CreateStudentPKLJournal(db))
+	studentAPI.GET("/invoices", handler.GetStudentInvoices(db))
+	studentAPI.GET("/savings", handler.GetStudentSavings(db))
+	studentAPI.GET("/exam-card/status", handler.GetStudentExamCardStatus(db))
 	studentAPI.GET("/profile", handler.GetStudentPortalProfile(db))
 	studentAPI.PUT("/profile", handler.UpdateStudentPortalProfile(db))
 	studentAPI.POST("/photo", handler.UploadStudentPhoto(db))

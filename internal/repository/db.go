@@ -1054,6 +1054,355 @@ func runSQLiteMigrations(db *sql.DB) {
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_class_timetables_assignment ON class_timetables(assignment_id, day_of_week)`,
 		`CREATE INDEX IF NOT EXISTS idx_class_timetables_day_time ON class_timetables(day_of_week, start_time)`,
+		`CREATE TABLE IF NOT EXISTS academic_years (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL,
+			semester INTEGER NOT NULL DEFAULT 1,
+			is_active INTEGER NOT NULL DEFAULT 0,
+			start_date TEXT DEFAULT '',
+			end_date TEXT DEFAULT '',
+			grading_locked INTEGER NOT NULL DEFAULT 0,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			UNIQUE(name, semester)
+		)`,
+		`CREATE TABLE IF NOT EXISTS homeroom_teachers (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			class_id INTEGER NOT NULL,
+			staff_id INTEGER NOT NULL,
+			academic_year TEXT NOT NULL,
+			semester INTEGER NOT NULL DEFAULT 1,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+			FOREIGN KEY (staff_id) REFERENCES staff(id) ON DELETE CASCADE,
+			UNIQUE(class_id, academic_year, semester)
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_homeroom_staff ON homeroom_teachers(staff_id, academic_year, semester)`,
+		`CREATE TABLE IF NOT EXISTS student_enrollments (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			student_id INTEGER NOT NULL,
+			class_id INTEGER NOT NULL,
+			academic_year TEXT NOT NULL,
+			semester INTEGER NOT NULL DEFAULT 1,
+			status TEXT NOT NULL DEFAULT 'active',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+			UNIQUE(student_id, academic_year, semester)
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_enrollments_class_period ON student_enrollments(class_id, academic_year, semester)`,
+		`CREATE TABLE IF NOT EXISTS grading_schemes (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			subject_id INTEGER NOT NULL,
+			academic_year TEXT NOT NULL,
+			semester INTEGER NOT NULL DEFAULT 1,
+			weight_lms INTEGER NOT NULL DEFAULT 40,
+			weight_practice INTEGER NOT NULL DEFAULT 20,
+			weight_sts INTEGER NOT NULL DEFAULT 20,
+			weight_sas INTEGER NOT NULL DEFAULT 20,
+			kktp REAL NOT NULL DEFAULT 75,
+			FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE CASCADE,
+			UNIQUE(subject_id, academic_year, semester)
+		)`,
+		`CREATE TABLE IF NOT EXISTS subject_grades (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			student_id INTEGER NOT NULL,
+			assignment_id INTEGER NOT NULL,
+			lms_score REAL NOT NULL DEFAULT 0,
+			practice_score REAL NOT NULL DEFAULT 0,
+			sts_score REAL NOT NULL DEFAULT 0,
+			sas_score REAL NOT NULL DEFAULT 0,
+			final_score REAL NOT NULL DEFAULT 0,
+			is_overridden INTEGER NOT NULL DEFAULT 0,
+			competency_desc TEXT DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'draft',
+			updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (assignment_id) REFERENCES teacher_assignments(id) ON DELETE CASCADE,
+			UNIQUE(student_id, assignment_id)
+		)`,
+		`CREATE TABLE IF NOT EXISTS extracurriculars (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL UNIQUE,
+			coach_staff_id INTEGER,
+			is_active INTEGER NOT NULL DEFAULT 1,
+			FOREIGN KEY (coach_staff_id) REFERENCES staff(id) ON DELETE SET NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS student_extracurriculars (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			extracurricular_id INTEGER NOT NULL,
+			student_id INTEGER NOT NULL,
+			academic_year TEXT NOT NULL,
+			semester INTEGER NOT NULL DEFAULT 1,
+			predicate TEXT NOT NULL DEFAULT 'Baik',
+			description TEXT DEFAULT '',
+			FOREIGN KEY (extracurricular_id) REFERENCES extracurriculars(id) ON DELETE CASCADE,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			UNIQUE(extracurricular_id, student_id, academic_year, semester)
+		)`,
+		`CREATE TABLE IF NOT EXISTS p5_projects (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			academic_year TEXT NOT NULL,
+			semester INTEGER NOT NULL DEFAULT 1,
+			title TEXT NOT NULL,
+			theme TEXT DEFAULT '',
+			dimensions TEXT DEFAULT '',
+			description TEXT DEFAULT ''
+		)`,
+		`CREATE TABLE IF NOT EXISTS p5_student_assessments (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			project_id INTEGER NOT NULL,
+			student_id INTEGER NOT NULL,
+			dimension_scores TEXT DEFAULT '{}',
+			notes TEXT DEFAULT '',
+			FOREIGN KEY (project_id) REFERENCES p5_projects(id) ON DELETE CASCADE,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			UNIQUE(project_id, student_id)
+		)`,
+		`CREATE TABLE IF NOT EXISTS report_cards (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			student_id INTEGER NOT NULL,
+			class_id INTEGER NOT NULL,
+			academic_year TEXT NOT NULL,
+			semester INTEGER NOT NULL DEFAULT 1,
+			att_sakit INTEGER NOT NULL DEFAULT 0,
+			att_izin INTEGER NOT NULL DEFAULT 0,
+			att_alpa INTEGER NOT NULL DEFAULT 0,
+			homeroom_note TEXT DEFAULT '',
+			promotion_status TEXT DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'draft',
+			published_at DATETIME,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+			UNIQUE(student_id, academic_year, semester)
+		)`,
+		`CREATE TABLE IF NOT EXISTS pkl_industries (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL,
+			address TEXT DEFAULT '',
+			contact_person TEXT DEFAULT '',
+			contact_phone TEXT DEFAULT ''
+		)`,
+		`CREATE TABLE IF NOT EXISTS pkl_placements (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			student_id INTEGER NOT NULL,
+			industry_id INTEGER NOT NULL,
+			mentor_staff_id INTEGER,
+			academic_year TEXT NOT NULL,
+			start_date TEXT DEFAULT '',
+			end_date TEXT DEFAULT '',
+			final_score REAL DEFAULT 0,
+			predicate TEXT DEFAULT '',
+			notes TEXT DEFAULT '',
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (industry_id) REFERENCES pkl_industries(id) ON DELETE CASCADE,
+			FOREIGN KEY (mentor_staff_id) REFERENCES staff(id) ON DELETE SET NULL,
+			UNIQUE(student_id, academic_year)
+		)`,
+		`CREATE TABLE IF NOT EXISTS pkl_journals (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			placement_id INTEGER NOT NULL,
+			journal_date TEXT NOT NULL,
+			activity TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'pending',
+			mentor_note TEXT DEFAULT '',
+			FOREIGN KEY (placement_id) REFERENCES pkl_placements(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS fee_types (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL UNIQUE,
+			default_amount REAL NOT NULL DEFAULT 0,
+			is_monthly INTEGER NOT NULL DEFAULT 1,
+			billing_cycle TEXT NOT NULL DEFAULT 'monthly',
+			allow_partial INTEGER NOT NULL DEFAULT 0,
+			min_installment REAL NOT NULL DEFAULT 0
+		)`,
+		`CREATE TABLE IF NOT EXISTS fee_tariffs (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			fee_type_id INTEGER NOT NULL,
+			academic_year TEXT NOT NULL,
+			grade_level TEXT NOT NULL DEFAULT 'ALL',
+			major_id INTEGER,
+			amount REAL NOT NULL DEFAULT 0,
+			FOREIGN KEY (fee_type_id) REFERENCES fee_types(id) ON DELETE CASCADE,
+			FOREIGN KEY (major_id) REFERENCES majors(id) ON DELETE SET NULL,
+			UNIQUE(fee_type_id, academic_year, grade_level, major_id)
+		)`,
+		`CREATE TABLE IF NOT EXISTS student_fee_discounts (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			student_id INTEGER NOT NULL,
+			fee_type_id INTEGER NOT NULL,
+			academic_year TEXT NOT NULL DEFAULT '',
+			discount_type TEXT NOT NULL DEFAULT 'percent',
+			discount_value REAL NOT NULL DEFAULT 0,
+			reason TEXT DEFAULT '',
+			is_active INTEGER NOT NULL DEFAULT 1,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (fee_type_id) REFERENCES fee_types(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS student_invoices (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			invoice_no TEXT DEFAULT '',
+			student_id INTEGER NOT NULL,
+			class_id INTEGER DEFAULT 0,
+			academic_year TEXT NOT NULL DEFAULT '2026/2027',
+			fee_type_id INTEGER NOT NULL,
+			period TEXT NOT NULL,
+			gross_amount REAL NOT NULL DEFAULT 0,
+			discount_amount REAL NOT NULL DEFAULT 0,
+			discount_reason TEXT DEFAULT '',
+			amount REAL NOT NULL DEFAULT 0,
+			paid_amount REAL NOT NULL DEFAULT 0,
+			status TEXT NOT NULL DEFAULT 'unpaid',
+			due_date TEXT DEFAULT '',
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (fee_type_id) REFERENCES fee_types(id) ON DELETE CASCADE,
+			UNIQUE(student_id, fee_type_id, academic_year, period)
+		)`,
+		`CREATE TABLE IF NOT EXISTS payment_transactions (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			receipt_no TEXT NOT NULL UNIQUE,
+			student_id INTEGER NOT NULL,
+			total_amount REAL NOT NULL DEFAULT 0,
+			method TEXT NOT NULL DEFAULT 'cash',
+			note TEXT DEFAULT '',
+			recorded_by TEXT DEFAULT 'Admin',
+			paid_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			voided_at DATETIME,
+			void_reason TEXT DEFAULT '',
+			voided_by TEXT DEFAULT '',
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS fee_payments (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			transaction_id INTEGER DEFAULT 0,
+			invoice_id INTEGER NOT NULL,
+			installment_no INTEGER NOT NULL DEFAULT 1,
+			amount REAL NOT NULL DEFAULT 0,
+			method TEXT NOT NULL DEFAULT 'cash',
+			paid_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			recorded_by TEXT DEFAULT '',
+			receipt_no TEXT NOT NULL,
+			is_voided INTEGER NOT NULL DEFAULT 0,
+			FOREIGN KEY (invoice_id) REFERENCES student_invoices(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS student_savings_accounts (
+			student_id INTEGER PRIMARY KEY,
+			balance REAL NOT NULL DEFAULT 0,
+			updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS student_savings_transactions (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			tx_no TEXT NOT NULL UNIQUE,
+			student_id INTEGER NOT NULL,
+			tx_type TEXT NOT NULL,
+			amount REAL NOT NULL DEFAULT 0,
+			balance_after REAL NOT NULL DEFAULT 0,
+			note TEXT DEFAULT '',
+			recorded_by TEXT DEFAULT 'Admin',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS finance_journal_entries (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			tx_ref TEXT NOT NULL,
+			entry_date TEXT NOT NULL,
+			account_code TEXT NOT NULL,
+			account_name TEXT NOT NULL,
+			debit REAL NOT NULL DEFAULT 0,
+			credit REAL NOT NULL DEFAULT 0,
+			description TEXT DEFAULT '',
+			created_by TEXT DEFAULT 'Admin',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_fje_txref ON finance_journal_entries(tx_ref)`,
+		`CREATE TABLE IF NOT EXISTS finance_activity_logs (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			actor TEXT NOT NULL DEFAULT 'Admin',
+			action TEXT NOT NULL,
+			entity_type TEXT NOT NULL,
+			entity_id INTEGER DEFAULT 0,
+			summary TEXT NOT NULL,
+			details_json TEXT DEFAULT '{}',
+			ip_address TEXT DEFAULT '',
+			user_agent TEXT DEFAULT '',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS finance_expenses (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			expense_no TEXT NOT NULL UNIQUE,
+			category TEXT NOT NULL,
+			amount REAL NOT NULL DEFAULT 0,
+			method TEXT NOT NULL DEFAULT 'cash',
+			description TEXT DEFAULT '',
+			expense_date TEXT NOT NULL,
+			recorded_by TEXT DEFAULT 'Admin',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS ppdb_periods (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			academic_year TEXT NOT NULL,
+			title TEXT NOT NULL,
+			is_active INTEGER NOT NULL DEFAULT 1,
+			start_date TEXT DEFAULT '',
+			end_date TEXT DEFAULT ''
+		)`,
+		`CREATE TABLE IF NOT EXISTS ppdb_applicants (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			period_id INTEGER NOT NULL,
+			reg_number TEXT NOT NULL UNIQUE,
+			name TEXT NOT NULL,
+			nisn TEXT DEFAULT '',
+			phone TEXT DEFAULT '',
+			origin_school TEXT DEFAULT '',
+			major_id INTEGER NOT NULL,
+			attachment_url TEXT DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'pending',
+			converted_student_id INTEGER,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (period_id) REFERENCES ppdb_periods(id) ON DELETE CASCADE,
+			FOREIGN KEY (major_id) REFERENCES majors(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS exam_periods (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			academic_year TEXT NOT NULL,
+			semester INTEGER NOT NULL DEFAULT 1,
+			title TEXT NOT NULL,
+			exam_type TEXT NOT NULL DEFAULT 'SAS',
+			start_date TEXT DEFAULT '',
+			end_date TEXT DEFAULT '',
+			is_active INTEGER NOT NULL DEFAULT 1,
+			require_finance_clear INTEGER NOT NULL DEFAULT 1,
+			max_unpaid_amount REAL NOT NULL DEFAULT 0,
+			require_grade_clear INTEGER NOT NULL DEFAULT 1,
+			min_task_completion_pct REAL NOT NULL DEFAULT 80
+		)`,
+		`CREATE TABLE IF NOT EXISTS exam_cards (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			exam_period_id INTEGER NOT NULL,
+			student_id INTEGER NOT NULL,
+			participant_number TEXT NOT NULL,
+			room_name TEXT DEFAULT '',
+			seat_number TEXT DEFAULT '',
+			qr_token TEXT NOT NULL UNIQUE,
+			issued_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (exam_period_id) REFERENCES exam_periods(id) ON DELETE CASCADE,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			UNIQUE(exam_period_id, student_id)
+		)`,
+		`CREATE TABLE IF NOT EXISTS exam_card_overrides (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			exam_period_id INTEGER NOT NULL,
+			student_id INTEGER NOT NULL,
+			bypass_finance INTEGER NOT NULL DEFAULT 0,
+			bypass_grades INTEGER NOT NULL DEFAULT 0,
+			reason TEXT DEFAULT '',
+			approved_by TEXT DEFAULT '',
+			expires_at TEXT DEFAULT '',
+			FOREIGN KEY (exam_period_id) REFERENCES exam_periods(id) ON DELETE CASCADE,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			UNIQUE(exam_period_id, student_id)
+		)`,
 	}
 	for _, ddl := range schema {
 		if _, err := db.Exec(ddl); err != nil {
@@ -1099,6 +1448,18 @@ func runSQLiteMigrations(db *sql.DB) {
 		{"teacher_assignments", "banner_url", "ALTER TABLE teacher_assignments ADD COLUMN banner_url TEXT DEFAULT ''"},
 		{"lms_quizzes", "shuffle_questions", "ALTER TABLE lms_quizzes ADD COLUMN shuffle_questions INTEGER DEFAULT 0"},
 		{"lms_quizzes", "shuffle_options", "ALTER TABLE lms_quizzes ADD COLUMN shuffle_options INTEGER DEFAULT 0"},
+		{"fee_types", "billing_cycle", "ALTER TABLE fee_types ADD COLUMN billing_cycle TEXT DEFAULT 'monthly'"},
+		{"fee_types", "allow_partial", "ALTER TABLE fee_types ADD COLUMN allow_partial INTEGER DEFAULT 0"},
+		{"fee_types", "min_installment", "ALTER TABLE fee_types ADD COLUMN min_installment REAL DEFAULT 0"},
+		{"student_invoices", "invoice_no", "ALTER TABLE student_invoices ADD COLUMN invoice_no TEXT DEFAULT ''"},
+		{"student_invoices", "class_id", "ALTER TABLE student_invoices ADD COLUMN class_id INTEGER DEFAULT 0"},
+		{"student_invoices", "academic_year", "ALTER TABLE student_invoices ADD COLUMN academic_year TEXT DEFAULT '2026/2027'"},
+		{"student_invoices", "gross_amount", "ALTER TABLE student_invoices ADD COLUMN gross_amount REAL DEFAULT 0"},
+		{"student_invoices", "discount_amount", "ALTER TABLE student_invoices ADD COLUMN discount_amount REAL DEFAULT 0"},
+		{"student_invoices", "discount_reason", "ALTER TABLE student_invoices ADD COLUMN discount_reason TEXT DEFAULT ''"},
+		{"fee_payments", "transaction_id", "ALTER TABLE fee_payments ADD COLUMN transaction_id INTEGER DEFAULT 0"},
+		{"fee_payments", "installment_no", "ALTER TABLE fee_payments ADD COLUMN installment_no INTEGER DEFAULT 1"},
+		{"fee_payments", "is_voided", "ALTER TABLE fee_payments ADD COLUMN is_voided INTEGER DEFAULT 0"},
 	}
 
 	for _, m := range migrations {
@@ -1107,6 +1468,28 @@ func runSQLiteMigrations(db *sql.DB) {
 		if colCount == 0 {
 			db.Exec(m.alter)
 		}
+	}
+
+	// Drop legacy UNIQUE constraint on fee_payments.receipt_no so 1 receipt can cover multiple invoices
+	var uqCount int
+	if db.QueryRow(`SELECT COUNT(*) FROM pragma_index_list('fee_payments') WHERE "unique" = 1`).Scan(&uqCount) == nil && uqCount > 0 {
+		_, _ = db.Exec(`CREATE TABLE fee_payments_new (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			transaction_id INTEGER DEFAULT 0,
+			invoice_id INTEGER NOT NULL,
+			installment_no INTEGER NOT NULL DEFAULT 1,
+			amount REAL NOT NULL DEFAULT 0,
+			method TEXT NOT NULL DEFAULT 'cash',
+			paid_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			recorded_by TEXT DEFAULT '',
+			receipt_no TEXT NOT NULL,
+			is_voided INTEGER NOT NULL DEFAULT 0,
+			FOREIGN KEY (invoice_id) REFERENCES student_invoices(id) ON DELETE CASCADE
+		)`)
+		_, _ = db.Exec(`INSERT INTO fee_payments_new (id, transaction_id, invoice_id, installment_no, amount, method, paid_at, recorded_by, receipt_no, is_voided)
+			SELECT id, COALESCE(transaction_id,0), invoice_id, COALESCE(installment_no,1), amount, method, paid_at, recorded_by, receipt_no, COALESCE(is_voided,0) FROM fee_payments`)
+		_, _ = db.Exec(`DROP TABLE fee_payments`)
+		_, _ = db.Exec(`ALTER TABLE fee_payments_new RENAME TO fee_payments`)
 	}
 }
 
@@ -1903,6 +2286,355 @@ func runMySQLMigrations(db *sql.DB) {
 		)`,
 		`CREATE INDEX idx_class_timetables_assignment ON class_timetables(assignment_id, day_of_week)`,
 		`CREATE INDEX idx_class_timetables_day_time ON class_timetables(day_of_week, start_time)`,
+		`CREATE TABLE IF NOT EXISTS academic_years (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			name VARCHAR(30) NOT NULL,
+			semester INT NOT NULL DEFAULT 1,
+			is_active TINYINT(1) NOT NULL DEFAULT 0,
+			start_date VARCHAR(20) DEFAULT '',
+			end_date VARCHAR(20) DEFAULT '',
+			grading_locked TINYINT(1) NOT NULL DEFAULT 0,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			UNIQUE KEY uq_academic_year_sem (name, semester)
+		)`,
+		`CREATE TABLE IF NOT EXISTS homeroom_teachers (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			class_id INT NOT NULL,
+			staff_id INT NOT NULL,
+			academic_year VARCHAR(30) NOT NULL,
+			semester INT NOT NULL DEFAULT 1,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+			FOREIGN KEY (staff_id) REFERENCES staff(id) ON DELETE CASCADE,
+			UNIQUE KEY uq_homeroom_class_period (class_id, academic_year, semester)
+		)`,
+		`CREATE INDEX idx_homeroom_staff ON homeroom_teachers(staff_id, academic_year, semester)`,
+		`CREATE TABLE IF NOT EXISTS student_enrollments (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			student_id INT NOT NULL,
+			class_id INT NOT NULL,
+			academic_year VARCHAR(30) NOT NULL,
+			semester INT NOT NULL DEFAULT 1,
+			status VARCHAR(30) NOT NULL DEFAULT 'active',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+			UNIQUE KEY uq_enrollment_student_period (student_id, academic_year, semester)
+		)`,
+		`CREATE INDEX idx_enrollments_class_period ON student_enrollments(class_id, academic_year, semester)`,
+		`CREATE TABLE IF NOT EXISTS grading_schemes (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			subject_id INT NOT NULL,
+			academic_year VARCHAR(30) NOT NULL,
+			semester INT NOT NULL DEFAULT 1,
+			weight_lms INT NOT NULL DEFAULT 40,
+			weight_practice INT NOT NULL DEFAULT 20,
+			weight_sts INT NOT NULL DEFAULT 20,
+			weight_sas INT NOT NULL DEFAULT 20,
+			kktp DOUBLE NOT NULL DEFAULT 75,
+			FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE CASCADE,
+			UNIQUE KEY uq_grading_scheme (subject_id, academic_year, semester)
+		)`,
+		`CREATE TABLE IF NOT EXISTS subject_grades (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			student_id INT NOT NULL,
+			assignment_id INT NOT NULL,
+			lms_score DOUBLE NOT NULL DEFAULT 0,
+			practice_score DOUBLE NOT NULL DEFAULT 0,
+			sts_score DOUBLE NOT NULL DEFAULT 0,
+			sas_score DOUBLE NOT NULL DEFAULT 0,
+			final_score DOUBLE NOT NULL DEFAULT 0,
+			is_overridden TINYINT(1) NOT NULL DEFAULT 0,
+			competency_desc TEXT DEFAULT '',
+			status VARCHAR(20) NOT NULL DEFAULT 'draft',
+			updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (assignment_id) REFERENCES teacher_assignments(id) ON DELETE CASCADE,
+			UNIQUE KEY uq_subject_grade (student_id, assignment_id)
+		)`,
+		`CREATE TABLE IF NOT EXISTS extracurriculars (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			name VARCHAR(120) NOT NULL UNIQUE,
+			coach_staff_id INT,
+			is_active TINYINT(1) NOT NULL DEFAULT 1,
+			FOREIGN KEY (coach_staff_id) REFERENCES staff(id) ON DELETE SET NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS student_extracurriculars (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			extracurricular_id INT NOT NULL,
+			student_id INT NOT NULL,
+			academic_year VARCHAR(30) NOT NULL,
+			semester INT NOT NULL DEFAULT 1,
+			predicate VARCHAR(40) NOT NULL DEFAULT 'Baik',
+			description TEXT DEFAULT '',
+			FOREIGN KEY (extracurricular_id) REFERENCES extracurriculars(id) ON DELETE CASCADE,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			UNIQUE KEY uq_student_ekskul (extracurricular_id, student_id, academic_year, semester)
+		)`,
+		`CREATE TABLE IF NOT EXISTS p5_projects (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			academic_year VARCHAR(30) NOT NULL,
+			semester INT NOT NULL DEFAULT 1,
+			title VARCHAR(200) NOT NULL,
+			theme VARCHAR(150) DEFAULT '',
+			dimensions TEXT DEFAULT '',
+			description TEXT DEFAULT ''
+		)`,
+		`CREATE TABLE IF NOT EXISTS p5_student_assessments (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			project_id INT NOT NULL,
+			student_id INT NOT NULL,
+			dimension_scores TEXT DEFAULT '{}',
+			notes TEXT DEFAULT '',
+			FOREIGN KEY (project_id) REFERENCES p5_projects(id) ON DELETE CASCADE,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			UNIQUE KEY uq_p5_student (project_id, student_id)
+		)`,
+		`CREATE TABLE IF NOT EXISTS report_cards (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			student_id INT NOT NULL,
+			class_id INT NOT NULL,
+			academic_year VARCHAR(30) NOT NULL,
+			semester INT NOT NULL DEFAULT 1,
+			att_sakit INT NOT NULL DEFAULT 0,
+			att_izin INT NOT NULL DEFAULT 0,
+			att_alpa INT NOT NULL DEFAULT 0,
+			homeroom_note TEXT DEFAULT '',
+			promotion_status VARCHAR(60) DEFAULT '',
+			status VARCHAR(20) NOT NULL DEFAULT 'draft',
+			published_at DATETIME,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+			UNIQUE KEY uq_report_card (student_id, academic_year, semester)
+		)`,
+		`CREATE TABLE IF NOT EXISTS pkl_industries (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			name VARCHAR(200) NOT NULL,
+			address TEXT DEFAULT '',
+			contact_person VARCHAR(120) DEFAULT '',
+			contact_phone VARCHAR(40) DEFAULT ''
+		)`,
+		`CREATE TABLE IF NOT EXISTS pkl_placements (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			student_id INT NOT NULL,
+			industry_id INT NOT NULL,
+			mentor_staff_id INT,
+			academic_year VARCHAR(30) NOT NULL,
+			start_date VARCHAR(20) DEFAULT '',
+			end_date VARCHAR(20) DEFAULT '',
+			final_score DOUBLE DEFAULT 0,
+			predicate VARCHAR(30) DEFAULT '',
+			notes TEXT DEFAULT '',
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (industry_id) REFERENCES pkl_industries(id) ON DELETE CASCADE,
+			FOREIGN KEY (mentor_staff_id) REFERENCES staff(id) ON DELETE SET NULL,
+			UNIQUE KEY uq_pkl_student_year (student_id, academic_year)
+		)`,
+		`CREATE TABLE IF NOT EXISTS pkl_journals (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			placement_id INT NOT NULL,
+			journal_date VARCHAR(20) NOT NULL,
+			activity TEXT NOT NULL,
+			status VARCHAR(20) NOT NULL DEFAULT 'pending',
+			mentor_note TEXT DEFAULT '',
+			FOREIGN KEY (placement_id) REFERENCES pkl_placements(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS fee_types (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			name VARCHAR(120) NOT NULL UNIQUE,
+			default_amount DOUBLE NOT NULL DEFAULT 0,
+			is_monthly TINYINT(1) NOT NULL DEFAULT 1,
+			billing_cycle VARCHAR(20) NOT NULL DEFAULT 'monthly',
+			allow_partial TINYINT(1) NOT NULL DEFAULT 0,
+			min_installment DOUBLE NOT NULL DEFAULT 0
+		)`,
+		`CREATE TABLE IF NOT EXISTS fee_tariffs (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			fee_type_id INT NOT NULL,
+			academic_year VARCHAR(30) NOT NULL,
+			grade_level VARCHAR(10) NOT NULL DEFAULT 'ALL',
+			major_id INT,
+			amount DOUBLE NOT NULL DEFAULT 0,
+			FOREIGN KEY (fee_type_id) REFERENCES fee_types(id) ON DELETE CASCADE,
+			FOREIGN KEY (major_id) REFERENCES majors(id) ON DELETE SET NULL,
+			UNIQUE KEY uq_fee_tariff (fee_type_id, academic_year, grade_level, major_id)
+		)`,
+		`CREATE TABLE IF NOT EXISTS student_fee_discounts (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			student_id INT NOT NULL,
+			fee_type_id INT NOT NULL,
+			academic_year VARCHAR(30) NOT NULL DEFAULT '',
+			discount_type VARCHAR(20) NOT NULL DEFAULT 'percent',
+			discount_value DOUBLE NOT NULL DEFAULT 0,
+			reason VARCHAR(255) DEFAULT '',
+			is_active TINYINT(1) NOT NULL DEFAULT 1,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (fee_type_id) REFERENCES fee_types(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS student_invoices (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			invoice_no VARCHAR(50) DEFAULT '',
+			student_id INT NOT NULL,
+			class_id INT DEFAULT 0,
+			academic_year VARCHAR(30) NOT NULL DEFAULT '2026/2027',
+			fee_type_id INT NOT NULL,
+			period VARCHAR(40) NOT NULL,
+			gross_amount DOUBLE NOT NULL DEFAULT 0,
+			discount_amount DOUBLE NOT NULL DEFAULT 0,
+			discount_reason VARCHAR(255) DEFAULT '',
+			amount DOUBLE NOT NULL DEFAULT 0,
+			paid_amount DOUBLE NOT NULL DEFAULT 0,
+			status VARCHAR(20) NOT NULL DEFAULT 'unpaid',
+			due_date VARCHAR(20) DEFAULT '',
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			FOREIGN KEY (fee_type_id) REFERENCES fee_types(id) ON DELETE CASCADE,
+			UNIQUE KEY uq_student_invoice (student_id, fee_type_id, academic_year, period)
+		)`,
+		`CREATE TABLE IF NOT EXISTS payment_transactions (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			receipt_no VARCHAR(60) NOT NULL UNIQUE,
+			student_id INT NOT NULL,
+			total_amount DOUBLE NOT NULL DEFAULT 0,
+			method VARCHAR(30) NOT NULL DEFAULT 'cash',
+			note TEXT DEFAULT '',
+			recorded_by VARCHAR(100) DEFAULT 'Admin',
+			paid_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			voided_at DATETIME,
+			void_reason VARCHAR(255) DEFAULT '',
+			voided_by VARCHAR(100) DEFAULT '',
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS fee_payments (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			transaction_id INT DEFAULT 0,
+			invoice_id INT NOT NULL,
+			installment_no INT NOT NULL DEFAULT 1,
+			amount DOUBLE NOT NULL DEFAULT 0,
+			method VARCHAR(30) NOT NULL DEFAULT 'cash',
+			paid_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			recorded_by VARCHAR(100) DEFAULT '',
+			receipt_no VARCHAR(60) NOT NULL,
+			is_voided TINYINT(1) NOT NULL DEFAULT 0,
+			FOREIGN KEY (invoice_id) REFERENCES student_invoices(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS student_savings_accounts (
+			student_id INT PRIMARY KEY,
+			balance DOUBLE NOT NULL DEFAULT 0,
+			updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS student_savings_transactions (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			tx_no VARCHAR(60) NOT NULL UNIQUE,
+			student_id INT NOT NULL,
+			tx_type VARCHAR(20) NOT NULL,
+			amount DOUBLE NOT NULL DEFAULT 0,
+			balance_after DOUBLE NOT NULL DEFAULT 0,
+			note TEXT DEFAULT '',
+			recorded_by VARCHAR(100) DEFAULT 'Admin',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS finance_journal_entries (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			tx_ref VARCHAR(60) NOT NULL,
+			entry_date VARCHAR(20) NOT NULL,
+			account_code VARCHAR(20) NOT NULL,
+			account_name VARCHAR(100) NOT NULL,
+			debit DOUBLE NOT NULL DEFAULT 0,
+			credit DOUBLE NOT NULL DEFAULT 0,
+			description TEXT DEFAULT '',
+			created_by VARCHAR(100) DEFAULT 'Admin',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE INDEX idx_fje_txref ON finance_journal_entries(tx_ref)`,
+		`CREATE TABLE IF NOT EXISTS finance_activity_logs (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			actor VARCHAR(100) NOT NULL DEFAULT 'Admin',
+			action VARCHAR(60) NOT NULL,
+			entity_type VARCHAR(60) NOT NULL,
+			entity_id INT DEFAULT 0,
+			summary TEXT NOT NULL,
+			details_json LONGTEXT,
+			ip_address VARCHAR(64) DEFAULT '',
+			user_agent TEXT,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS finance_expenses (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			expense_no VARCHAR(60) NOT NULL UNIQUE,
+			category VARCHAR(80) NOT NULL,
+			amount DOUBLE NOT NULL DEFAULT 0,
+			method VARCHAR(30) NOT NULL DEFAULT 'cash',
+			description TEXT DEFAULT '',
+			expense_date VARCHAR(20) NOT NULL,
+			recorded_by VARCHAR(100) DEFAULT 'Admin',
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS ppdb_periods (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			academic_year VARCHAR(30) NOT NULL,
+			title VARCHAR(150) NOT NULL,
+			is_active TINYINT(1) NOT NULL DEFAULT 1,
+			start_date VARCHAR(20) DEFAULT '',
+			end_date VARCHAR(20) DEFAULT ''
+		)`,
+		`CREATE TABLE IF NOT EXISTS ppdb_applicants (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			period_id INT NOT NULL,
+			reg_number VARCHAR(40) NOT NULL UNIQUE,
+			name VARCHAR(150) NOT NULL,
+			nisn VARCHAR(30) DEFAULT '',
+			phone VARCHAR(30) DEFAULT '',
+			origin_school VARCHAR(150) DEFAULT '',
+			major_id INT NOT NULL,
+			attachment_url VARCHAR(500) DEFAULT '',
+			status VARCHAR(20) NOT NULL DEFAULT 'pending',
+			converted_student_id INT,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (period_id) REFERENCES ppdb_periods(id) ON DELETE CASCADE,
+			FOREIGN KEY (major_id) REFERENCES majors(id) ON DELETE CASCADE
+		)`,
+		`CREATE TABLE IF NOT EXISTS exam_periods (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			academic_year VARCHAR(30) NOT NULL,
+			semester INT NOT NULL DEFAULT 1,
+			title VARCHAR(150) NOT NULL,
+			exam_type VARCHAR(20) NOT NULL DEFAULT 'SAS',
+			start_date VARCHAR(20) DEFAULT '',
+			end_date VARCHAR(20) DEFAULT '',
+			is_active TINYINT(1) NOT NULL DEFAULT 1,
+			require_finance_clear TINYINT(1) NOT NULL DEFAULT 1,
+			max_unpaid_amount DOUBLE NOT NULL DEFAULT 0,
+			require_grade_clear TINYINT(1) NOT NULL DEFAULT 1,
+			min_task_completion_pct DOUBLE NOT NULL DEFAULT 80
+		)`,
+		`CREATE TABLE IF NOT EXISTS exam_cards (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			exam_period_id INT NOT NULL,
+			student_id INT NOT NULL,
+			participant_number VARCHAR(50) NOT NULL,
+			room_name VARCHAR(60) DEFAULT '',
+			seat_number VARCHAR(20) DEFAULT '',
+			qr_token VARCHAR(80) NOT NULL UNIQUE,
+			issued_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (exam_period_id) REFERENCES exam_periods(id) ON DELETE CASCADE,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			UNIQUE KEY uq_exam_card (exam_period_id, student_id)
+		)`,
+		`CREATE TABLE IF NOT EXISTS exam_card_overrides (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			exam_period_id INT NOT NULL,
+			student_id INT NOT NULL,
+			bypass_finance TINYINT(1) NOT NULL DEFAULT 0,
+			bypass_grades TINYINT(1) NOT NULL DEFAULT 0,
+			reason TEXT DEFAULT '',
+			approved_by VARCHAR(100) DEFAULT '',
+			expires_at VARCHAR(20) DEFAULT '',
+			FOREIGN KEY (exam_period_id) REFERENCES exam_periods(id) ON DELETE CASCADE,
+			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+			UNIQUE KEY uq_exam_override (exam_period_id, student_id)
+		)`,
 	}
 	for _, ddl := range schema {
 		if _, err := db.Exec(ddl); err != nil {
@@ -1946,6 +2678,18 @@ func runMySQLMigrations(db *sql.DB) {
 		{"students", "phone", "ALTER TABLE students ADD COLUMN phone VARCHAR(30) DEFAULT ''"},
 		{"subjects", "banner_url", "ALTER TABLE subjects ADD COLUMN banner_url VARCHAR(500) DEFAULT ''"},
 		{"teacher_assignments", "banner_url", "ALTER TABLE teacher_assignments ADD COLUMN banner_url VARCHAR(500) DEFAULT ''"},
+		{"fee_types", "billing_cycle", "ALTER TABLE fee_types ADD COLUMN billing_cycle VARCHAR(20) DEFAULT 'monthly'"},
+		{"fee_types", "allow_partial", "ALTER TABLE fee_types ADD COLUMN allow_partial TINYINT(1) DEFAULT 0"},
+		{"fee_types", "min_installment", "ALTER TABLE fee_types ADD COLUMN min_installment DOUBLE DEFAULT 0"},
+		{"student_invoices", "invoice_no", "ALTER TABLE student_invoices ADD COLUMN invoice_no VARCHAR(50) DEFAULT ''"},
+		{"student_invoices", "class_id", "ALTER TABLE student_invoices ADD COLUMN class_id INT DEFAULT 0"},
+		{"student_invoices", "academic_year", "ALTER TABLE student_invoices ADD COLUMN academic_year VARCHAR(30) DEFAULT '2026/2027'"},
+		{"student_invoices", "gross_amount", "ALTER TABLE student_invoices ADD COLUMN gross_amount DOUBLE DEFAULT 0"},
+		{"student_invoices", "discount_amount", "ALTER TABLE student_invoices ADD COLUMN discount_amount DOUBLE DEFAULT 0"},
+		{"student_invoices", "discount_reason", "ALTER TABLE student_invoices ADD COLUMN discount_reason VARCHAR(255) DEFAULT ''"},
+		{"fee_payments", "transaction_id", "ALTER TABLE fee_payments ADD COLUMN transaction_id INT DEFAULT 0"},
+		{"fee_payments", "installment_no", "ALTER TABLE fee_payments ADD COLUMN installment_no INT DEFAULT 1"},
+		{"fee_payments", "is_voided", "ALTER TABLE fee_payments ADD COLUMN is_voided TINYINT(1) DEFAULT 0"},
 	}
 
 	for _, m := range migrations {
@@ -1954,6 +2698,12 @@ func runMySQLMigrations(db *sql.DB) {
 		if colCount == 0 {
 			db.Exec(m.alter)
 		}
+	}
+
+	// Drop legacy UNIQUE index on fee_payments.receipt_no in MySQL if present
+	var idxCount int
+	if db.QueryRow(`SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'fee_payments' AND INDEX_NAME = 'receipt_no' AND NON_UNIQUE = 0`).Scan(&idxCount) == nil && idxCount > 0 {
+		_, _ = db.Exec(`ALTER TABLE fee_payments DROP INDEX receipt_no`)
 	}
 }
 
@@ -1965,6 +2715,30 @@ func SeedDefaultData(db *sql.DB) {
 			seedMySQLData(db)
 		} else {
 			seedSQLiteData(db)
+		}
+	}
+	SeedSIAKADDefaults(db)
+}
+
+// SeedSIAKADDefaults ensures an active academic year exists and backfills active students into student_enrollments.
+func SeedSIAKADDefaults(db *sql.DB) {
+	var countAY int
+	if err := db.QueryRow("SELECT COUNT(*) FROM academic_years").Scan(&countAY); err == nil && countAY == 0 {
+		db.Exec(`INSERT INTO academic_years (name, semester, is_active, start_date, end_date, grading_locked) VALUES (?, ?, 1, '', '', 0)`,
+			"2026/2027", 1)
+	}
+
+	var activeYear string
+	var activeSem int
+	if err := db.QueryRow("SELECT name, semester FROM academic_years WHERE is_active = 1 LIMIT 1").Scan(&activeYear, &activeSem); err == nil && activeYear != "" {
+		if config.IsMySQL() {
+			db.Exec(`INSERT IGNORE INTO student_enrollments (student_id, class_id, academic_year, semester, status)
+				SELECT id, class_id, ?, ?, 'active' FROM students WHERE status = 'active' AND class_id IS NOT NULL AND class_id > 0`,
+				activeYear, activeSem)
+		} else {
+			db.Exec(`INSERT OR IGNORE INTO student_enrollments (student_id, class_id, academic_year, semester, status)
+				SELECT id, class_id, ?, ?, 'active' FROM students WHERE status = 'active' AND class_id IS NOT NULL AND class_id > 0`,
+				activeYear, activeSem)
 		}
 	}
 }

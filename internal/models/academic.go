@@ -42,3 +42,402 @@ type AcademicCalendarEvent struct {
 	CreatedAt    string `json:"created_at"`
 	UpdatedAt    string `json:"updated_at"`
 }
+
+// AcademicYear represents a school academic year and semester configuration.
+type AcademicYear struct {
+	ID            int    `json:"id"`
+	Name          string `json:"name"`
+	Semester      int    `json:"semester"`
+	IsActive      bool   `json:"is_active"`
+	StartDate     string `json:"start_date"`
+	EndDate       string `json:"end_date"`
+	GradingLocked bool   `json:"grading_locked"`
+	CreatedAt     string `json:"created_at"`
+}
+
+// HomeroomTeacher maps a staff member as homeroom teacher (Wali Kelas) for a class in a period.
+type HomeroomTeacher struct {
+	ID           int    `json:"id"`
+	ClassID      int    `json:"class_id"`
+	ClassName    string `json:"class_name,omitempty"`
+	StaffID      int    `json:"staff_id"`
+	StaffName    string `json:"staff_name,omitempty"`
+	StaffNIP     string `json:"staff_nip,omitempty"`
+	AcademicYear string `json:"academic_year"`
+	Semester     int    `json:"semester"`
+	CreatedAt    string `json:"created_at"`
+}
+
+// StudentEnrollment tracks a student's historical class placement per academic period.
+type StudentEnrollment struct {
+	ID           int    `json:"id"`
+	StudentID    int    `json:"student_id"`
+	StudentNIS   string `json:"student_nis,omitempty"`
+	StudentName  string `json:"student_name,omitempty"`
+	ClassID      int    `json:"class_id"`
+	ClassName    string `json:"class_name,omitempty"`
+	AcademicYear string `json:"academic_year"`
+	Semester     int    `json:"semester"`
+	Status       string `json:"status"`
+	CreatedAt    string `json:"created_at"`
+}
+
+// GradingScheme defines component weights (summing to 100) and KKTP for a subject per period.
+type GradingScheme struct {
+	ID             int     `json:"id"`
+	SubjectID      int     `json:"subject_id"`
+	SubjectName    string  `json:"subject_name,omitempty"`
+	AcademicYear   string  `json:"academic_year"`
+	Semester       int     `json:"semester"`
+	WeightLMS      int     `json:"weight_lms"`
+	WeightPractice int     `json:"weight_practice"`
+	WeightSTS      int     `json:"weight_sts"`
+	WeightSAS      int     `json:"weight_sas"`
+	KKTP           float64 `json:"kktp"`
+}
+
+// SubjectGrade stores official Kurikulum Merdeka report grades per student and teaching assignment.
+type SubjectGrade struct {
+	ID             int     `json:"id"`
+	StudentID      int     `json:"student_id"`
+	StudentNIS     string  `json:"student_nis,omitempty"`
+	StudentName    string  `json:"student_name,omitempty"`
+	AssignmentID   int     `json:"assignment_id"`
+	LMSScore       float64 `json:"lms_score"`
+	PracticeScore  float64 `json:"practice_score"`
+	STSScore       float64 `json:"sts_score"`
+	SASScore       float64 `json:"sas_score"`
+	FinalScore     float64 `json:"final_score"`
+	IsOverridden   bool    `json:"is_overridden"`
+	CompetencyDesc string  `json:"competency_desc"`
+	Status         string  `json:"status"`
+	UpdatedAt      string  `json:"updated_at"`
+}
+
+// Extracurricular represents a school extracurricular activity.
+type Extracurricular struct {
+	ID           int    `json:"id"`
+	Name         string `json:"name"`
+	CoachStaffID *int   `json:"coach_staff_id,omitempty"`
+	CoachName    string `json:"coach_name,omitempty"`
+	IsActive     bool   `json:"is_active"`
+}
+
+// StudentExtracurricular records a student's extracurricular predicate and description per semester.
+type StudentExtracurricular struct {
+	ID                int    `json:"id"`
+	ExtracurricularID int    `json:"extracurricular_id"`
+	Extracurricular   string `json:"extracurricular_name,omitempty"`
+	StudentID         int    `json:"student_id"`
+	AcademicYear      string `json:"academic_year"`
+	Semester          int    `json:"semester"`
+	Predicate         string `json:"predicate"`
+	Description       string `json:"description"`
+}
+
+// P5Project represents a Kurikulum Merdeka P5 / Kokurikuler project.
+type P5Project struct {
+	ID           int    `json:"id"`
+	AcademicYear string `json:"academic_year"`
+	Semester     int    `json:"semester"`
+	Title        string `json:"title"`
+	Theme        string `json:"theme"`
+	Dimensions   string `json:"dimensions"`
+	Description  string `json:"description"`
+}
+
+// P5StudentAssessment records a student's P5 dimension achievement (BB/MB/BSH/SB).
+type P5StudentAssessment struct {
+	ID              int    `json:"id"`
+	ProjectID       int    `json:"project_id"`
+	ProjectTitle    string `json:"project_title,omitempty"`
+	StudentID       int    `json:"student_id"`
+	StudentNIS      string `json:"student_nis,omitempty"`
+	StudentName     string `json:"student_name,omitempty"`
+	DimensionScores string `json:"dimension_scores"`
+	Notes           string `json:"notes"`
+}
+
+// ReportCard stores a student's finalized/published semester report card metadata.
+type ReportCard struct {
+	ID              int    `json:"id"`
+	StudentID       int    `json:"student_id"`
+	StudentNIS      string `json:"student_nis,omitempty"`
+	StudentName     string `json:"student_name,omitempty"`
+	ClassID         int    `json:"class_id"`
+	ClassName       string `json:"class_name,omitempty"`
+	AcademicYear    string `json:"academic_year"`
+	Semester        int    `json:"semester"`
+	AttSakit        int    `json:"att_sakit"`
+	AttIzin         int    `json:"att_izin"`
+	AttAlpa         int    `json:"att_alpa"`
+	HomeroomNote    string `json:"homeroom_note"`
+	PromotionStatus string `json:"promotion_status"`
+	Status          string `json:"status"` // draft | finalized | published
+	PublishedAt     string `json:"published_at,omitempty"`
+}
+
+// PKLIndustry represents an industry partner (DUDI) for student internships.
+type PKLIndustry struct {
+	ID            int    `json:"id"`
+	Name          string `json:"name"`
+	Address       string `json:"address"`
+	ContactPerson string `json:"contact_person"`
+	ContactPhone  string `json:"contact_phone"`
+}
+
+// PKLPlacement maps a student to an industry partner and mentor teacher for an academic year.
+type PKLPlacement struct {
+	ID            int     `json:"id"`
+	StudentID     int     `json:"student_id"`
+	StudentNIS    string  `json:"student_nis,omitempty"`
+	StudentName   string  `json:"student_name,omitempty"`
+	ClassName     string  `json:"class_name,omitempty"`
+	IndustryID    int     `json:"industry_id"`
+	IndustryName  string  `json:"industry_name,omitempty"`
+	MentorStaffID *int    `json:"mentor_staff_id,omitempty"`
+	MentorName    string  `json:"mentor_name,omitempty"`
+	AcademicYear  string  `json:"academic_year"`
+	StartDate     string  `json:"start_date"`
+	EndDate       string  `json:"end_date"`
+	FinalScore    float64 `json:"final_score"`
+	Predicate     string  `json:"predicate"`
+	Notes         string  `json:"notes"`
+}
+
+// PKLJournal stores a student's daily/weekly internship log entry.
+type PKLJournal struct {
+	ID          int    `json:"id"`
+	PlacementID int    `json:"placement_id"`
+	JournalDate string `json:"journal_date"`
+	Activity    string `json:"activity"`
+	Status      string `json:"status"`
+	MentorNote  string `json:"mentor_note"`
+}
+
+// FeeType defines a school billing category (SPP, Praktik, Ujian, Gedung, Event).
+type FeeType struct {
+	ID             int     `json:"id"`
+	Name           string  `json:"name"`
+	DefaultAmount  float64 `json:"default_amount"`
+	IsMonthly      bool    `json:"is_monthly"`
+	BillingCycle   string  `json:"billing_cycle"` // monthly | semester | annual | event
+	AllowPartial   bool    `json:"allow_partial"`
+	MinInstallment float64 `json:"min_installment"`
+}
+
+// FeeTariff defines per-academic-year and per-grade/major fee amounts.
+type FeeTariff struct {
+	ID           int     `json:"id"`
+	FeeTypeID    int     `json:"fee_type_id"`
+	FeeTypeName  string  `json:"fee_type_name,omitempty"`
+	AcademicYear string  `json:"academic_year"`
+	GradeLevel   string  `json:"grade_level"` // X | XI | XII | ALL
+	MajorID      *int    `json:"major_id,omitempty"`
+	MajorName    string  `json:"major_name,omitempty"`
+	Amount       float64 `json:"amount"`
+}
+
+// StudentFeeDiscount stores a scholarship or fee reduction template for a student.
+type StudentFeeDiscount struct {
+	ID            int     `json:"id"`
+	StudentID     int     `json:"student_id"`
+	StudentName   string  `json:"student_name,omitempty"`
+	FeeTypeID     int     `json:"fee_type_id"`
+	FeeTypeName   string  `json:"fee_type_name,omitempty"`
+	AcademicYear  string  `json:"academic_year"`
+	DiscountType  string  `json:"discount_type"` // percent | fixed
+	DiscountValue float64 `json:"discount_value"`
+	Reason        string  `json:"reason"`
+	IsActive      bool    `json:"is_active"`
+}
+
+// StudentInvoice represents a billing invoice bound to a student's academic_year and snapshot class_id.
+type StudentInvoice struct {
+	ID             int     `json:"id"`
+	InvoiceNo      string  `json:"invoice_no"`
+	StudentID      int     `json:"student_id"`
+	StudentNIS     string  `json:"student_nis,omitempty"`
+	StudentName    string  `json:"student_name,omitempty"`
+	ClassID        int     `json:"class_id"`
+	ClassName      string  `json:"class_name,omitempty"`
+	AcademicYear   string  `json:"academic_year"`
+	FeeTypeID      int     `json:"fee_type_id"`
+	FeeTypeName    string  `json:"fee_type_name,omitempty"`
+	AllowPartial   bool    `json:"allow_partial,omitempty"`
+	MinInstallment float64 `json:"min_installment,omitempty"`
+	Period         string  `json:"period"`
+	GrossAmount    float64 `json:"gross_amount"`
+	DiscountAmount float64 `json:"discount_amount"`
+	DiscountReason string  `json:"discount_reason"`
+	Amount         float64 `json:"amount"` // net_amount = gross_amount - discount_amount
+	PaidAmount     float64 `json:"paid_amount"`
+	Status         string  `json:"status"` // unpaid | partial | paid
+	DueDate        string  `json:"due_date"`
+}
+
+// PaymentTransaction is the receipt header for 1 or more partial/full invoice payments.
+type PaymentTransaction struct {
+	ID          int     `json:"id"`
+	ReceiptNo   string  `json:"receipt_no"`
+	StudentID   int     `json:"student_id"`
+	StudentNIS  string  `json:"student_nis,omitempty"`
+	StudentName string  `json:"student_name,omitempty"`
+	ClassName   string  `json:"class_name,omitempty"`
+	TotalAmount float64 `json:"total_amount"`
+	Method      string  `json:"method"`
+	Note        string  `json:"note"`
+	RecordedBy  string  `json:"recorded_by"`
+	PaidAt      string  `json:"paid_at"`
+	VoidedAt    string  `json:"voided_at,omitempty"`
+	VoidReason  string  `json:"void_reason,omitempty"`
+	VoidedBy    string  `json:"voided_by,omitempty"`
+}
+
+// FeePayment records a payment allocation against a StudentInvoice.
+type FeePayment struct {
+	ID            int     `json:"id"`
+	TransactionID int     `json:"transaction_id"`
+	InvoiceID     int     `json:"invoice_id"`
+	InvoiceNo     string  `json:"invoice_no,omitempty"`
+	FeeTypeName   string  `json:"fee_type_name,omitempty"`
+	Period        string  `json:"period,omitempty"`
+	InstallmentNo int     `json:"installment_no"`
+	Amount        float64 `json:"amount"`
+	Method        string  `json:"method"`
+	PaidAt        string  `json:"paid_at"`
+	RecordedBy    string  `json:"recorded_by"`
+	ReceiptNo     string  `json:"receipt_no"`
+	IsVoided      bool    `json:"is_voided"`
+}
+
+// StudentSavingsAccount stores a student's current school savings balance.
+type StudentSavingsAccount struct {
+	StudentID   int     `json:"student_id"`
+	StudentNIS  string  `json:"student_nis,omitempty"`
+	StudentName string  `json:"student_name,omitempty"`
+	ClassName   string  `json:"class_name,omitempty"`
+	Balance     float64 `json:"balance"`
+	UpdatedAt   string  `json:"updated_at"`
+}
+
+// StudentSavingsTransaction records a deposit, withdrawal, or invoice deduction on student savings.
+type StudentSavingsTransaction struct {
+	ID           int     `json:"id"`
+	TxNo         string  `json:"tx_no"`
+	StudentID    int     `json:"student_id"`
+	TxType       string  `json:"tx_type"` // deposit | withdraw | pay_invoice
+	Amount       float64 `json:"amount"`
+	BalanceAfter float64 `json:"balance_after"`
+	Note         string  `json:"note"`
+	RecordedBy   string  `json:"recorded_by"`
+	CreatedAt    string  `json:"created_at"`
+}
+
+// FinanceJournalEntry represents an immutable double-entry accounting ledger line.
+type FinanceJournalEntry struct {
+	ID          int     `json:"id"`
+	TxRef       string  `json:"tx_ref"`
+	EntryDate   string  `json:"entry_date"`
+	AccountCode string  `json:"account_code"`
+	AccountName string  `json:"account_name"`
+	Debit       float64 `json:"debit"`
+	Credit      float64 `json:"credit"`
+	Description string  `json:"description"`
+	CreatedBy   string  `json:"created_by"`
+	CreatedAt   string  `json:"created_at"`
+}
+
+// FinanceExpense represents a school operational or activity cash outflow.
+type FinanceExpense struct {
+	ID          int     `json:"id"`
+	ExpenseNo   string  `json:"expense_no"`
+	Category    string  `json:"category"`
+	Amount      float64 `json:"amount"`
+	Method      string  `json:"method"`
+	Description string  `json:"description"`
+	ExpenseDate string  `json:"expense_date"`
+	RecordedBy  string  `json:"recorded_by"`
+	CreatedAt   string  `json:"created_at"`
+}
+
+// PPDBPeriod represents an admissions registration wave.
+type PPDBPeriod struct {
+	ID           int    `json:"id"`
+	AcademicYear string `json:"academic_year"`
+	Title        string `json:"title"`
+	IsActive     bool   `json:"is_active"`
+	StartDate    string `json:"start_date"`
+	EndDate      string `json:"end_date"`
+}
+
+// PPDBApplicant stores a prospective student's PPDB application.
+type PPDBApplicant struct {
+	ID                 int    `json:"id"`
+	PeriodID           int    `json:"period_id"`
+	RegNumber          string `json:"reg_number"`
+	Name               string `json:"name"`
+	NISN               string `json:"nisn"`
+	Phone              string `json:"phone"`
+	OriginSchool       string `json:"origin_school"`
+	MajorID            int    `json:"major_id"`
+	MajorName          string `json:"major_name,omitempty"`
+	AttachmentURL      string `json:"attachment_url"`
+	Status             string `json:"status"` // pending | verified | accepted | rejected
+	ConvertedStudentID *int   `json:"converted_student_id,omitempty"`
+	CreatedAt          string `json:"created_at"`
+}
+
+// ExamPeriod defines an exam session and its eligibility gate thresholds.
+type ExamPeriod struct {
+	ID                     int     `json:"id"`
+	AcademicYear           string  `json:"academic_year"`
+	Semester               int     `json:"semester"`
+	Title                  string  `json:"title"`
+	ExamType               string  `json:"exam_type"` // STS | SAS | US
+	StartDate              string  `json:"start_date"`
+	EndDate                string  `json:"end_date"`
+	IsActive               bool    `json:"is_active"`
+	RequireFinanceClear    bool    `json:"require_finance_clear"`
+	MaxUnpaidAmount        float64 `json:"max_unpaid_amount"`
+	RequireGradeClear      bool    `json:"require_grade_clear"`
+	MinTaskCompletionPct   float64 `json:"min_task_completion_pct"`
+}
+
+// ExamCard stores a student's participant number, room/seat assignment, and QR verification token.
+type ExamCard struct {
+	ID                int    `json:"id"`
+	ExamPeriodID      int    `json:"exam_period_id"`
+	StudentID         int    `json:"student_id"`
+	ParticipantNumber string `json:"participant_number"`
+	RoomName          string `json:"room_name"`
+	SeatNumber        string `json:"seat_number"`
+	QRToken           string `json:"qr_token"`
+	IssuedAt          string `json:"issued_at"`
+}
+
+// ExamCardOverride stores an administrative dispensation bypassing finance or grade gates.
+type ExamCardOverride struct {
+	ID            int    `json:"id"`
+	ExamPeriodID  int    `json:"exam_period_id"`
+	StudentID     int    `json:"student_id"`
+	BypassFinance bool   `json:"bypass_finance"`
+	BypassGrades  bool   `json:"bypass_grades"`
+	Reason        string `json:"reason"`
+	ApprovedBy    string `json:"approved_by"`
+	ExpiresAt     string `json:"expires_at"`
+}
+
+// ExamEligibilityResult summarizes whether a student may print their exam card and why.
+type ExamEligibilityResult struct {
+	Eligible          bool       `json:"eligible"`
+	FinanceOK         bool       `json:"finance_ok"`
+	UnpaidAmount      float64    `json:"unpaid_amount"`
+	GradesOK          bool       `json:"grades_ok"`
+	TaskCompletionPct float64    `json:"task_completion_pct"`
+	MissingTasks      int        `json:"missing_tasks"`
+	HasOverride       bool       `json:"has_override"`
+	OverrideReason    string     `json:"override_reason,omitempty"`
+	ExamPeriod        ExamPeriod `json:"exam_period"`
+	Card              *ExamCard  `json:"card,omitempty"`
+}

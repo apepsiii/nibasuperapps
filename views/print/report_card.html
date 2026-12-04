@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rapor Peserta Didik - {{.StudentName}}</title>
+    <style>
+        @page { size: A4; margin: 14mm; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; color: #18181b; margin: 0; padding: 20px; background: #f4f4f5; font-size: 12px; line-height: 1.45; }
+        .sheet { max-width: 210mm; margin: 0 auto; background: #fff; padding: 24px 28px; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .toolbar { max-width: 210mm; margin: 0 auto 12px; display: flex; justify-content: space-between; align-items: center; }
+        .btn { padding: 8px 16px; border-radius: 6px; border: 1px solid #d4d4d8; background: #18181b; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; }
+        .btn-sec { background: #fff; color: #18181b; }
+        h1 { font-size: 16px; margin: 0; text-transform: uppercase; letter-spacing: 0.4px; }
+        h2 { font-size: 13px; margin: 18px 0 8px; text-transform: uppercase; border-bottom: 1.5px solid #18181b; padding-bottom: 4px; }
+        .header { text-align: center; border-bottom: 2px solid #18181b; padding-bottom: 10px; margin-bottom: 14px; }
+        .meta { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        .meta td { padding: 3px 6px; vertical-align: top; }
+        table.grid { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        table.grid th, table.grid td { border: 1px solid #a1a1aa; padding: 6px 8px; vertical-align: top; }
+        table.grid th { background: #f4f4f5; text-align: left; font-size: 11px; text-transform: uppercase; }
+        .center { text-align: center; }
+        .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 28px; }
+        .sign-box { text-align: center; }
+        .sign-space { height: 64px; }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .sheet { box-shadow: none; padding: 0; border-radius: 0; max-width: none; }
+            .toolbar { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <button type="button" class="btn btn-sec" onclick="history.back()">← Kembali</button>
+        <button type="button" class="btn" onclick="window.print()">Cetak / Save as PDF (A4)</button>
+    </div>
+
+    <div class="sheet">
+        <div class="header">
+            <h1>Laporan Hasil Belajar (Rapor Kurikulum Merdeka)</h1>
+            <div style="font-size: 13px; font-weight: 600; margin-top: 2px;">{{.SchoolName}}</div>
+        </div>
+
+        <table class="meta">
+            <tr>
+                <td width="18%">Nama Peserta Didik</td><td width="2%">:</td><td width="35%"><strong>{{.StudentName}}</strong></td>
+                <td width="18%">Kelas</td><td width="2%">:</td><td width="25%"><strong>{{.ClassName}}</strong></td>
+            </tr>
+            <tr>
+                <td>NIS / NISN</td><td>:</td><td>{{.StudentNIS}}</td>
+                <td>Tahun Ajaran</td><td>:</td><td>{{.AcademicYear}} (Semester {{.Semester}})</td>
+            </tr>
+            <tr>
+                <td>Program Keahlian</td><td>:</td><td>{{.MajorName}}</td>
+                <td>Wali Kelas</td><td>:</td><td>{{.HomeroomName}}</td>
+            </tr>
+        </table>
+
+        <h2>A. Nilai Akademik &amp; Capaian Kompetensi</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th width="5%" class="center">No</th>
+                    <th width="28%">Mata Pelajaran</th>
+                    <th width="12%" class="center">Nilai Akhir</th>
+                    <th width="55%">Capaian Kompetensi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{range .Subjects}}
+                <tr>
+                    <td class="center">{{.No}}</td>
+                    <td><strong>{{.SubjectName}}</strong></td>
+                    <td class="center"><strong>{{printf "%.0f" .FinalScore}}</strong></td>
+                    <td>{{.CompetencyDesc}}</td>
+                </tr>
+                {{else}}
+                <tr><td colspan="4" class="center">Belum ada nilai mata pelajaran yang tercatat.</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+
+        {{if .PKLList}}
+        <h2>B. Praktik Kerja Lapangan (PKL)</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>Mitra DUDI</th>
+                    <th>Periode</th>
+                    <th class="center">Nilai</th>
+                    <th class="center">Predikat</th>
+                    <th>Keterangan</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{range .PKLList}}
+                <tr>
+                    <td>{{.IndustryName}}</td>
+                    <td>{{.Period}}</td>
+                    <td class="center">{{printf "%.0f" .FinalScore}}</td>
+                    <td class="center">{{.Predicate}}</td>
+                    <td>{{.Notes}}</td>
+                </tr>
+                {{end}}
+            </tbody>
+        </table>
+        {{end}}
+
+        <h2>C. Projek Penguatan Profil Pelajar Pancasila (P5)</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th width="35%">Judul Projek</th>
+                    <th width="65%">Catatan &amp; Capaian Dimensi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{range .P5Assessments}}
+                <tr>
+                    <td><strong>{{.ProjectTitle}}</strong></td>
+                    <td>{{.Notes}} <span style="color:#52525b;font-size:11px;">({{.DimensionScores}})</span></td>
+                </tr>
+                {{else}}
+                <tr><td colspan="2" class="center">Belum ada penilaian P5 pada semester ini.</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+
+        <h2>D. Ekstrakurikuler &amp; Ketidakhadiran</h2>
+        <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap: 16px;">
+            <table class="grid">
+                <thead><tr><th>Ekstrakurikuler</th><th class="center">Predikat</th><th>Keterangan</th></tr></thead>
+                <tbody>
+                    {{range .Ekskuls}}
+                    <tr><td>{{.Extracurricular}}</td><td class="center">{{.Predicate}}</td><td>{{.Description}}</td></tr>
+                    {{else}}
+                    <tr><td colspan="3" class="center">-</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+            <table class="grid">
+                <thead><tr><th colspan="2">Ketidakhadiran</th></tr></thead>
+                <tbody>
+                    <tr><td>Sakit</td><td class="center">{{.ReportCard.AttSakit}} hari</td></tr>
+                    <tr><td>Izin</td><td class="center">{{.ReportCard.AttIzin}} hari</td></tr>
+                    <tr><td>Tanpa Keterangan (Alpa)</td><td class="center">{{.ReportCard.AttAlpa}} hari</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h2>E. Catatan Wali Kelas</h2>
+        <div style="border: 1px solid #a1a1aa; padding: 10px; min-height: 52px; margin-bottom: 12px;">
+            {{if .ReportCard.HomeroomNote}}{{.ReportCard.HomeroomNote}}{{else}}Tetap semangat dan tingkatkan terus prestasi belajar.{{end}}
+        </div>
+        {{if .ReportCard.PromotionStatus}}
+        <p><strong>Keputusan:</strong> {{.ReportCard.PromotionStatus}}</p>
+        {{end}}
+
+        <div class="sign-grid">
+            <div class="sign-box">
+                <div>Orang Tua / Wali</div>
+                <div class="sign-space"></div>
+                <div>( ______________________ )</div>
+            </div>
+            <div class="sign-box">
+                <div>Wali Kelas</div>
+                <div class="sign-space"></div>
+                <div><strong>{{.HomeroomName}}</strong></div>
+                <div style="font-size: 11px;">NIP. {{.HomeroomNIP}}</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

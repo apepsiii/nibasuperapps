@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/labstack/echo/v4"
@@ -75,9 +76,15 @@ func AddStudent(db *sql.DB) echo.HandlerFunc {
 			}
 		}
 
-		_, err = db.Exec("INSERT INTO students (rfid_uid, nis, nis_siswa, name, parent_name, parent_phone, class_id, photo, birthday, status, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, hashedPassword)
+		res, err := db.Exec("INSERT INTO students (rfid_uid, nis, nis_siswa, name, parent_name, parent_phone, class_id, photo, birthday, status, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, hashedPassword)
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal (Mungkin RFID/NIS duplikat): " + err.Error()})
+		}
+		if sid, err2 := res.LastInsertId(); err2 == nil {
+			if cid, err3 := strconv.Atoi(classID); err3 == nil && cid > 0 {
+				yr, sem := GetActiveAcademicPeriod(db)
+				_ = SyncStudentEnrollment(db, int(sid), cid, yr, sem, status)
+			}
 		}
 		return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Siswa ditambahkan"})
 	}
@@ -162,6 +169,12 @@ func UpdateStudent(db *sql.DB) echo.HandlerFunc {
 		}
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
+		}
+		if sid, err2 := strconv.Atoi(id); err2 == nil && sid > 0 {
+			if cid, err3 := strconv.Atoi(classID); err3 == nil && cid > 0 {
+				yr, sem := GetActiveAcademicPeriod(db)
+				_ = SyncStudentEnrollment(db, sid, cid, yr, sem, status)
+			}
 		}
 		return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Data siswa diperbarui"})
 	}
