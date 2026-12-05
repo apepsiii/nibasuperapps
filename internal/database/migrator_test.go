@@ -162,8 +162,11 @@ func TestMigratorRejectsInvalidDefinitions(t *testing.T) {
 	)
 	assert.Error(t, err)
 
-	_, err = RunDefaultMigrations(context.Background(), db)
+	emptyMig, err := NewMigrator(db, shared.DialectSQLite)
 	require.NoError(t, err)
+	resEmpty, err := emptyMig.Apply(context.Background())
+	require.NoError(t, err)
+	assert.Empty(t, resEmpty.Applied)
 }
 
 func TestDDLHelpersValidationAndDialectSelection(t *testing.T) {
