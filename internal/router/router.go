@@ -16,6 +16,7 @@ import (
 	"nibasuperapps/internal/handler"
 	appMiddleware "nibasuperapps/internal/middleware"
 	"nibasuperapps/internal/service"
+	"nibasuperapps/internal/version"
 )
 
 type templateRenderer struct {
@@ -28,26 +29,9 @@ func (t *templateRenderer) Render(w io.Writer, name string, data interface{}, c 
 }
 
 func withVersionData(data interface{}) interface{} {
-	versionInfo := map[string]string{
-		"version":    os.Getenv("APP_VERSION"),
-		"build_date": os.Getenv("BUILD_DATE"),
-		"git_commit": os.Getenv("GIT_COMMIT"),
-		"app_name":   os.Getenv("APP_NAME"),
-	}
-	if versionInfo["version"] == "" {
-		versionInfo["version"] = "2.1.0"
-	}
-	if versionInfo["app_name"] == "" {
-		versionInfo["app_name"] = "NIBA SuperApps"
-	}
-	if versionInfo["build_date"] == "" {
-		versionInfo["build_date"] = "unknown"
-	}
-	if versionInfo["git_commit"] == "" {
-		versionInfo["git_commit"] = "unknown"
-	}
-
-	appVersion := "v" + versionInfo["version"]
+	versionInfo := version.Info()
+	appVersion := version.String()
+	fullVersion := version.FullString()
 
 	if data == nil {
 		return map[string]interface{}{
@@ -55,7 +39,7 @@ func withVersionData(data interface{}) interface{} {
 			"AppName":     versionInfo["app_name"],
 			"BuildDate":   versionInfo["build_date"],
 			"GitCommit":   versionInfo["git_commit"],
-			"FullVersion": versionInfo["app_name"] + " " + appVersion + " (build " + versionInfo["build_date"] + ")",
+			"FullVersion": fullVersion,
 			"VersionInfo": versionInfo,
 		}
 	}
@@ -64,7 +48,7 @@ func withVersionData(data interface{}) interface{} {
 		m["AppName"] = versionInfo["app_name"]
 		m["BuildDate"] = versionInfo["build_date"]
 		m["GitCommit"] = versionInfo["git_commit"]
-		m["FullVersion"] = versionInfo["app_name"] + " " + appVersion + " (build " + versionInfo["build_date"] + ")"
+		m["FullVersion"] = fullVersion
 		m["VersionInfo"] = versionInfo
 		return m
 	}
@@ -189,26 +173,12 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 				"error":  err.Error(),
 			})
 		}
-		appName := os.Getenv("APP_NAME")
-		if appName == "" {
-			appName = "NIBA SuperApps"
-		}
-		appVer := os.Getenv("APP_VERSION")
-		if appVer == "" {
-			appVer = "2.1.0"
-		}
-		if !strings.HasPrefix(appVer, "v") {
-			appVer = "v" + appVer
-		}
-		gitCommit := os.Getenv("GIT_COMMIT")
-		if gitCommit == "" {
-			gitCommit = "unknown"
-		}
+		cur := version.Current()
 		return c.JSON(http.StatusOK, map[string]string{
 			"status":     "ok",
-			"app":        appName,
-			"version":    appVer,
-			"git_commit": gitCommit,
+			"app":        cur.AppName,
+			"version":    version.FormatTag(cur.Version),
+			"git_commit": cur.GitCommit,
 		})
 	})
 	e.GET("/api/point-rules", handler.GetPointRulesV2(db))

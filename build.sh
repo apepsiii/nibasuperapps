@@ -31,7 +31,8 @@ mkdir -p "${DIST_DIR}/public/assets/photos"
 mkdir -p "${DIST_DIR}/public/assets/signage"
 
 TARGET_ARCH="${1:-${GOARCH:-amd64}}"
-VERSION=$(git describe --tags --always 2>/dev/null || grep 'Version.*=' version.go | grep -oP '"[0-9\.]+"' | tr -d '"' || echo "2.1.0")
+VERSION=$(git describe --tags --match "v[0-9]*" --abbrev=0 2>/dev/null || grep -E '^\s*Version\s*=' internal/version/version.go | sed -E 's/.*"([^"]+)".*/\1/')
+VERSION="${VERSION#v}"
 GIT_COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 
 echo -e "\n${BLUE}[2/6] Melakukan kompilasi Go binary untuk Linux (${TARGET_ARCH})...${NC}"
@@ -45,7 +46,7 @@ export CGO_ENABLED=0
 export GOOS=linux
 export GOARCH="${TARGET_ARCH}"
 
-go build -ldflags="-s -w -X main.Version=${VERSION} -X main.BuildDate=${TIMESTAMP} -X main.GitCommit=${GIT_COMMIT}" -o "${DIST_DIR}/${APP_NAME}" .
+go build -ldflags="-s -w -X main.Version=${VERSION} -X main.BuildDate=${TIMESTAMP} -X main.GitCommit=${GIT_COMMIT} -X nibasuperapps/internal/version.Version=${VERSION} -X nibasuperapps/internal/version.BuildDate=${TIMESTAMP} -X nibasuperapps/internal/version.GitCommit=${GIT_COMMIT}" -o "${DIST_DIR}/${APP_NAME}" .
 chmod +x "${DIST_DIR}/${APP_NAME}" 2>/dev/null || true
 echo -e "${GREEN}✓ Kompilasi sukses: ${DIST_DIR}/${APP_NAME} (${TARGET_ARCH})${NC}"
 
@@ -78,7 +79,6 @@ ExecStart=/var/www/nibasuperapps/nibasuperapps
 Restart=always
 RestartSec=5
 LimitNOFILE=65535
-Environment=APP_VERSION=2.1.0
 Environment=APP_NAME=NIBA SuperApps
 
 [Install]
