@@ -1159,9 +1159,9 @@ func (a *App) RecordAttendanceHandler(c echo.Context) error {
 			SELECT status, timestamp 
 			FROM attendance_logs 
 			WHERE user_type = 'Staff' AND date = ? 
-			  AND (student_id = ? OR (rfid_uid = ? AND rfid_uid != '') OR user_name = ?)
+			  AND (staff_id = ? OR student_id = ? OR (rfid_uid = ? AND rfid_uid != '') OR user_name = ?)
 			ORDER BY timestamp ASC`,
-			dateStr, studentID, rfid, name)
+			dateStr, studentID, studentID, rfid, name)
 		if rowsStaffLogs != nil {
 			for rowsStaffLogs.Next() {
 				var st, ts string
@@ -1256,12 +1256,16 @@ func (a *App) RecordAttendanceHandler(c echo.Context) error {
 	}
 
 	// 3. Record Attendance
-	var sID interface{}
-	if studentID > 0 {
+	var sID, stID interface{}
+	if userType == "Staff" {
+		if studentID > 0 {
+			stID = studentID
+		}
+	} else if studentID > 0 {
 		sID = studentID
 	}
-	_, err = a.DB.Exec("INSERT INTO attendance_logs (student_id, rfid_uid, user_name, user_type, status, method, timestamp, date) VALUES (?, ?, ?, ?, ?, 'RFID', ?, ?)",
-		sID, rfid, name, userType, status, timestamp, dateStr)
+	_, err = a.DB.Exec("INSERT INTO attendance_logs (student_id, staff_id, rfid_uid, user_name, user_type, status, method, timestamp, date) VALUES (?, ?, ?, ?, ?, ?, 'RFID', ?, ?)",
+		sID, stID, rfid, name, userType, status, timestamp, dateStr)
 
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
@@ -1458,9 +1462,9 @@ func (a *App) VerifyFaceAttendanceHandler(c echo.Context) error {
 			SELECT status, timestamp 
 			FROM attendance_logs
 			WHERE user_type = 'Staff' AND date = ?
-			  AND (student_id = ? OR (rfid_uid = ? AND rfid_uid != '') OR user_name = ?)
+			  AND (staff_id = ? OR student_id = ? OR (rfid_uid = ? AND rfid_uid != '') OR user_name = ?)
 			ORDER BY timestamp ASC`,
-			dateStr, staffID, rfid, name)
+			dateStr, staffID, staffID, rfid, name)
 		if err == nil {
 			for rowsStaffLogs.Next() {
 				var st, ts string
@@ -1532,9 +1536,9 @@ func (a *App) VerifyFaceAttendanceHandler(c echo.Context) error {
 			speechMessage = fmt.Sprintf("Selamat Datang %s %s", honorific, name)
 		}
 
-		// 4. Record Attendance Log for Staff (Simpan staffID di kolom student_id)
+		// 4. Record Attendance Log for Staff (strict staff_id)
 		_, err = a.DB.Exec(`
-			INSERT INTO attendance_logs (student_id, rfid_uid, user_name, user_type, status, method, timestamp, date)
+			INSERT INTO attendance_logs (staff_id, rfid_uid, user_name, user_type, status, method, timestamp, date)
 			VALUES (?, ?, ?, 'Staff', ?, 'FACE', ?, ?)`,
 			staffID, rfid, name, status, timestamp, dateStr)
 		if err != nil {
