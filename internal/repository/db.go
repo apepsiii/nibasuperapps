@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
@@ -12,6 +13,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/database"
 )
 
 var dbDriver string
@@ -90,7 +92,19 @@ func InitDB() *sql.DB {
 		log.Println("✅ Semester scores migration completed successfully")
 	}
 
+	// Run versioned v2 migrations (schema_migrations)
+	if err := RunVersionedMigrations(db); err != nil {
+		log.Fatalf("Gagal menjalankan versioned migrations v2: %v", err)
+	}
+	log.Println("✅ Versioned schema_migrations runner completed successfully")
+
 	return db
+}
+
+// RunVersionedMigrations runs idempotent v2 schema_migrations on top of the baseline schema.
+func RunVersionedMigrations(db *sql.DB) error {
+	_, err := database.RunDefaultMigrations(context.Background(), db)
+	return err
 }
 
 func SeedPointRules(db *sql.DB) {

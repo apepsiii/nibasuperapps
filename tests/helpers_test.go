@@ -69,6 +69,9 @@ func setupTestApp(t *testing.T) (*TestApp, func()) {
 	repository.SeedPointRules(db)
 	repository.MigrationAuditTrail(db)
 	_ = repository.MigrationSemesterScores(db)
+	if err := repository.RunVersionedMigrations(db); err != nil {
+		t.Fatalf("failed to run versioned migrations: %v", err)
+	}
 
 	app := &TestApp{DB: db}
 	os.MkdirAll(config.GetUploadPath(), 0755)

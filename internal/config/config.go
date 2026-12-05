@@ -7,6 +7,8 @@ import (
 	"regexp"
 
 	"gopkg.in/yaml.v3"
+
+	"nibasuperapps/internal/version"
 )
 
 type AppConfig struct {
@@ -103,7 +105,7 @@ func Load(yamlData ...[]byte) error {
 		return err
 	}
 
-	AppVersion = getEnv("APP_VERSION", "v2.1.0")
+	AppVersion = version.String()
 	return nil
 }
 
@@ -128,7 +130,7 @@ func InitConfig() error {
 		return err
 	}
 
-	AppVersion = getEnv("APP_VERSION", "v1.3.0")
+	AppVersion = version.String()
 
 	return nil
 }
