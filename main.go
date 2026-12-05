@@ -205,6 +205,7 @@ type ChartStruct struct {
 type DashboardData struct {
 	PageTitle          string
 	Username           string
+	Role               string
 	Schedules          []Schedule
 	AudioFiles         []AudioFile
 	Devices            []Device
@@ -965,8 +966,18 @@ func (a *App) getDashboardData() DashboardData {
 	return data
 }
 
+func withContextAuth(c echo.Context, data DashboardData) DashboardData {
+	if u, ok := c.Get("user").(string); ok && u != "" {
+		data.Username = u
+	}
+	if r, ok := c.Get("role").(string); ok && r != "" {
+		data.Role = r
+	}
+	return data
+}
+
 func (a *App) DashboardHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Dashboard"
 	return c.Render(http.StatusOK, "dashboard.html", data)
 }
@@ -2031,43 +2042,43 @@ func (a *App) PublicLeaderboardHandler(c echo.Context) error {
 }
 
 func (a *App) SchedulesPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Jadwal Bel"
 	return c.Render(http.StatusOK, "schedules.html", data)
 }
 
 func (a *App) AudioPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Audio Library"
 	return c.Render(http.StatusOK, "audio.html", data)
 }
 
 func (a *App) AttendancePageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Presensi Siswa"
 	return c.Render(http.StatusOK, "attendance.html", data)
 }
 
 func (a *App) AcademicsPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Master Akademik"
 	return c.Render(http.StatusOK, "academics.html", data)
 }
 
 func (a *App) PointsPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Poin & Karakter"
 	return c.Render(http.StatusOK, "points.html", data)
 }
 
 func (a *App) SettingsPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Pengaturan Sistem"
 	return c.Render(http.StatusOK, "settings.html", data)
 }
 
 func (a *App) ReportsPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Laporan"
 	return c.Render(http.StatusOK, "reports.html", data)
 }

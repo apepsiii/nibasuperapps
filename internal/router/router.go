@@ -15,6 +15,7 @@ import (
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/handler"
 	appMiddleware "nibasuperapps/internal/middleware"
+	"nibasuperapps/internal/modules/iam"
 	"nibasuperapps/internal/service"
 	"nibasuperapps/internal/version"
 )
@@ -24,17 +25,28 @@ type templateRenderer struct {
 }
 
 func (t *templateRenderer) Render(w io.Writer, name string, data interface{}, c echo.Context) error {
-	data = withVersionData(data)
+	data = withVersionAndAuthData(c, data)
 	return t.templates.ExecuteTemplate(w, name, data)
 }
 
-func withVersionData(data interface{}) interface{} {
+func withVersionAndAuthData(c echo.Context, data interface{}) interface{} {
 	versionInfo := version.Info()
 	appVersion := version.String()
 	fullVersion := version.FullString()
 
+	authUser := ""
+	authRole := ""
+	if c != nil {
+		if u, ok := c.Get("user").(string); ok {
+			authUser = u
+		}
+		if r, ok := c.Get("role").(string); ok {
+			authRole = r
+		}
+	}
+
 	if data == nil {
-		return map[string]interface{}{
+		m := map[string]interface{}{
 			"AppVersion":  appVersion,
 			"AppName":     versionInfo["app_name"],
 			"BuildDate":   versionInfo["build_date"],
@@ -42,6 +54,13 @@ func withVersionData(data interface{}) interface{} {
 			"FullVersion": fullVersion,
 			"VersionInfo": versionInfo,
 		}
+		if authUser != "" {
+			m["Username"] = authUser
+		}
+		if authRole != "" {
+			m["Role"] = authRole
+		}
+		return m
 	}
 	if m, ok := data.(map[string]interface{}); ok {
 		m["AppVersion"] = appVersion
@@ -50,6 +69,12 @@ func withVersionData(data interface{}) interface{} {
 		m["GitCommit"] = versionInfo["git_commit"]
 		m["FullVersion"] = fullVersion
 		m["VersionInfo"] = versionInfo
+		if authUser != "" {
+			m["Username"] = authUser
+		}
+		if authRole != "" {
+			m["Role"] = authRole
+		}
 		return m
 	}
 	return data
@@ -87,9 +112,26 @@ func Register(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	e.Logger.Fatal(e.Start(host + ":" + port))
 }
 
+func wantsJSONError(c echo.Context) bool {
+	if c == nil || c.Request() == nil {
+		return true
+	}
+	path := c.Request().URL.Path
+	if strings.HasPrefix(path, "/api") {
+		return true
+	}
+	if strings.Contains(c.Request().Header.Get("Accept"), "application/json") ||
+		strings.Contains(c.Request().Header.Get("Content-Type"), "application/json") ||
+		c.Request().Header.Get("X-Requested-With") == "XMLHttpRequest" {
+		return true
+	}
+	return c.Request().Method != http.MethodGet
+}
+
 // RegisterRoutes sets up all routes and middlewares on the given Echo instance without starting the HTTP server.
 func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	storageService := service.NewStorageService(db)
+	iamHandler := iam.NewHandler(db)
 
 	// SEC-09: Secure IP Extraction against IP spoofing via X-Forwarded-For / X-Real-IP headers
 	e.IPExtractor = echo.ExtractIPDirect()
@@ -113,7 +155,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 		}
 
 		if code == http.StatusNotFound {
-			if strings.HasPrefix(c.Request().URL.Path, "/api") {
+			if wantsJSONError(c) || e.Renderer == nil {
 				c.JSON(http.StatusNotFound, map[string]string{"message": "Not Found"})
 				return
 			}
@@ -124,12 +166,19 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 		}
 
 		if code == http.StatusForbidden {
-			if strings.HasPrefix(c.Request().URL.Path, "/api") {
-				msgStr, ok := message.(string)
-				if !ok || msgStr == "" {
-					msgStr = "Akses ditolak"
-				}
-				c.JSON(http.StatusForbidden, map[string]string{"message": msgStr})
+			msgStr, ok := message.(string)
+			if !ok || msgStr == "" {
+				msgStr = "Akses ditolak"
+			}
+			if wantsJSONError(c) || e.Renderer == nil {
+				c.JSON(http.StatusForbidden, map[string]interface{}{
+					"success": false,
+					"message": msgStr,
+					"error": map[string]string{
+						"code":    "FORBIDDEN",
+						"message": msgStr,
+					},
+				})
 				return
 			}
 			if err := c.Render(http.StatusForbidden, "403.html", nil); err != nil {
@@ -153,16 +202,16 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	e.GET("/403", func(c echo.Context) error { return c.Render(http.StatusForbidden, "403.html", nil) })
 	e.GET("/login", func(c echo.Context) error {
 		return c.Render(http.StatusOK, "login.html", nil)
-	}, appMiddleware.AlreadyLoggedIn())
+	}, appMiddleware.AlreadyLoggedIn(db))
 	e.GET("/scan", handler.ScanPage(db))
 	e.GET("/scan-face", handler.ScanFacePage(db))
 	e.GET("/scan-sholat", handler.ScanPrayerPage(db))
 
 	e.POST("/api/login", handler.Login(db), appMiddleware.AuthRateLimiter())
-	e.GET("/logout", handler.Logout())
-	e.POST("/logout", handler.Logout())
-	e.GET("/api/logout", handler.Logout())
-	e.POST("/api/logout", handler.Logout())
+	e.GET("/logout", handler.Logout(db))
+	e.POST("/logout", handler.Logout(db))
+	e.GET("/api/logout", handler.Logout(db))
+	e.POST("/api/logout", handler.Logout(db))
 	e.GET("/api/version", app.VersionHandler)
 	e.GET("/api/sync", app.SyncHandler)
 	e.GET("/api/leaderboard", app.PublicLeaderboardHandler)
@@ -191,7 +240,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	e.GET("/api/attendance/recent-logs", app.RecentLogsHandler, handler.DeviceAuth(db))
 	e.POST("/api/attendance/verify-face", app.VerifyFaceAttendanceHandler, handler.DeviceAuth(db))
 	e.GET("/api/face/descriptors", handler.GetFaceDescriptors(db), handler.DeviceAuth(db))
-	e.POST("/api/attendance/test-wa", handler.TestWA(db), appMiddleware.AdminAuth())
+	e.POST("/api/attendance/test-wa", handler.TestWA(db), appMiddleware.AdminAuth(db), appMiddleware.RequirePermission(db, "system.settings.manage"))
 
 	// --- VIRTUAL SCHOOL INTEGRATION API ---
 	e.GET("/api/virtual-school/state", handler.GetVirtualSchoolState(db))
@@ -199,282 +248,398 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	e.POST("/api/virtual-school/points", handler.AddVirtualSchoolPoint(db))
 	e.POST("/api/virtual-school/attendance", handler.UpdateVirtualSchoolAttendance(db))
 
-	// --- ADMIN ROUTES ---
-	admin := e.Group("/admin", appMiddleware.AdminAuth())
+	// --- ADMIN / MANAGEMENT PANEL ROUTES (Multi-User + Granular RBAC) ---
+	requirePerm := func(perm string) echo.MiddlewareFunc {
+		return appMiddleware.RequirePermission(db, perm)
+	}
+	requireAny := func(perms ...string) echo.MiddlewareFunc {
+		return appMiddleware.RequireAnyPermission(db, perms...)
+	}
+
+	admin := e.Group("/admin", appMiddleware.AdminAuth(db))
 	admin.GET("", app.DashboardHandler)
 	admin.GET("/dashboard", app.DashboardHandler)
-	admin.GET("/logout", handler.Logout())
-	admin.POST("/logout", handler.Logout())
-	admin.GET("/schedules", app.SchedulesPageHandler)
-	admin.GET("/audio", app.AudioPageHandler)
-	admin.GET("/attendance", app.AttendancePageHandler)
-	admin.GET("/academics", app.AcademicsPageHandler)
-	admin.GET("/points", app.PointsPageHandler)
-	admin.GET("/settings", app.SettingsPageHandler)
-	admin.GET("/reports", app.ReportsPageHandler)
-	admin.GET("/journals", func(c echo.Context) error { return c.Render(http.StatusOK, "journals.html", nil) })
-	admin.GET("/finance", func(c echo.Context) error { return c.Render(http.StatusOK, "finance.html", map[string]interface{}{"PageTitle": "Keuangan & Tagihan SPP", "Username": "Admin"}) })
-	admin.GET("/exam-cards", func(c echo.Context) error { return c.Render(http.StatusOK, "exam_cards.html", map[string]interface{}{"PageTitle": "Kartu Ujian & Dispensasi", "Username": "Admin"}) })
-	admin.GET("/ppdb", func(c echo.Context) error { return c.Render(http.StatusOK, "ppdb_admin.html", map[string]interface{}{"PageTitle": "PPDB Online", "Username": "Admin"}) })
-
-	// Admin account
+	admin.GET("/logout", handler.Logout(db))
+	admin.POST("/logout", handler.Logout(db))
 	admin.PUT("/password", handler.AdminChangePassword(db))
-
-	// Journal approval (jurnal mengajar guru)
-	admin.GET("/journals/json", handler.AdminListJournals(db))
-	admin.POST("/journals/:id/approve", handler.AdminApproveJournal(db))
-	admin.POST("/journals/:id/reject", handler.AdminRejectJournal(db))
-
-	// Global search & LMS analytics
+	admin.GET("/iam/me", iamHandler.GetCurrentUserIAM)
 	admin.GET("/search", handler.AdminGlobalSearch(db))
-	admin.GET("/lms-analytics", handler.AdminLMSAnalytics(db))
-
-	admin.GET("/announcements", handler.GetAnnouncements(db))
-	admin.POST("/announcement/add", handler.CreateAnnouncement(db))
-	admin.DELETE("/announcement/:id", handler.DeleteAnnouncement(db))
-	admin.POST("/announcement/play/:id", handler.PlayAnnouncement(db))
-
-	admin.POST("/schedule/add", handler.AddSchedule(db))
-	admin.POST("/schedule/update/:id", handler.UpdateSchedule(db))
-	admin.DELETE("/schedule/:id", handler.DeleteSchedule(db))
-
-	admin.POST("/audio/upload", handler.UploadAudio(db))
-	admin.POST("/audio/rename/:id", handler.RenameAudio(db))
-	admin.DELETE("/audio/:id", handler.DeleteAudio(db))
-
-	admin.POST("/device/add", handler.AddDevice(db))
-	admin.POST("/device/update/:id", handler.UpdateDevice(db))
-	admin.DELETE("/device/:id", handler.DeleteDevice(db))
-
-	admin.POST("/major/add", handler.AddMajor(db))
-	admin.POST("/major/update/:id", handler.UpdateMajor(db))
-	admin.DELETE("/major/:id", handler.DeleteMajor(db))
-
-	admin.POST("/class/add", handler.AddClass(db))
-	admin.POST("/class/update/:id", handler.UpdateClass(db))
-	admin.DELETE("/class/:id", handler.DeleteClass(db))
-	admin.GET("/classes/json", handler.GetClassesJSON(db))
-
-	admin.POST("/student/add", handler.AddStudent(db))
-	admin.POST("/student/update/:id", handler.UpdateStudent(db))
-	admin.POST("/student/status/:id", handler.UpdateStudentStatus(db))
-	admin.DELETE("/student/:id", handler.DeleteStudent(db))
-	admin.POST("/student/import", handler.ImportStudents(db))
-	admin.POST("/student/import-json", handler.ImportStudentsJSON(db))
-	admin.POST("/students/delete-multiple", handler.BulkDeleteStudents(db))
-	admin.GET("/students/json", handler.GetStudentsJSON(db))
-	admin.GET("/idcard", func(c echo.Context) error { return c.Render(http.StatusOK, "idcard.html", nil) })
-	admin.POST("/students/promote", handler.PromoteStudents(db))
-	admin.POST("/students/bulk-status", handler.BulkUpdateStudentStatus(db))
-	admin.GET("/student/:id", handler.StudentProfile(db))
-	admin.GET("/student/idcard/:id", handler.GetStudentIDCard(db))
-	admin.GET("/students/idcard", handler.GetAllStudentsForIDCard(db))
-	admin.GET("/staff/:id", handler.StaffProfile(db))
-	admin.GET("/face/register/:id", handler.FaceRegisterPage(db))
-	admin.GET("/face/register-staff/:id", handler.StaffFaceRegisterPage(db))
-
-	// Recent Activity
 	admin.GET("/recent-activity", handler.GetRecentActivity(db))
 
-	admin.POST("/staff/add", handler.AddStaff(db))
-	admin.POST("/staff/update/:id", handler.UpdateStaff(db))
-	admin.DELETE("/staff/:id", handler.DeleteStaff(db))
-	admin.POST("/staff/import", handler.ImportStaff(db))
+	// IAM Control Panel (User, Role, Permission Matrix, Unified Audit Log)
+	admin.GET("/iam/users", iamHandler.ListUsers, requirePerm("system.rbac.manage"))
+	admin.POST("/iam/users", iamHandler.CreateUser, requirePerm("system.rbac.manage"))
+	admin.PUT("/iam/users/:id", iamHandler.UpdateUser, requirePerm("system.rbac.manage"))
+	admin.DELETE("/iam/users/:id", iamHandler.DeleteUser, requirePerm("system.rbac.manage"))
+	admin.GET("/iam/staff-options", iamHandler.ListStaffOptions, requireAny("system.rbac.manage", "system.settings.manage"))
+	admin.GET("/iam/roles", iamHandler.ListRolesAndPermissions, requirePerm("system.rbac.manage"))
+	admin.PUT("/iam/roles/:id/permissions", iamHandler.UpdateRolePermissions, requirePerm("system.rbac.manage"))
+	admin.GET("/iam/audit-logs", iamHandler.ListAuditLogs, requireAny("system.audit.read", "system.rbac.manage"))
 
-	// Curriculum & LMS Subject Management
-	admin.GET("/subjects", handler.GetSubjects(db))
-	admin.POST("/subject/add", handler.AddSubject(db))
-	admin.POST("/subject/update/:id", handler.UpdateSubject(db))
-	admin.DELETE("/subject/:id", handler.DeleteSubject(db))
-	admin.GET("/teacher-assignments", handler.GetTeacherAssignments(db))
-	admin.POST("/teacher-assignment/add", handler.AddTeacherAssignment(db))
-	admin.DELETE("/teacher-assignment/:id", handler.DeleteTeacherAssignment(db))
-	admin.GET("/timetables", handler.AdminGetTimetables(db))
-	admin.POST("/timetable/add", handler.AdminAddTimetable(db))
-	admin.POST("/timetable/update/:id", handler.AdminUpdateTimetable(db))
-	admin.DELETE("/timetable/:id", handler.AdminDeleteTimetable(db))
+	// Settings, School Identity, Devices, Holidays, Backup & AI
+	admin.GET("/settings", app.SettingsPageHandler, requireAny("system.settings.manage", "system.rbac.manage"))
+	admin.GET("/school-profile", iamHandler.GetSchoolProfile, requireAny("system.settings.manage", "system.rbac.manage", "students.buku_induk.read"))
+	admin.PUT("/school-profile", iamHandler.UpdateSchoolProfile, requirePerm("system.settings.manage"))
+	admin.GET("/settings/school", handler.GetSchoolSettings(db), requireAny("system.settings.manage", "system.rbac.manage"))
+	admin.PUT("/settings/school", handler.UpdateSchoolSettings(db), requirePerm("system.settings.manage"))
+	admin.POST("/settings/school", handler.UpdateSchoolSettings(db), requirePerm("system.settings.manage"))
+	admin.POST("/device/add", handler.AddDevice(db), requirePerm("system.settings.manage"))
+	admin.POST("/device/update/:id", handler.UpdateDevice(db), requirePerm("system.settings.manage"))
+	admin.DELETE("/device/:id", handler.DeleteDevice(db), requirePerm("system.settings.manage"))
+	admin.GET("/holidays", handler.GetHolidays(db), requireAny("system.settings.manage", "academic.master.read", "attendance.logs.read"))
+	admin.GET("/academic-calendar", handler.GetAcademicCalendar(db), requireAny("system.settings.manage", "academic.master.read", "attendance.logs.read"))
+	admin.POST("/academic-calendar", handler.CreateAcademicCalendarEvent(db), requireAny("system.settings.manage", "academic.master.write"))
+	admin.PUT("/academic-calendar/:id", handler.UpdateAcademicCalendarEvent(db), requireAny("system.settings.manage", "academic.master.write"))
+	admin.DELETE("/academic-calendar/:id", handler.DeleteAcademicCalendarEvent(db), requireAny("system.settings.manage", "academic.master.write"))
+	admin.POST("/holiday/add", handler.AddHoliday(db), requireAny("system.settings.manage", "academic.master.write"))
+	admin.PUT("/holiday/:id", handler.UpdateHoliday(db), requireAny("system.settings.manage", "academic.master.write"))
+	admin.DELETE("/holiday/:id", handler.DeleteHoliday(db), requireAny("system.settings.manage", "academic.master.write"))
+	admin.POST("/holidays/import-national", handler.ImportNationalHolidays(db), requireAny("system.settings.manage", "academic.master.write"))
+	admin.GET("/wa-logs", handler.GetWhatsAppLogs(db), requirePerm("system.settings.manage"))
+	admin.POST("/attendance/test-wa", handler.TestWA(db), requirePerm("system.settings.manage"))
+	admin.POST("/attendance/settings", handler.UpdateAttendanceSettings(db), requirePerm("system.settings.manage"))
 
-	// SIAKAD Phase 1: Academic Years, Homeroom Teachers & Student Enrollments
-	admin.GET("/academic-years", handler.AdminListAcademicYears(db))
-	admin.POST("/academic-years", handler.AdminCreateAcademicYear(db))
-	admin.POST("/academic-years/:id/activate", handler.AdminActivateAcademicYear(db))
-	admin.POST("/academic-years/:id/lock", handler.AdminToggleAcademicYearLock(db))
-	admin.GET("/homeroom-teachers", handler.AdminListHomeroomTeachers(db))
-	admin.POST("/homeroom-teachers", handler.AdminSetHomeroomTeacher(db))
-	admin.DELETE("/homeroom-teachers/:id", handler.AdminDeleteHomeroomTeacher(db))
-	admin.GET("/enrollments", handler.AdminListEnrollments(db))
-	admin.POST("/enrollments/promote", handler.AdminProcessPromotion(db))
+	admin.GET("/ai/settings", handler.GetAISettings(db), requirePerm("system.settings.manage"))
+	admin.POST("/ai/settings", handler.UpdateAISettings(db), requirePerm("system.settings.manage"))
+	admin.GET("/ai/test", handler.TestAIConnection(db), requirePerm("system.settings.manage"))
+	admin.POST("/ai/test", handler.TestAIConnection(db), requirePerm("system.settings.manage"))
+	admin.GET("/ai/models", handler.GetAIModels(db), requirePerm("system.settings.manage"))
+	admin.POST("/ai/models", handler.GetAIModels(db), requirePerm("system.settings.manage"))
+	admin.POST("/ai/generate-quest", handler.GenerateAIQuest(db), requirePerm("system.settings.manage"))
 
-	// SIAKAD Phase 2: Grading Schemes, Extracurriculars & P5
-	admin.GET("/grading-schemes", handler.AdminListGradingSchemes(db))
-	admin.POST("/grading-schemes", handler.AdminUpsertGradingScheme(db))
-	admin.GET("/extracurriculars", handler.AdminListExtracurriculars(db))
-	admin.POST("/extracurriculars", handler.AdminCreateExtracurricular(db))
-	admin.DELETE("/extracurriculars/:id", handler.AdminDeleteExtracurricular(db))
-	admin.GET("/p5-projects", handler.AdminListP5Projects(db))
-	admin.POST("/p5-projects", handler.AdminCreateP5Project(db))
-	admin.DELETE("/p5-projects/:id", handler.AdminDeleteP5Project(db))
-	admin.GET("/report-card/print/:student_id", handler.PrintReportCardPage(db, false))
+	aiAPI := e.Group("/api/ai", appMiddleware.AdminAuth(db), requirePerm("system.settings.manage"))
+	aiAPI.GET("/settings", handler.GetAISettings(db))
+	aiAPI.POST("/settings", handler.UpdateAISettings(db))
+	aiAPI.GET("/test", handler.TestAIConnection(db))
+	aiAPI.POST("/test", handler.TestAIConnection(db))
+	aiAPI.GET("/models", handler.GetAIModels(db))
+	aiAPI.POST("/models", handler.GetAIModels(db))
+	aiAPI.POST("/generate-quest", handler.GenerateAIQuest(db))
 
-	// SIAKAD Phase 4: PKL / Prakerin SMK
-	admin.GET("/pkl/industries", handler.AdminListPKLIndustries(db))
-	admin.POST("/pkl/industries", handler.AdminCreatePKLIndustry(db))
-	admin.DELETE("/pkl/industries/:id", handler.AdminDeletePKLIndustry(db))
-	admin.GET("/pkl/placements", handler.AdminListPKLPlacements(db))
-	admin.POST("/pkl/placements", handler.AdminCreatePKLPlacement(db))
-	admin.DELETE("/pkl/placements/:id", handler.AdminDeletePKLPlacement(db))
+	admin.GET("/backup", handler.BackupDatabase(db), requirePerm("system.backup.manage"))
+	admin.GET("/backup/download", handler.BackupDatabase(db), requirePerm("system.backup.manage"))
+	admin.POST("/restore", handler.RestoreDatabase(db), requirePerm("system.backup.manage"))
+	admin.POST("/backup/restore", handler.RestoreDatabase(db), requirePerm("system.backup.manage"))
+
+	// Bell Schedules, Audio & Announcements
+	admin.GET("/schedules", app.SchedulesPageHandler, requirePerm("academic.bell.manage"))
+	admin.GET("/audio", app.AudioPageHandler, requirePerm("academic.bell.manage"))
+	admin.GET("/announcements", handler.GetAnnouncements(db), requirePerm("academic.bell.manage"))
+	admin.POST("/announcement/add", handler.CreateAnnouncement(db), requirePerm("academic.bell.manage"))
+	admin.DELETE("/announcement/:id", handler.DeleteAnnouncement(db), requirePerm("academic.bell.manage"))
+	admin.POST("/announcement/play/:id", handler.PlayAnnouncement(db), requirePerm("academic.bell.manage"))
+	admin.POST("/schedule/add", handler.AddSchedule(db), requirePerm("academic.bell.manage"))
+	admin.POST("/schedule/update/:id", handler.UpdateSchedule(db), requirePerm("academic.bell.manage"))
+	admin.DELETE("/schedule/:id", handler.DeleteSchedule(db), requirePerm("academic.bell.manage"))
+	admin.POST("/audio/upload", handler.UploadAudio(db), requirePerm("academic.bell.manage"))
+	admin.POST("/audio/rename/:id", handler.RenameAudio(db), requirePerm("academic.bell.manage"))
+	admin.DELETE("/audio/:id", handler.DeleteAudio(db), requirePerm("academic.bell.manage"))
+
+	// Academics, Students & Staff Master
+	admin.GET("/academics", app.AcademicsPageHandler, requireAny("academic.master.read", "students.basic.write"))
+	admin.GET("/journals", func(c echo.Context) error { return c.Render(http.StatusOK, "journals.html", nil) }, requirePerm("academic.master.read"))
+	admin.GET("/exam-cards", func(c echo.Context) error {
+		return c.Render(http.StatusOK, "exam_cards.html", map[string]interface{}{"PageTitle": "Kartu Ujian & Dispensasi"})
+	}, requireAny("academic.master.read", "academic.master.write"))
+	admin.GET("/journals/json", handler.AdminListJournals(db), requirePerm("academic.master.read"))
+	admin.POST("/journals/:id/approve", handler.AdminApproveJournal(db), requirePerm("academic.master.write"))
+	admin.POST("/journals/:id/reject", handler.AdminRejectJournal(db), requirePerm("academic.master.write"))
+	admin.GET("/lms-analytics", handler.AdminLMSAnalytics(db), requirePerm("academic.master.read"))
+
+	admin.POST("/major/add", handler.AddMajor(db), requirePerm("academic.master.write"))
+	admin.POST("/major/update/:id", handler.UpdateMajor(db), requirePerm("academic.master.write"))
+	admin.DELETE("/major/:id", handler.DeleteMajor(db), requirePerm("academic.master.write"))
+	admin.POST("/class/add", handler.AddClass(db), requirePerm("academic.master.write"))
+	admin.POST("/class/update/:id", handler.UpdateClass(db), requirePerm("academic.master.write"))
+	admin.DELETE("/class/:id", handler.DeleteClass(db), requirePerm("academic.master.write"))
+	admin.GET("/classes/json", handler.GetClassesJSON(db), requireAny("academic.master.read", "students.basic.read"))
+
+	admin.GET("/students/json", handler.GetStudentsJSON(db), requirePerm("students.basic.read"))
+	admin.GET("/idcard", func(c echo.Context) error { return c.Render(http.StatusOK, "idcard.html", nil) }, requirePerm("students.basic.read"))
+	admin.GET("/student/:id", handler.StudentProfile(db), requirePerm("students.basic.read"))
+	admin.GET("/student/idcard/:id", handler.GetStudentIDCard(db), requirePerm("students.basic.read"))
+	admin.GET("/students/idcard", handler.GetAllStudentsForIDCard(db), requirePerm("students.basic.read"))
+	admin.POST("/student/add", handler.AddStudent(db), requirePerm("students.basic.write"))
+	admin.POST("/student/update/:id", handler.UpdateStudent(db), requirePerm("students.basic.write"))
+	admin.POST("/student/status/:id", handler.UpdateStudentStatus(db), requirePerm("students.basic.write"))
+	admin.DELETE("/student/:id", handler.DeleteStudent(db), requirePerm("students.basic.write"))
+	admin.POST("/student/import", handler.ImportStudents(db), requirePerm("students.basic.write"))
+	admin.POST("/student/import-json", handler.ImportStudentsJSON(db), requirePerm("students.basic.write"))
+	admin.POST("/students/delete-multiple", handler.BulkDeleteStudents(db), requirePerm("students.basic.write"))
+	admin.POST("/students/promote", handler.PromoteStudents(db), requirePerm("students.basic.write"))
+	admin.POST("/students/bulk-status", handler.BulkUpdateStudentStatus(db), requirePerm("students.basic.write"))
+
+	admin.GET("/staff/:id", handler.StaffProfile(db), requirePerm("academic.master.read"))
+	admin.POST("/staff/add", handler.AddStaff(db), requirePerm("academic.master.write"))
+	admin.POST("/staff/update/:id", handler.UpdateStaff(db), requirePerm("academic.master.write"))
+	admin.DELETE("/staff/:id", handler.DeleteStaff(db), requirePerm("academic.master.write"))
+	admin.POST("/staff/import", handler.ImportStaff(db), requirePerm("academic.master.write"))
+
+	admin.GET("/subjects", handler.GetSubjects(db), requirePerm("academic.master.read"))
+	admin.POST("/subject/add", handler.AddSubject(db), requirePerm("academic.master.write"))
+	admin.POST("/subject/update/:id", handler.UpdateSubject(db), requirePerm("academic.master.write"))
+	admin.DELETE("/subject/:id", handler.DeleteSubject(db), requirePerm("academic.master.write"))
+	admin.GET("/teacher-assignments", handler.GetTeacherAssignments(db), requirePerm("academic.master.read"))
+	admin.POST("/teacher-assignment/add", handler.AddTeacherAssignment(db), requirePerm("academic.master.write"))
+	admin.DELETE("/teacher-assignment/:id", handler.DeleteTeacherAssignment(db), requirePerm("academic.master.write"))
+	admin.GET("/timetables", handler.AdminGetTimetables(db), requirePerm("academic.master.read"))
+	admin.POST("/timetable/add", handler.AdminAddTimetable(db), requirePerm("academic.master.write"))
+	admin.POST("/timetable/update/:id", handler.AdminUpdateTimetable(db), requirePerm("academic.master.write"))
+	admin.DELETE("/timetable/:id", handler.AdminDeleteTimetable(db), requirePerm("academic.master.write"))
+
+	// SIAKAD Phases 1-4 & 6
+	admin.GET("/academic-years", handler.AdminListAcademicYears(db), requireAny("academic.master.read", "students.buku_induk.read"))
+	admin.POST("/academic-years", handler.AdminCreateAcademicYear(db), requirePerm("academic.master.write"))
+	admin.POST("/academic-years/:id/activate", handler.AdminActivateAcademicYear(db), requirePerm("academic.master.write"))
+	admin.POST("/academic-years/:id/lock", handler.AdminToggleAcademicYearLock(db), requirePerm("academic.master.write"))
+	admin.GET("/homeroom-teachers", handler.AdminListHomeroomTeachers(db), requirePerm("academic.master.read"))
+	admin.POST("/homeroom-teachers", handler.AdminSetHomeroomTeacher(db), requirePerm("academic.master.write"))
+	admin.DELETE("/homeroom-teachers/:id", handler.AdminDeleteHomeroomTeacher(db), requirePerm("academic.master.write"))
+	admin.GET("/enrollments", handler.AdminListEnrollments(db), requirePerm("academic.master.read"))
+	admin.POST("/enrollments/promote", handler.AdminProcessPromotion(db), requirePerm("academic.master.write"))
+	admin.GET("/grading-schemes", handler.AdminListGradingSchemes(db), requirePerm("academic.master.read"))
+	admin.POST("/grading-schemes", handler.AdminUpsertGradingScheme(db), requirePerm("academic.master.write"))
+	admin.GET("/extracurriculars", handler.AdminListExtracurriculars(db), requirePerm("academic.master.read"))
+	admin.POST("/extracurriculars", handler.AdminCreateExtracurricular(db), requirePerm("academic.master.write"))
+	admin.DELETE("/extracurriculars/:id", handler.AdminDeleteExtracurricular(db), requirePerm("academic.master.write"))
+	admin.GET("/p5-projects", handler.AdminListP5Projects(db), requirePerm("academic.master.read"))
+	admin.POST("/p5-projects", handler.AdminCreateP5Project(db), requirePerm("academic.master.write"))
+	admin.DELETE("/p5-projects/:id", handler.AdminDeleteP5Project(db), requirePerm("academic.master.write"))
+	admin.GET("/report-card/print/:student_id", handler.PrintReportCardPage(db, false), requireAny("academic.master.read", "academic.master.write"))
+	admin.GET("/pkl/industries", handler.AdminListPKLIndustries(db), requirePerm("academic.master.read"))
+	admin.POST("/pkl/industries", handler.AdminCreatePKLIndustry(db), requirePerm("academic.master.write"))
+	admin.DELETE("/pkl/industries/:id", handler.AdminDeletePKLIndustry(db), requirePerm("academic.master.write"))
+	admin.GET("/pkl/placements", handler.AdminListPKLPlacements(db), requirePerm("academic.master.read"))
+	admin.POST("/pkl/placements", handler.AdminCreatePKLPlacement(db), requirePerm("academic.master.write"))
+	admin.DELETE("/pkl/placements/:id", handler.AdminDeletePKLPlacement(db), requirePerm("academic.master.write"))
+	admin.GET("/exam-periods", handler.AdminListExamPeriods(db), requirePerm("academic.master.read"))
+	admin.POST("/exam-periods", handler.AdminCreateExamPeriod(db), requirePerm("academic.master.write"))
+	admin.POST("/exam-cards/generate", handler.AdminGenerateExamCards(db), requirePerm("academic.master.write"))
+	admin.POST("/exam-cards/override", handler.AdminGrantExamOverride(db), requirePerm("academic.master.write"))
 
 	// SIAKAD Phase 5: Keuangan / SPP & PPDB Online
-	admin.GET("/finance/fee-types", handler.AdminListFeeTypes(db))
-	admin.POST("/finance/fee-types", handler.AdminCreateFeeType(db))
-	admin.PUT("/finance/fee-types/:id", handler.AdminUpdateFeeType(db))
-	admin.DELETE("/finance/fee-types/:id", handler.AdminDeleteFeeType(db))
-	admin.GET("/finance/tariffs", handler.AdminListFeeTariffs(db))
-	admin.POST("/finance/tariffs", handler.AdminUpsertFeeTariff(db))
-	admin.GET("/finance/discounts", handler.AdminListStudentDiscounts(db))
-	admin.POST("/finance/discounts", handler.AdminCreateStudentDiscount(db))
-	admin.DELETE("/finance/discounts/:id", handler.AdminDeleteStudentDiscount(db))
-	admin.POST("/finance/invoices/generate", handler.AdminGenerateClassInvoices(db))
-	admin.GET("/finance/invoices", handler.AdminListInvoices(db))
-	admin.POST("/finance/payments", handler.AdminRecordPayment(db))
-	admin.POST("/finance/checkout", handler.AdminCheckoutPayments(db))
-	admin.GET("/finance/transactions", handler.AdminListTransactions(db))
-	admin.POST("/finance/transactions/:id/void", handler.AdminVoidTransaction(db))
-	admin.GET("/finance/receipt/:receipt_no", handler.PrintPaymentReceipt(db, false))
-	admin.GET("/finance/spp-card", handler.AdminGetSPPControlCard(db))
-	admin.GET("/finance/export-excel", handler.AdminExportFinanceExcel(db))
-	admin.POST("/finance/import-excel", handler.AdminImportPaymentsExcel(db))
-	admin.POST("/finance/invoices/:id/remind-wa", handler.AdminSendInvoiceWAReminder(db))
-	admin.GET("/finance/savings", handler.AdminListSavingsAccounts(db))
-	admin.GET("/finance/savings/:student_id", handler.AdminGetStudentSavingsMutations(db))
-	admin.POST("/finance/savings/transaction", handler.AdminSavingsTransaction(db))
-	admin.GET("/finance/student/:student_id", handler.AdminStudentFinanceDetailPage(db))
-	admin.GET("/finance/student/:student_id/json", handler.AdminGetStudentFinanceDetail(db))
-	admin.GET("/finance/ledger", handler.AdminGetAccountingLedger(db))
-	admin.GET("/finance/activity-logs", handler.AdminListFinanceActivityLogs(db))
-	admin.GET("/finance/students", handler.AdminSearchFinanceStudents(db))
-	admin.GET("/finance/dashboard", handler.AdminGetFinanceDashboard(db))
-	admin.POST("/finance/expenses", handler.AdminCreateExpense(db))
-	admin.POST("/ppdb/periods", handler.AdminCreatePPDBPeriod(db))
-	admin.GET("/ppdb/applicants", handler.AdminListPPDBApplicants(db))
-	admin.POST("/ppdb/applicants/:id/status", handler.AdminUpdatePPDBStatus(db))
-	admin.POST("/ppdb/applicants/:id/convert", handler.AdminConvertPPDBToStudent(db))
+	admin.GET("/finance", func(c echo.Context) error {
+		return c.Render(http.StatusOK, "finance.html", map[string]interface{}{"PageTitle": "Keuangan & Tagihan SPP"})
+	}, requirePerm("finance.invoices.read"))
+	admin.GET("/finance/fee-types", handler.AdminListFeeTypes(db), requirePerm("finance.invoices.read"))
+	admin.POST("/finance/fee-types", handler.AdminCreateFeeType(db), requirePerm("finance.invoices.write"))
+	admin.PUT("/finance/fee-types/:id", handler.AdminUpdateFeeType(db), requirePerm("finance.invoices.write"))
+	admin.DELETE("/finance/fee-types/:id", handler.AdminDeleteFeeType(db), requirePerm("finance.invoices.write"))
+	admin.GET("/finance/tariffs", handler.AdminListFeeTariffs(db), requirePerm("finance.invoices.read"))
+	admin.POST("/finance/tariffs", handler.AdminUpsertFeeTariff(db), requirePerm("finance.invoices.write"))
+	admin.GET("/finance/discounts", handler.AdminListStudentDiscounts(db), requirePerm("finance.invoices.read"))
+	admin.POST("/finance/discounts", handler.AdminCreateStudentDiscount(db), requirePerm("finance.invoices.write"))
+	admin.DELETE("/finance/discounts/:id", handler.AdminDeleteStudentDiscount(db), requirePerm("finance.invoices.write"))
+	admin.POST("/finance/invoices/generate", handler.AdminGenerateClassInvoices(db), requirePerm("finance.invoices.write"))
+	admin.GET("/finance/invoices", handler.AdminListInvoices(db), requirePerm("finance.invoices.read"))
+	admin.POST("/finance/payments", handler.AdminRecordPayment(db), requirePerm("finance.payments.write"))
+	admin.POST("/finance/checkout", handler.AdminCheckoutPayments(db), requirePerm("finance.payments.write"))
+	admin.GET("/finance/transactions", handler.AdminListTransactions(db), requirePerm("finance.invoices.read"))
+	admin.POST("/finance/transactions/:id/void", handler.AdminVoidTransaction(db), requirePerm("finance.payments.write"))
+	admin.GET("/finance/receipt/:receipt_no", handler.PrintPaymentReceipt(db, false), requirePerm("finance.invoices.read"))
+	admin.GET("/finance/spp-card", handler.AdminGetSPPControlCard(db), requirePerm("finance.invoices.read"))
+	admin.GET("/finance/export-excel", handler.AdminExportFinanceExcel(db), requirePerm("finance.reports.read"))
+	admin.POST("/finance/import-excel", handler.AdminImportPaymentsExcel(db), requirePerm("finance.payments.write"))
+	admin.POST("/finance/invoices/:id/remind-wa", handler.AdminSendInvoiceWAReminder(db), requirePerm("finance.invoices.write"))
+	admin.GET("/finance/savings", handler.AdminListSavingsAccounts(db), requirePerm("finance.savings.read"))
+	admin.GET("/finance/savings/:student_id", handler.AdminGetStudentSavingsMutations(db), requirePerm("finance.savings.read"))
+	admin.POST("/finance/savings/transaction", handler.AdminSavingsTransaction(db), requirePerm("finance.savings.write"))
+	admin.GET("/finance/student/:student_id", handler.AdminStudentFinanceDetailPage(db), requirePerm("finance.invoices.read"))
+	admin.GET("/finance/student/:student_id/json", handler.AdminGetStudentFinanceDetail(db), requirePerm("finance.invoices.read"))
+	admin.GET("/finance/ledger", handler.AdminGetAccountingLedger(db), requirePerm("finance.reports.read"))
+	admin.GET("/finance/activity-logs", handler.AdminListFinanceActivityLogs(db), requirePerm("finance.reports.read"))
+	admin.GET("/finance/students", handler.AdminSearchFinanceStudents(db), requirePerm("finance.invoices.read"))
+	admin.GET("/finance/dashboard", handler.AdminGetFinanceDashboard(db), requirePerm("finance.reports.read"))
+	admin.POST("/finance/expenses", handler.AdminCreateExpense(db), requirePerm("finance.expenses.write"))
 
-	// SIAKAD Phase 6: Exam Periods, Exam Cards & Eligibility Overrides
-	admin.GET("/exam-periods", handler.AdminListExamPeriods(db))
-	admin.POST("/exam-periods", handler.AdminCreateExamPeriod(db))
-	admin.POST("/exam-cards/generate", handler.AdminGenerateExamCards(db))
-	admin.POST("/exam-cards/override", handler.AdminGrantExamOverride(db))
+	admin.GET("/ppdb", func(c echo.Context) error {
+		return c.Render(http.StatusOK, "ppdb_admin.html", map[string]interface{}{"PageTitle": "PPDB Online"})
+	}, requirePerm("ppdb.applicants.read"))
+	admin.POST("/ppdb/periods", handler.AdminCreatePPDBPeriod(db), requirePerm("ppdb.applicants.write"))
+	admin.GET("/ppdb/applicants", handler.AdminListPPDBApplicants(db), requirePerm("ppdb.applicants.read"))
+	admin.POST("/ppdb/applicants/:id/status", handler.AdminUpdatePPDBStatus(db), requirePerm("ppdb.applicants.write"))
+	admin.POST("/ppdb/applicants/:id/convert", handler.AdminConvertPPDBToStudent(db), requirePerm("ppdb.applicants.write"))
 
-	admin.GET("/holidays", handler.GetHolidays(db))
-	admin.GET("/academic-calendar", handler.GetAcademicCalendar(db))
-	admin.POST("/academic-calendar", handler.CreateAcademicCalendarEvent(db))
-	admin.PUT("/academic-calendar/:id", handler.UpdateAcademicCalendarEvent(db))
-	admin.DELETE("/academic-calendar/:id", handler.DeleteAcademicCalendarEvent(db))
-	admin.POST("/holiday/add", handler.AddHoliday(db))
-	admin.PUT("/holiday/:id", handler.UpdateHoliday(db))
-	admin.DELETE("/holiday/:id", handler.DeleteHoliday(db))
-	admin.POST("/holidays/import-national", handler.ImportNationalHolidays(db))
+	// Attendance, Face Registration & Prayer
+	admin.GET("/attendance", app.AttendancePageHandler, requirePerm("attendance.logs.read"))
+	admin.GET("/attendance/staff-export", handler.ExportStaffAttendance(db), requirePerm("attendance.logs.read"))
+	admin.GET("/attendance/daily", handler.GetDailyAttendance(db), requirePerm("attendance.logs.read"))
+	admin.GET("/attendance/sheet", handler.GetClassAttendanceSheet(db), requirePerm("attendance.logs.read"))
+	admin.GET("/leave-requests", handler.AdminGetLeaveRequests(db), requirePerm("attendance.logs.read"))
+	admin.GET("/student/calendar", handler.GetStudentCalendar(db), requireAny("attendance.logs.read", "students.basic.read"))
+	admin.GET("/staff/calendar", handler.GetStaffCalendar(db), requirePerm("attendance.logs.read"))
+	admin.POST("/attendance/manual", app.ManualAttendanceHandler, requirePerm("attendance.logs.write"))
+	admin.POST("/attendance/staff-manual", handler.ManualStaffAttendance(db), requirePerm("attendance.logs.write"))
+	admin.POST("/attendance/bulk", handler.BulkAttendance(db), requirePerm("attendance.logs.write"))
+	admin.POST("/leave-requests/:id/approve", handler.AdminApproveLeaveRequest(db), requirePerm("attendance.logs.write"))
+	admin.POST("/leave-requests/:id/reject", handler.AdminRejectLeaveRequest(db), requirePerm("attendance.logs.write"))
 
-	admin.GET("/point-rules", handler.GetPointRules(db))
-	admin.POST("/point-rules/add", handler.AddPointRule(db))
-	admin.DELETE("/point-rules/:id", handler.DeletePointRule(db))
-	admin.GET("/points/student/:id", handler.GetStudentPointProfile(db))
-	admin.POST("/points/transaction", handler.AddPointTransaction(db))
-	admin.GET("/points/leaderboard", handler.GetLeaderboard(db))
-	admin.GET("/points/history", handler.GetPointHistory(db))
-	admin.DELETE("/points/log/:id", handler.DeletePointLog(db))
+	admin.GET("/face/register/:id", handler.FaceRegisterPage(db), requirePerm("attendance.logs.write"))
+	admin.GET("/face/register-staff/:id", handler.StaffFaceRegisterPage(db), requirePerm("attendance.logs.write"))
+	admin.POST("/face/register", handler.RegisterFace(db), requirePerm("attendance.logs.write"))
+	admin.POST("/face/save-descriptor", handler.SaveFaceDescriptor(db), requirePerm("attendance.logs.write"))
+	admin.GET("/face/status", handler.GetFaceStatus(db), requireAny("attendance.logs.read", "students.basic.read"))
+	admin.GET("/faces", handler.ListFaces(db), requirePerm("attendance.logs.read"))
+	admin.DELETE("/face/:student_id", handler.DeleteFace(db), requirePerm("attendance.logs.write"))
+	admin.DELETE("/face/staff/:staff_id", handler.DeleteStaffFace(db), requirePerm("attendance.logs.write"))
+	admin.POST("/face/verify", handler.VerifyFace(db), requirePerm("attendance.logs.read"))
 
-	// Point Management: Reset & Adjust
-	admin.POST("/points/reset/:id", handler.ResetStudentPoints(db))
-	admin.POST("/points/reset-bulk", handler.BulkResetPoints(db))
-	admin.POST("/points/adjust", handler.AdjustStudentPoints(db))
-	admin.POST("/points/adjust-bulk", handler.BulkAdjustPoints(db))
+	admin.GET("/prayer/attendance", handler.GetPrayerAttendance(db), requirePerm("attendance.prayer.manage"))
+	admin.POST("/prayer/attendance", handler.BulkPrayerAttendance(db), requirePerm("attendance.prayer.manage"))
+	admin.GET("/prayer/report", handler.PrayerReport(db), requirePerm("attendance.prayer.manage"))
 
+	// Points & Character
+	admin.GET("/points", app.PointsPageHandler, requirePerm("pastoral.points.read"))
+	admin.GET("/point-rules", handler.GetPointRules(db), requirePerm("pastoral.points.read"))
+	admin.POST("/point-rules/add", handler.AddPointRule(db), requirePerm("pastoral.points.write"))
+	admin.DELETE("/point-rules/:id", handler.DeletePointRule(db), requirePerm("pastoral.points.write"))
+	admin.GET("/points/student/:id", handler.GetStudentPointProfile(db), requirePerm("pastoral.points.read"))
+	admin.POST("/points/transaction", handler.AddPointTransaction(db), requirePerm("pastoral.points.write"))
+	admin.GET("/points/leaderboard", handler.GetLeaderboard(db), requirePerm("pastoral.points.read"))
+	admin.GET("/points/history", handler.GetPointHistory(db), requirePerm("pastoral.points.read"))
+	admin.DELETE("/points/log/:id", handler.DeletePointLog(db), requirePerm("pastoral.points.delete"))
+	admin.POST("/points/reset/:id", handler.ResetStudentPoints(db), requirePerm("pastoral.points.delete"))
+	admin.POST("/points/reset-bulk", handler.BulkResetPoints(db), requirePerm("pastoral.points.delete"))
+	admin.POST("/points/adjust", handler.AdjustStudentPoints(db), requirePerm("pastoral.points.write"))
+	admin.POST("/points/adjust-bulk", handler.BulkAdjustPoints(db), requirePerm("pastoral.points.write"))
 	admin.GET("/points/student-profile", func(c echo.Context) error {
 		return c.Render(http.StatusOK, "student_point_profile.html", map[string]interface{}{
 			"PageTitle": "Profil Poin Siswa",
-			"Username":  "Admin",
 		})
-	})
-	admin.GET("/point-rules-v2", handler.GetPointRulesV2(db))
-	admin.POST("/point-claims", handler.SubmitPointClaim(db))
-	admin.GET("/point-claims", handler.GetPointClaims(db))
-	admin.POST("/point-claims/:id/approve", handler.ApprovePointClaim(db))
-	admin.POST("/point-claims/:id/reject", handler.RejectPointClaim(db))
+	}, requirePerm("pastoral.points.read"))
+	admin.GET("/point-rules-v2", handler.GetPointRulesV2(db), requirePerm("pastoral.points.read"))
+	admin.POST("/point-claims", handler.SubmitPointClaim(db), requirePerm("pastoral.points.write"))
+	admin.GET("/point-claims", handler.GetPointClaims(db), requirePerm("pastoral.points.read"))
+	admin.POST("/point-claims/:id/approve", handler.ApprovePointClaim(db), requirePerm("pastoral.points.write"))
+	admin.POST("/point-claims/:id/reject", handler.RejectPointClaim(db), requirePerm("pastoral.points.write"))
 	admin.GET("/point-claims-page", func(c echo.Context) error {
 		return c.Render(http.StatusOK, "point_claims.html", map[string]interface{}{
 			"PageTitle": "Validasi Klaim Poin",
-			"Username":  "Admin",
 		})
-	})
+	}, requirePerm("pastoral.points.read"))
+	admin.GET("/point-rewards", handler.GetPointRewards(db), requirePerm("pastoral.points.read"))
+	admin.POST("/point-rewards/add", handler.AddPointReward(db), requirePerm("pastoral.points.write"))
+	admin.DELETE("/point-rewards/:id", handler.DeletePointReward(db), requirePerm("pastoral.points.write"))
+	admin.POST("/points/redeem", handler.RedeemReward(db), requirePerm("pastoral.points.write"))
+	admin.GET("/points/search-student", handler.SearchStudent(db), requirePerm("pastoral.points.read"))
+	admin.GET("/qr-generate", handler.GenerateQR(db), requireAny("students.basic.read", "pastoral.points.read"))
 
-	admin.GET("/point-rewards", handler.GetPointRewards(db))
-	admin.POST("/point-rewards/add", handler.AddPointReward(db))
-	admin.DELETE("/point-rewards/:id", handler.DeletePointReward(db))
-	admin.POST("/points/redeem", handler.RedeemReward(db))
-	admin.GET("/points/search-student", handler.SearchStudent(db))
+	// Reports & Composite Scoring
+	admin.GET("/reports", app.ReportsPageHandler, requirePerm("reports.general.read"))
+	admin.GET("/report/daily", handler.DailyReport(db), requirePerm("reports.general.read"))
+	admin.GET("/report/weekly", handler.WeeklyReport(db), requirePerm("reports.general.read"))
+	admin.GET("/report/monthly", handler.MonthlyReport(db), requirePerm("reports.general.read"))
+	admin.GET("/scoring/attendance-index", handler.CalculateAttendanceIndex(db), requirePerm("pastoral.points.read"))
+	admin.POST("/scoring/achievement/submit", handler.SubmitAchievement(db), requirePerm("pastoral.points.write"))
+	admin.POST("/scoring/achievement/approve", handler.ApproveAchievement(db), requirePerm("pastoral.points.write"))
+	admin.GET("/scoring/achievement/pending", handler.GetPendingAchievements(db), requirePerm("pastoral.points.read"))
+	admin.GET("/scoring/composite", handler.GetCompositeScores(db), requirePerm("pastoral.points.read"))
+	admin.GET("/composite-scores/leaderboard", handler.GetCompositeScores(db), requirePerm("pastoral.points.read"))
+	admin.POST("/composite-scores/recalculate-all", handler.RecalculateAllCompositeScores(db), requirePerm("pastoral.points.write"))
+	e.GET("/api/composite-scores/leaderboard", handler.GetCompositeScores(db), appMiddleware.AdminAuth(db), requirePerm("pastoral.points.read"))
+	e.POST("/api/composite-scores/recalculate-all", handler.RecalculateAllCompositeScores(db), appMiddleware.AdminAuth(db), requirePerm("pastoral.points.write"))
+	admin.POST("/scoring/violation/record", handler.RecordViolation(db), requirePerm("pastoral.points.write"))
+	admin.GET("/scoring/violation/list", handler.GetStudentViolations(db), requirePerm("pastoral.points.read"))
+	admin.POST("/scoring/redemption/submit", handler.SubmitRedemption(db), requirePerm("pastoral.points.write"))
+	admin.POST("/scoring/redemption/verify", handler.VerifyRedemption(db), requirePerm("pastoral.points.write"))
+	admin.GET("/scoring/redemption/pending", handler.GetPendingRedemptions(db), requirePerm("pastoral.points.read"))
 
-	admin.GET("/qr-generate", handler.GenerateQR(db))
+	// Dual-Track Point System V2
+	admin.GET("/v2/achievement-rules", handler.GetAchievementRules(db), requirePerm("pastoral.points.read"))
+	admin.GET("/v2/violation-rules", handler.GetViolationRules(db), requirePerm("pastoral.points.read"))
+	admin.POST("/v2/achievement-rule/add", handler.AddAchievementRule(db), requirePerm("pastoral.points.write"))
+	admin.POST("/v2/achievement-rule/update/:id", handler.UpdateAchievementRule(db), requirePerm("pastoral.points.write"))
+	admin.DELETE("/v2/achievement-rule/:id", handler.DeleteAchievementRule(db), requirePerm("pastoral.points.write"))
+	admin.POST("/v2/achievement-rule/toggle/:id", handler.ToggleAchievementRuleStatus(db), requirePerm("pastoral.points.write"))
+	admin.POST("/v2/violation-rule/add", handler.AddViolationRule(db), requirePerm("pastoral.points.write"))
+	admin.POST("/v2/violation-rule/update/:id", handler.UpdateViolationRule(db), requirePerm("pastoral.points.write"))
+	admin.DELETE("/v2/violation-rule/:id", handler.DeleteViolationRule(db), requirePerm("pastoral.points.write"))
+	admin.POST("/v2/violation-rule/toggle/:id", handler.ToggleViolationRuleStatus(db), requirePerm("pastoral.points.write"))
+	admin.GET("/v2/achievement-rules/export", handler.ExportAchievementRules(db), requirePerm("pastoral.points.read"))
+	admin.POST("/v2/achievement-rules/import", handler.ImportAchievementRules(db), requirePerm("pastoral.points.write"))
+	admin.GET("/v2/violation-rules/export", handler.ExportViolationRules(db), requirePerm("pastoral.points.read"))
+	admin.POST("/v2/violation-rules/import", handler.ImportViolationRules(db), requirePerm("pastoral.points.write"))
+	admin.GET("/v2/student/:id/points", handler.GetStudentDualPointProfile(db), requirePerm("pastoral.points.read"))
+	admin.GET("/v2/student-detail", func(c echo.Context) error {
+		id := c.QueryParam("id")
+		if id == "" {
+			id = c.Param("id")
+		}
+		c.SetParamNames("id")
+		c.SetParamValues(id)
+		return handler.GetStudentDualPointProfile(db)(c)
+	}, requirePerm("pastoral.points.read"))
+	admin.POST("/v2/student/achievement", handler.AddAchievementPoint(db), requirePerm("pastoral.points.write"))
+	admin.POST("/v2/student/violation", handler.AddViolationPoint(db), requirePerm("pastoral.points.write"))
+	admin.DELETE("/v2/achievement/:id", handler.DeleteAchievementPoint(db), requirePerm("pastoral.points.delete"))
+	admin.DELETE("/v2/violation/:id", handler.DeleteViolationPoint(db), requirePerm("pastoral.points.delete"))
+	admin.GET("/v2/leaderboard", handler.GetDualPointLeaderboard(db), requirePerm("pastoral.points.read"))
+	admin.GET("/v2/class-summary", handler.GetClassDualPointSummary(db), requirePerm("pastoral.points.read"))
+	admin.GET("/v2/recent-activities", handler.GetDualPointRecentActivities(db), requirePerm("pastoral.points.read"))
 
-	admin.POST("/face/register", handler.RegisterFace(db))
-	admin.POST("/face/save-descriptor", handler.SaveFaceDescriptor(db))
-	admin.GET("/face/status", handler.GetFaceStatus(db))
-	admin.GET("/faces", handler.ListFaces(db))
-	admin.DELETE("/face/:student_id", handler.DeleteFace(db))
-	admin.DELETE("/face/staff/:staff_id", handler.DeleteStaffFace(db))
-	admin.POST("/face/verify", handler.VerifyFace(db))
+	admin.GET("/dual-point/dashboard", func(c echo.Context) error { return c.Render(http.StatusOK, "admin_dual_point_dashboard.html", nil) }, requirePerm("pastoral.points.read"))
+	admin.GET("/dual-point/input", func(c echo.Context) error { return c.Render(http.StatusOK, "admin_dual_point_input.html", nil) }, requirePerm("pastoral.points.write"))
+	admin.GET("/dual-point/leaderboard", func(c echo.Context) error { return c.Render(http.StatusOK, "admin_dual_point_leaderboard.html", nil) }, requirePerm("pastoral.points.read"))
+	admin.GET("/dual-point/reports", func(c echo.Context) error { return c.Render(http.StatusOK, "admin_dual_point_reports.html", nil) }, requirePerm("pastoral.points.read"))
+	admin.GET("/dual-point/student/:id", func(c echo.Context) error { return c.Render(http.StatusOK, "admin_dual_point_student_detail.html", nil) }, requirePerm("pastoral.points.read"))
+	admin.GET("/dual-point/rules", func(c echo.Context) error { return c.Render(http.StatusOK, "admin_dual_point_rules.html", nil) }, requirePerm("pastoral.points.read"))
 
-	admin.GET("/settings/school", handler.GetSchoolSettings(db))
-	admin.PUT("/settings/school", handler.UpdateSchoolSettings(db))
-	admin.POST("/settings/school", handler.UpdateSchoolSettings(db))
+	// English Daily Quest Admin
+	admin.GET("/english/quest", handler.GetTodayEnglishQuest(db), requirePerm("reports.general.read"))
+	admin.POST("/english/quest", handler.CreateEnglishQuest(db), requireAny("reports.general.read", "academic.master.write"))
+	admin.GET("/english/submissions", handler.GetEnglishSubmissions(db), requirePerm("reports.general.read"))
+	admin.POST("/english/submissions/:id/review", handler.ReviewEnglishSubmission(db), requireAny("reports.general.read", "academic.master.write"))
+	admin.GET("/english/leaderboard", handler.GetEnglishLeaderboard(db), requirePerm("reports.general.read"))
+	admin.GET("/english/progress", handler.GetEnglishProgressReport(db), requirePerm("reports.general.read"))
 
-	admin.GET("/wa-logs", handler.GetWhatsAppLogs(db))
-	admin.POST("/attendance/test-wa", handler.TestWA(db))
+	// === SARPRAS (ASSET MANAGEMENT) ROUTES ===
+	sarpras := admin.Group("/sarpras")
+	sarpras.GET("", handler.SarprasPage(db), requirePerm("sarpras.assets.read"))
+	sarpras.GET("/dashboard", handler.SarprasPage(db), requirePerm("sarpras.assets.read"))
+	sarpras.GET("/categories", handler.SarprasPage(db), requirePerm("sarpras.assets.read"))
+	sarpras.GET("/funding", handler.SarprasPage(db), requirePerm("sarpras.assets.read"))
+	sarpras.GET("/locations", handler.SarprasPage(db), requirePerm("sarpras.assets.read"))
+	sarpras.GET("/assets", handler.SarprasPage(db), requirePerm("sarpras.assets.read"))
+	sarpras.GET("/asset/add", handler.SarprasPage(db), requirePerm("sarpras.assets.write"))
+	sarpras.GET("/asset/:id", handler.SarprasPage(db), requirePerm("sarpras.assets.read"))
+	sarpras.GET("/borrowings", handler.SarprasPage(db), requirePerm("sarpras.assets.read"))
+	sarpras.GET("/maintenance", handler.SarprasPage(db), requirePerm("sarpras.assets.read"))
 
-	admin.POST("/attendance/manual", app.ManualAttendanceHandler)
-	admin.POST("/attendance/staff-manual", handler.ManualStaffAttendance(db))
-	admin.GET("/attendance/staff-export", handler.ExportStaffAttendance(db))
-	admin.GET("/attendance/daily", handler.GetDailyAttendance(db))
-	admin.GET("/attendance/sheet", handler.GetClassAttendanceSheet(db))
-	admin.POST("/attendance/bulk", handler.BulkAttendance(db))
-	admin.POST("/attendance/settings", handler.UpdateAttendanceSettings(db))
-	admin.GET("/leave-requests", handler.AdminGetLeaveRequests(db))
-	admin.POST("/leave-requests/:id/approve", handler.AdminApproveLeaveRequest(db))
-	admin.POST("/leave-requests/:id/reject", handler.AdminRejectLeaveRequest(db))
+	sarprasAPI := sarpras.Group("/api")
+	sarprasAPI.GET("/categories", handler.GetAssetCategories(db), requirePerm("sarpras.assets.read"))
+	sarprasAPI.POST("/category/add", handler.AddAssetCategory(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.POST("/category/update/:id", handler.UpdateAssetCategory(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.DELETE("/category/:id", handler.DeleteAssetCategory(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.GET("/funding-sources", handler.GetAssetFundingSources(db), requirePerm("sarpras.assets.read"))
+	sarprasAPI.POST("/funding-source/add", handler.AddAssetFundingSource(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.POST("/funding-source/update/:id", handler.UpdateAssetFundingSource(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.DELETE("/funding-source/:id", handler.DeleteAssetFundingSource(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.GET("/locations", handler.GetAssetLocations(db), requirePerm("sarpras.assets.read"))
+	sarprasAPI.POST("/location/add", handler.AddAssetLocation(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.POST("/location/update/:id", handler.UpdateAssetLocation(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.DELETE("/location/:id", handler.DeleteAssetLocation(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.GET("/assets", handler.GetAssets(db), requirePerm("sarpras.assets.read"))
+	sarprasAPI.GET("/asset/:id", handler.GetAssetByID(db), requirePerm("sarpras.assets.read"))
+	sarprasAPI.POST("/asset/add", handler.AddAsset(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.POST("/asset/update/:id", handler.UpdateAsset(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.DELETE("/asset/:id", handler.DeleteAsset(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.GET("/asset/:id/qr", handler.GenerateAssetQRCode(db), requirePerm("sarpras.assets.read"))
+	sarprasAPI.GET("/stats", handler.GetAssetStats(db), requirePerm("sarpras.assets.read"))
+	sarprasAPI.GET("/asset/export-excel", handler.ExportAssetsExcel(db), requirePerm("sarpras.assets.read"))
+	sarprasAPI.GET("/asset/template-excel", handler.DownloadAssetTemplateExcel(db), requirePerm("sarpras.assets.read"))
+	sarprasAPI.POST("/asset/import-excel", handler.ImportAssetsExcel(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.GET("/borrowings", handler.GetAssetBorrowings(db), requirePerm("sarpras.assets.read"))
+	sarprasAPI.POST("/borrowing/create", handler.CreateAssetBorrowing(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.POST("/borrowing/:id/approve", handler.ApproveAssetBorrowing(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.POST("/borrowing/:id/reject", handler.RejectAssetBorrowing(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.POST("/borrowing/:id/return", handler.ReturnAssetBorrowing(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.GET("/tickets", handler.GetMaintenanceTickets(db), requirePerm("sarpras.assets.read"))
+	sarprasAPI.POST("/ticket/create", handler.CreateMaintenanceTicket(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.POST("/ticket/:id/update", handler.UpdateMaintenanceTicketStatus(db), requirePerm("sarpras.assets.write"))
+	sarprasAPI.DELETE("/ticket/:id", handler.DeleteMaintenanceTicket(db), requirePerm("sarpras.assets.write"))
 
-	admin.GET("/prayer/attendance", handler.GetPrayerAttendance(db))
-	admin.POST("/prayer/attendance", handler.BulkPrayerAttendance(db))
-	admin.GET("/prayer/report", handler.PrayerReport(db))
-
-	admin.GET("/student/calendar", handler.GetStudentCalendar(db))
-	admin.GET("/staff/calendar", handler.GetStaffCalendar(db))
-
-	admin.GET("/report/daily", handler.DailyReport(db))
-	admin.GET("/report/weekly", handler.WeeklyReport(db))
-	admin.GET("/report/monthly", handler.MonthlyReport(db))
-
-	// --- COMPOSITE SCORING (Phase 1) ---
-	admin.GET("/scoring/attendance-index", handler.CalculateAttendanceIndex(db))
-
-	// --- COMPOSITE SCORING (Phase 2) ---
-	admin.POST("/scoring/achievement/submit", handler.SubmitAchievement(db))
-	admin.POST("/scoring/achievement/approve", handler.ApproveAchievement(db))
-	admin.GET("/scoring/achievement/pending", handler.GetPendingAchievements(db))
-	admin.GET("/scoring/composite", handler.GetCompositeScores(db))
-	admin.GET("/composite-scores/leaderboard", handler.GetCompositeScores(db))
-	admin.POST("/composite-scores/recalculate-all", handler.RecalculateAllCompositeScores(db))
-
-	// Direct API endpoints for composite scores (matching AJAX calls in points.html)
-	e.GET("/api/composite-scores/leaderboard", handler.GetCompositeScores(db), appMiddleware.AdminAuth())
-	e.POST("/api/composite-scores/recalculate-all", handler.RecalculateAllCompositeScores(db), appMiddleware.AdminAuth())
-
-	// --- COMPOSITE SCORING (Phase 3) ---
-	admin.POST("/scoring/violation/record", handler.RecordViolation(db))
-	admin.GET("/scoring/violation/list", handler.GetStudentViolations(db))
-	admin.POST("/scoring/redemption/submit", handler.SubmitRedemption(db))
-	admin.POST("/scoring/redemption/verify", handler.VerifyRedemption(db))
-	admin.GET("/scoring/redemption/pending", handler.GetPendingRedemptions(db))
+	// Public scan endpoint (for QR code scanning)
+	e.GET("/sarpras/scan", handler.ScanAssetQRCode(db), handler.DeviceAuth(db))
 
 	// --- OPERATOR ROUTES ---
 	serveEmbedPage := func(path string) echo.HandlerFunc {
@@ -709,158 +874,10 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 
 	// --- ENGLISH DAILY QUEST ROUTES ---
 	studentPages.GET("/english", serveStudentPage("app.html"))
-
 	studentAPI.GET("/english/quest", handler.GetMyEnglishQuest(db))
 	studentAPI.POST("/english/submit", handler.SubmitEnglishQuest(db))
 	studentAPI.GET("/english/profile", handler.GetMyEnglishProfile(db))
 	studentAPI.GET("/english/leaderboard", handler.GetEnglishLeaderboard(db))
-
-	admin.GET("/english/quest", handler.GetTodayEnglishQuest(db))
-	admin.POST("/english/quest", handler.CreateEnglishQuest(db))
-	admin.GET("/english/submissions", handler.GetEnglishSubmissions(db))
-	admin.POST("/english/submissions/:id/review", handler.ReviewEnglishSubmission(db))
-	admin.GET("/english/leaderboard", handler.GetEnglishLeaderboard(db))
-	admin.GET("/english/progress", handler.GetEnglishProgressReport(db))
-
-	// AI Settings (Both /admin/ai and /api/ai aliases)
-	admin.GET("/ai/settings", handler.GetAISettings(db))
-	admin.POST("/ai/settings", handler.UpdateAISettings(db))
-	admin.GET("/ai/test", handler.TestAIConnection(db))
-	admin.POST("/ai/test", handler.TestAIConnection(db))
-	admin.GET("/ai/models", handler.GetAIModels(db))
-	admin.POST("/ai/models", handler.GetAIModels(db))
-	admin.POST("/ai/generate-quest", handler.GenerateAIQuest(db))
-
-	aiAPI := e.Group("/api/ai", appMiddleware.AdminAuth())
-	aiAPI.GET("/settings", handler.GetAISettings(db))
-	aiAPI.POST("/settings", handler.UpdateAISettings(db))
-	aiAPI.GET("/test", handler.TestAIConnection(db))
-	aiAPI.POST("/test", handler.TestAIConnection(db))
-	aiAPI.GET("/models", handler.GetAIModels(db))
-	aiAPI.POST("/models", handler.GetAIModels(db))
-	aiAPI.POST("/generate-quest", handler.GenerateAIQuest(db))
-
-	// Backup & Restore
-	admin.GET("/backup", handler.BackupDatabase(db))
-	admin.POST("/restore", handler.RestoreDatabase(db))
-
-	// === DUAL-TRACK POINT SYSTEM V2 ===
-	admin.GET("/v2/achievement-rules", handler.GetAchievementRules(db))
-	admin.GET("/v2/violation-rules", handler.GetViolationRules(db))
-	admin.POST("/v2/achievement-rule/add", handler.AddAchievementRule(db))
-	admin.POST("/v2/achievement-rule/update/:id", handler.UpdateAchievementRule(db))
-	admin.DELETE("/v2/achievement-rule/:id", handler.DeleteAchievementRule(db))
-	admin.POST("/v2/achievement-rule/toggle/:id", handler.ToggleAchievementRuleStatus(db))
-	admin.POST("/v2/violation-rule/add", handler.AddViolationRule(db))
-	admin.POST("/v2/violation-rule/update/:id", handler.UpdateViolationRule(db))
-	admin.DELETE("/v2/violation-rule/:id", handler.DeleteViolationRule(db))
-	admin.POST("/v2/violation-rule/toggle/:id", handler.ToggleViolationRuleStatus(db))
-	admin.GET("/v2/achievement-rules/export", handler.ExportAchievementRules(db))
-	admin.POST("/v2/achievement-rules/import", handler.ImportAchievementRules(db))
-	admin.GET("/v2/violation-rules/export", handler.ExportViolationRules(db))
-	admin.POST("/v2/violation-rules/import", handler.ImportViolationRules(db))
-	admin.GET("/v2/student/:id/points", handler.GetStudentDualPointProfile(db))
-	admin.GET("/v2/student-detail", func(c echo.Context) error {
-		id := c.QueryParam("id")
-		if id == "" {
-			id = c.Param("id")
-		}
-		c.SetParamNames("id")
-		c.SetParamValues(id)
-		return handler.GetStudentDualPointProfile(db)(c)
-	})
-	admin.POST("/v2/student/achievement", handler.AddAchievementPoint(db))
-	admin.POST("/v2/student/violation", handler.AddViolationPoint(db))
-	admin.DELETE("/v2/achievement/:id", handler.DeleteAchievementPoint(db))
-	admin.DELETE("/v2/violation/:id", handler.DeleteViolationPoint(db))
-	admin.GET("/v2/leaderboard", handler.GetDualPointLeaderboard(db))
-	admin.GET("/v2/class-summary", handler.GetClassDualPointSummary(db))
-	admin.GET("/v2/recent-activities", handler.GetDualPointRecentActivities(db))
-
-	// Dual-Track Point System Pages
-	admin.GET("/dual-point/dashboard", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "admin_dual_point_dashboard.html", nil)
-	})
-	admin.GET("/dual-point/input", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "admin_dual_point_input.html", nil)
-	})
-	admin.GET("/dual-point/leaderboard", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "admin_dual_point_leaderboard.html", nil)
-	})
-	admin.GET("/dual-point/reports", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "admin_dual_point_reports.html", nil)
-	})
-	admin.GET("/dual-point/student/:id", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "admin_dual_point_student_detail.html", nil)
-	})
-	admin.GET("/dual-point/rules", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "admin_dual_point_rules.html", nil)
-	})
-
-	// === SARPRAS (ASSET MANAGEMENT) ROUTES ===
-	admin.GET("/sarpras", handler.SarprasPage(db))
-	sarpras := admin.Group("/sarpras")
-
-	// Dashboard & Integrated shadcn Pages
-	sarpras.GET("", handler.SarprasPage(db))
-	sarpras.GET("/dashboard", handler.SarprasPage(db))
-	sarpras.GET("/categories", handler.SarprasPage(db))
-	sarpras.GET("/funding", handler.SarprasPage(db))
-	sarpras.GET("/locations", handler.SarprasPage(db))
-	sarpras.GET("/assets", handler.SarprasPage(db))
-	sarpras.GET("/asset/add", handler.SarprasPage(db))
-	sarpras.GET("/asset/:id", handler.SarprasPage(db))
-	sarpras.GET("/borrowings", handler.SarprasPage(db))
-	sarpras.GET("/maintenance", handler.SarprasPage(db))
-
-	// API Endpoints
-	sarprasAPI := sarpras.Group("/api")
-
-	// Asset Categories API
-	sarprasAPI.GET("/categories", handler.GetAssetCategories(db))
-	sarprasAPI.POST("/category/add", handler.AddAssetCategory(db))
-	sarprasAPI.POST("/category/update/:id", handler.UpdateAssetCategory(db))
-	sarprasAPI.DELETE("/category/:id", handler.DeleteAssetCategory(db))
-
-	// Asset Funding Sources
-	sarprasAPI.GET("/funding-sources", handler.GetAssetFundingSources(db))
-	sarprasAPI.POST("/funding-source/add", handler.AddAssetFundingSource(db))
-	sarprasAPI.POST("/funding-source/update/:id", handler.UpdateAssetFundingSource(db))
-	sarprasAPI.DELETE("/funding-source/:id", handler.DeleteAssetFundingSource(db))
-
-	// Asset Locations
-	sarprasAPI.GET("/locations", handler.GetAssetLocations(db))
-	sarprasAPI.POST("/location/add", handler.AddAssetLocation(db))
-	sarprasAPI.POST("/location/update/:id", handler.UpdateAssetLocation(db))
-	sarprasAPI.DELETE("/location/:id", handler.DeleteAssetLocation(db))
-
-	// Assets Management
-	sarprasAPI.GET("/assets", handler.GetAssets(db))
-	sarprasAPI.GET("/asset/:id", handler.GetAssetByID(db))
-	sarprasAPI.POST("/asset/add", handler.AddAsset(db))
-	sarprasAPI.POST("/asset/update/:id", handler.UpdateAsset(db))
-	sarprasAPI.DELETE("/asset/:id", handler.DeleteAsset(db))
-	sarprasAPI.GET("/asset/:id/qr", handler.GenerateAssetQRCode(db))
-	sarprasAPI.GET("/stats", handler.GetAssetStats(db))
-	sarprasAPI.GET("/asset/export-excel", handler.ExportAssetsExcel(db))
-	sarprasAPI.GET("/asset/template-excel", handler.DownloadAssetTemplateExcel(db))
-	sarprasAPI.POST("/asset/import-excel", handler.ImportAssetsExcel(db))
-
-	// Asset Borrowings
-	sarprasAPI.GET("/borrowings", handler.GetAssetBorrowings(db))
-	sarprasAPI.POST("/borrowing/create", handler.CreateAssetBorrowing(db))
-	sarprasAPI.POST("/borrowing/:id/approve", handler.ApproveAssetBorrowing(db))
-	sarprasAPI.POST("/borrowing/:id/reject", handler.RejectAssetBorrowing(db))
-	sarprasAPI.POST("/borrowing/:id/return", handler.ReturnAssetBorrowing(db))
-
-	// Maintenance Tickets
-	sarprasAPI.GET("/tickets", handler.GetMaintenanceTickets(db))
-	sarprasAPI.POST("/ticket/create", handler.CreateMaintenanceTicket(db))
-	sarprasAPI.POST("/ticket/:id/update", handler.UpdateMaintenanceTicketStatus(db))
-	sarprasAPI.DELETE("/ticket/:id", handler.DeleteMaintenanceTicket(db))
-
-	// Public scan endpoint (for QR code scanning)
-	e.GET("/sarpras/scan", handler.ScanAssetQRCode(db), handler.DeviceAuth(db))
 }
 
 func getEnv(key, def string) string {

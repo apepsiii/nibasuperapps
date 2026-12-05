@@ -1,7 +1,9 @@
 package middleware
 
 import (
+	"database/sql"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -10,21 +12,32 @@ import (
 	"nibasuperapps/internal/handler"
 )
 
-// AlreadyLoggedIn redirects to /admin if user is already logged in
-func AlreadyLoggedIn() echo.MiddlewareFunc {
+func firstDB(dbs []*sql.DB) *sql.DB {
+	if len(dbs) > 0 {
+		return dbs[0]
+	}
+	return nil
+}
+
+// AlreadyLoggedIn redirects to /admin if user is already logged in.
+func AlreadyLoggedIn(dbs ...*sql.DB) echo.MiddlewareFunc {
+	db := firstDB(dbs)
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			cookie, err := c.Cookie(config.GetCookieName())
-			if err == nil && cookie.Value != "" && handler.ValidateAdminSession(cookie.Value) {
-				return c.Redirect(http.StatusSeeOther, "/admin")
+			if err == nil && cookie.Value != "" {
+				if _, ok := handler.GetAdminSessionFromDB(db, cookie.Value); ok {
+					return c.Redirect(http.StatusSeeOther, "/admin")
+				}
 			}
 			return next(c)
 		}
 	}
 }
 
-// AdminAuth checks if user is authenticated as admin
-func AdminAuth() echo.MiddlewareFunc {
+// AdminAuth checks if user is authenticated as an active panel user/admin.
+func AdminAuth(dbs ...*sql.DB) echo.MiddlewareFunc {
+	db := firstDB(dbs)
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			// Prevent browser caching of protected admin content
@@ -37,7 +50,7 @@ func AdminAuth() echo.MiddlewareFunc {
 				return adminUnauthorized(c)
 			}
 
-			session, ok := handler.GetAdminSession(cookie.Value)
+			session, ok := handler.GetAdminSessionFromDB(db, cookie.Value)
 			if !ok {
 				// Clear any invalid or expired cookie
 				expired := &http.Cookie{
@@ -53,10 +66,12 @@ func AdminAuth() echo.MiddlewareFunc {
 				return adminUnauthorized(c)
 			}
 
-			// Bind identity to the request so downstream authorization and
-			// audit logging can rely on it. Never trust a client-supplied role.
+			// Bind server-verified identity & roles to context (never trust client headers).
+			c.Set("user_id", session.UserID)
 			c.Set("user", session.Username)
+			c.Set("full_name", session.FullName)
 			c.Set("role", session.Role)
+			c.Set("roles", session.Roles)
 			return next(c)
 		}
 	}
@@ -64,7 +79,7 @@ func AdminAuth() echo.MiddlewareFunc {
 
 func adminUnauthorized(c echo.Context) error {
 	if c.Request().Header.Get("X-Requested-With") == "XMLHttpRequest" ||
-		c.Request().Header.Get("Accept") == "application/json" {
+		strings.Contains(c.Request().Header.Get("Accept"), "application/json") {
 		return c.JSON(http.StatusUnauthorized, map[string]string{
 			"error": "Sesi telah berakhir. Silakan login kembali.",
 		})
