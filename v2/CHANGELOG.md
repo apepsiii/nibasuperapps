@@ -23,8 +23,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
   - Backend modular & transaksi atomik untuk Identitas Inti, Kependudukan & Alamat, Ayah/Ibu/Wali (+ deteksi saudara kandung dan sinkronisasi kolom legacy `parent_name`/`parent_phone`/`nis_siswa`/`birthday`), Registrasi Masuk/Keluar + Master Feeder Schools, Data Periodik semester, dan Program Kesejahteraan KIP/PIP.
   - Validator kelengkapan Dapodik individual & batch (*zero N+1*), ekspor CSV Buku Induk Dapodik, panel manajemen interaktif 6-tab di `/admin/student/:id`, validator massal di `/admin/academics`, lembar cetak A4 `views/print/buku_induk.html`, dan test integrasi + RBAC (`tests/v2_buku_induk_test.go`).
 
-### Planned (`v2.3.0` – `v2.5.0` — Minor Releases)
-- Eliminasi query *non-SARGable* (`DATE()`, `strftime()`, `LOWER()`), perbaikan N+1 query, & *Keyset Pagination*.
+### Changed & Fixed (`v2.3.0` — Epic 3: Query Cleanup, Keyset Pagination & Legacy Consolidation on `refactor/v2-query-cleanup`)
+- **Perbaikan Query *Non-SARGable* & N+1 (`V2-012`):**
+  - Mengubah seluruh filter `DATE()`, `strftime()`, dan `LOWER()` pada `siakad_finance_pro.go`, `attendance.go`, `report.go`, `attendance_index.go`, `holiday.go`, `staff_attendance.go`, `student_portal.go`, `achievement_approval.go`, `audit_helper.go`, `english.go`, `prayer.go`, dan `siakad_phase3.go` menjadi *half-open range* (`>= ? AND < ?` via `shared.DateRangeStrings` / `shared.HalfOpenDateRange` / `shared.HalfOpenMonthRange`), normalisasi huruf kecil `method` pembayaran saat simpan & filter, pencocokan `leave_type` langsung tanpa `LOWER()`, serta perbaikan filter bulan pada agregasi `GetEnglishProgressReport`.
+  - Menghilangkan query N+1 pada `GetQuestionBank` (`lms_question_bank.go`), `AdminListGradingSchemes` & `SyncLMSGradesToSubjectGrades` (`siakad_phase2.go`), dan resolusi diskon di `AdminGenerateClassInvoices` (`siakad_finance_pro.go`) melalui *batch fetch* & `JOIN`.
+- **Keyset Pagination & Batch Atomic Transactions (`V2-013`):**
+  - Menerapkan *keyset (cursor) pagination* berbasis `shared.PageRequest` / `shared.CursorCondition` / `shared.BuildKeysetPage` pada log audit (`iam.ListAuditLogs`, `AdminListFinanceActivityLogs`), jurnal & transaksi keuangan (`AdminGetAccountingLedger`, `AdminListTransactions`), presensi harian (`GetDailyAttendance`), dan log WhatsApp (`GetWhatsAppLogs`).
+  - Membungkus `AdminGenerateClassInvoices` dan `SyncLMSGradesToSubjectGrades` ke dalam transaksi atomik `shared.WithTx`.
+- **Konsolidasi Periode & Legacy Bridges (`V2-014`):**
+  - Menambahkan migrasi terversi `001c_v2_period_and_points_consolidation` (Dual-Engine SQLite & MySQL) untuk sinkronisasi dua arah `semesters` <-> `academic_years`, penambahan & backfill `academic_year_id` pada `semesters`, `semester_scores`, `attendance_streaks`, `violation_redemptions`, `student_achievement_points`, dan `student_violation_points`, serta sinkronisasi live pada `AdminCreateAcademicYear` / `AdminActivateAcademicYear`.
+  - Mengarahkan `PromoteStudents` (`student.go`) ke alur transaksi atomik `ProcessStudentPromotionTx` (`AdminProcessPromotion` di `siakad_phase1.go`) agar selalu mencatat riwayat `student_enrollments`.
+  - Memigrasikan sisa saldo `student_points` ke tabel Dual-Track V2 (`student_achievement_points` / `student_violation_points`) secara idempoten (`recorded_by = 'legacy-migration-v2'`) tanpa memutus kompatibilitas portal v1.
+
+### Planned (`v2.4.0` – `v2.5.0` — Minor Releases)
 - HR Staf, Jadwal Blok SMK (`rooms`, `week_cycle`), *Cover Manager* (Guru Pengganti), & *Student Profile 360°*.
 - Modul Pastoral: *Wellbeing/BK* (3-Tier + enkripsi Tier 3), *UKS/Medical Centre*, Izin PJOK/Bengkel, Ekskul berkuota, *Custom Registers*, & *Tahfidz/Mutabaah*.
 

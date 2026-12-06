@@ -16,7 +16,7 @@
 | **Epic 0: Riset, Audit & Blueprint Arsitektur** | `docs` | 4 | 4 | ✅ Selesai |
 | **Epic 1: Fondasi Teknis, Versioned DB & Single Versioning** | `v2.2.0` | 3 | 3 | ✅ Selesai |
 | **Epic 2: Multi-User RBAC, Audit UU PDP & Buku Induk Dapodik** | `v2.2.0` | 4 | 4 | ✅ Selesai |
-| **Epic 3: Perbaikan Anti-Pattern Query & Legacy Cleanup** | `v2.3.0` | 3 | 0 | 🧊 Backlog |
+| **Epic 3: Perbaikan Anti-Pattern Query & Legacy Cleanup** | `v2.3.0` | 3 | 3 | ✅ Selesai |
 | **Epic 4: HR Staf, Cover Manager & Student Profile 360°** | `v2.4.0` | 3 | 0 | 🧊 Backlog |
 | **Epic 5: Pastoral (BK 3-Tier, UKS, Ekskul, Kohort, Tahfidz)** | `v2.5.0` | 5 | 0 | 🧊 Backlog |
 | **Epic 6: PPDB Auto-Billing, Payment Gateway & Parent Portal** | `v3.0.0` | 4 | 0 | 🧊 Backlog |
@@ -39,6 +39,9 @@
 | `V2-009` | Epic 2 | Idempotent Backfill Script (`001b_v2_iam_buku_induk_backfill`: 9 role + `operator_sholat` & permission matrix, migrasi admin & `operators` ke `users`, ekstraksi `guardians` & saudara kandung, `attendance_logs.staff_id`/`student_id`, `nisn`, `birth_date`, `school_work_days`, `school_profile`) | [../internal/database/backfill_001.go](../internal/database/backfill_001.go), [../internal/database/backfill_001_test.go](../internal/database/backfill_001_test.go) | 2026-12-05 |
 | `V2-010` | Epic 2 | Middleware `RequirePermission`, Multi-User Login (`users` + `user_sessions`), Control Panel Manajemen User/Role + Identitas Sekolah (`/admin/settings`), & Test Isolasi `403 Forbidden` | [../internal/middleware/rbac.go](../internal/middleware/rbac.go), [../internal/modules/iam/](../internal/modules/iam/), [../views/admin/settings.html](../views/admin/settings.html), [../tests/v2_rbac_isolation_test.go](../tests/v2_rbac_isolation_test.go) | 2026-12-06 |
 | `V2-011` | Epic 2 | Backend API & UI Buku Induk Dapodik (Kependudukan, Ayah/Ibu/Wali, Saudara Kandung, Registrasi, Periodik, KIP/PIP, Feeder Schools), Validator Kelengkapan + Ekspor CSV, & Cetak Buku Induk Digital A4 | [../internal/modules/students/](../internal/modules/students/), [../views/admin/student_detail.html](../views/admin/student_detail.html), [../views/admin/academics.html](../views/admin/academics.html), [../views/print/buku_induk.html](../views/print/buku_induk.html), [../tests/v2_buku_induk_test.go](../tests/v2_buku_induk_test.go) | 2026-12-06 |
+| `V2-012` | Epic 3 | Refactor Query Non-SARGable & N+1 (`siakad_finance_pro.go`, `attendance.go`, `report.go`, `attendance_index.go`, `holiday.go`, `staff_attendance.go`, `student_portal.go`, `achievement_approval.go`, `audit_helper.go`, `english.go`, `prayer.go`, `siakad_phase3.go`, `lms_question_bank.go`, `siakad_phase2.go`) | [../internal/handler/siakad_finance_pro.go](../internal/handler/siakad_finance_pro.go), [../internal/handler/attendance.go](../internal/handler/attendance.go), [../internal/handler/report.go](../internal/handler/report.go), [../internal/handler/english.go](../internal/handler/english.go), [../internal/handler/prayer.go](../internal/handler/prayer.go), [../internal/handler/lms_question_bank.go](../internal/handler/lms_question_bank.go), [../internal/handler/siakad_phase2.go](../internal/handler/siakad_phase2.go), [../tests/v2_query_cleanup_test.go](../tests/v2_query_cleanup_test.go) | 2026-12-06 |
+| `V2-013` | Epic 3 | Keyset Pagination (`shared.PageRequest` pada log audit, jurnal keuangan, absensi harian, & log WA) + Atomic Batch Tx (`AdminGenerateClassInvoices` & `SyncLMSGradesToSubjectGrades`) | [../internal/handler/siakad_finance_pro.go](../internal/handler/siakad_finance_pro.go), [../internal/handler/attendance.go](../internal/handler/attendance.go), [../internal/handler/wa.go](../internal/handler/wa.go), [../views/admin.html](../views/admin.html), [../tests/v2_query_cleanup_test.go](../tests/v2_query_cleanup_test.go) | 2026-12-06 |
+| `V2-014` | Epic 3 | Konsolidasi Periode & Legacy Bridges (Migrasi `001c_v2_period_and_points_consolidation`: sinkronisasi `semesters` <-> `academic_years` + `academic_year_id`, bridge `PromoteStudents` -> `ProcessStudentPromotionTx`/`AdminProcessPromotion`, & migrasi idempoten sisa saldo `student_points` ke Dual-Track V2) | [../internal/database/migration_001c.go](../internal/database/migration_001c.go), [../internal/database/migration_001c_test.go](../internal/database/migration_001c_test.go), [../internal/handler/siakad_phase1.go](../internal/handler/siakad_phase1.go), [../internal/handler/student.go](../internal/handler/student.go), [../internal/handler/point_v2.go](../internal/handler/point_v2.go), [../tests/v2_query_cleanup_test.go](../tests/v2_query_cleanup_test.go) | 2026-12-06 |
 
 ---
 
@@ -50,26 +53,17 @@
 
 ## 🚧 In Progress *(WIP Limit: Maks 2)*
 
-*(Belum ada tugas aktif — Epic 2 telah selesai penuh)*
+*(Belum ada tugas aktif — Epic 3 telah selesai penuh)*
 
 ---
 
 ## 📋 Ready / Planned *(Sudah Siap Dikerjakan)*
 
-*(Epic 3 akan dijadwalkan pada siklus pengerjaan berikutnya)*
+*(Epic 4 akan dijadwalkan pada siklus pengerjaan berikutnya)*
 
 ---
 
 ## 🧊 Backlog
-
-*(Seluruh kartu Epic 2 sedang dalam antrean eksekusi aktif di `Ready / Planned` & `In Progress`)*
-
-### Epic 3 — Perbaikan Anti-Pattern & Konsolidasi Legacy (`v2.3.0`)
-| ID | Tugas | Dependensi |
-| :--- | :--- | :---: |
-| `V2-012` | **Refactor Query Non-SARGable & N+1:** Ubah `DATE()`/`strftime()`/`LOWER()` menjadi half-open range di `siakad_finance_pro.go`, `attendance.go`, `report.go`, `pages.go`; hilangkan N+1 di `lms_question_bank.go` & `siakad_phase2.go`. | `V2-007` |
-| `V2-013` | **Keyset Pagination & Batch Transactions:** Tambah cursor pagination pada log audit, jurnal keuangan, absensi, dan log WA; bungkus `AdminGenerateClassInvoices` dalam transaksi atomik. | `V2-007` |
-| `V2-014` | **Konsolidasi Periode & Legacy Bridges:** Sinkronkan `semesters` ke `academic_years`, arahkan `PromoteStudents` ke `AdminProcessPromotion`, dan migrasi sisa saldo `student_points` ke Dual-Track V2. | `V2-009` |
 
 ### Epic 4 — HR Staf, Cover Manager & Student Profile 360° (`v2.4.0`)
 | ID | Tugas | Dependensi |
