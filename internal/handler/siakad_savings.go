@@ -60,7 +60,7 @@ func AdminGetStudentSavingsMutations(db *sql.DB) echo.HandlerFunc {
 		if sid <= 0 {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "student_id tidak valid"})
 		}
-		var bal float64
+		var bal int64
 		_ = db.QueryRow(`SELECT COALESCE(balance, 0) FROM student_savings_accounts WHERE student_id = ?`, sid).Scan(&bal)
 
 		rows, err := db.Query(`
@@ -92,11 +92,11 @@ func AdminGetStudentSavingsMutations(db *sql.DB) echo.HandlerFunc {
 func AdminSavingsTransaction(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		var req struct {
-			StudentID  int     `json:"student_id"`
-			TxType     string  `json:"tx_type"` // deposit | withdraw
-			Amount     float64 `json:"amount"`
-			Note       string  `json:"note"`
-			RecordedBy string  `json:"recorded_by"`
+			StudentID  int    `json:"student_id"`
+			TxType     string `json:"tx_type"` // deposit | withdraw
+			Amount     int64  `json:"amount"`
+			Note       string `json:"note"`
+			RecordedBy string `json:"recorded_by"`
 		}
 		if err := c.Bind(&req); err != nil || req.StudentID <= 0 || req.Amount <= 0 {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Siswa dan nominal transaksi wajib valid"})
@@ -113,14 +113,14 @@ func AdminSavingsTransaction(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memulai transaksi"})
 		}
 
-		var curBal float64
+		var curBal int64
 		_ = tx.QueryRow(`SELECT COALESCE(balance, 0) FROM student_savings_accounts WHERE student_id = ?`, req.StudentID).Scan(&curBal)
 
 		newBal := curBal + req.Amount
 		if req.TxType == "withdraw" {
 			if req.Amount > curBal {
 				tx.Rollback()
-				return c.JSON(http.StatusBadRequest, map[string]string{"message": fmt.Sprintf("Saldo tabungan tidak mencukupi (Saldo: Rp %.0f)", curBal)})
+				return c.JSON(http.StatusBadRequest, map[string]string{"message": fmt.Sprintf("Saldo tabungan tidak mencukupi (Saldo: Rp %d)", curBal)})
 			}
 			newBal = curBal - req.Amount
 		}
@@ -160,7 +160,7 @@ func AdminSavingsTransaction(db *sql.DB) echo.HandlerFunc {
 		}
 
 		recordFinanceActivity(db, c, "SAVINGS_"+strings.ToUpper(req.TxType), "student_savings_transactions", req.StudentID,
-			fmt.Sprintf("Tabungan %s %s siswa #%d sebesar Rp %.0f", req.TxType, txNo, req.StudentID, req.Amount), req)
+			fmt.Sprintf("Tabungan %s %s siswa #%d sebesar Rp %d", req.TxType, txNo, req.StudentID, req.Amount), req)
 
 		return c.JSON(http.StatusOK, map[string]interface{}{
 			"status":  "success",
@@ -175,7 +175,7 @@ func AdminSavingsTransaction(db *sql.DB) echo.HandlerFunc {
 func GetStudentSavings(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		studentID, _ := c.Get("student_id").(int)
-		var bal float64
+		var bal int64
 		_ = db.QueryRow(`SELECT COALESCE(balance, 0) FROM student_savings_accounts WHERE student_id = ?`, studentID).Scan(&bal)
 
 		rows, err := db.Query(`

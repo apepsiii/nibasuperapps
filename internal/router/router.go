@@ -15,6 +15,7 @@ import (
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/handler"
 	appMiddleware "nibasuperapps/internal/middleware"
+	v2Finance "nibasuperapps/internal/modules/finance"
 	v2HR "nibasuperapps/internal/modules/hr"
 	"nibasuperapps/internal/modules/iam"
 	v2Pastoral "nibasuperapps/internal/modules/pastoral"
@@ -138,6 +139,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	studentsHandler := v2Students.NewHandler(db)
 	hrHandler := v2HR.NewHandler(db)
 	pastoralHandler := v2Pastoral.NewHandler(db)
+	financeHandler := v2Finance.NewHandler(db)
 
 	// SEC-09: Secure IP Extraction against IP spoofing via X-Forwarded-For / X-Real-IP headers
 	e.IPExtractor = echo.ExtractIPDirect()
@@ -497,6 +499,14 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.GET("/finance/students", handler.AdminSearchFinanceStudents(db), requirePerm("finance.invoices.read"))
 	admin.GET("/finance/dashboard", handler.AdminGetFinanceDashboard(db), requirePerm("finance.reports.read"))
 	admin.POST("/finance/expenses", handler.AdminCreateExpense(db), requirePerm("finance.expenses.write"))
+	admin.GET("/finance/coa", financeHandler.ListCOA, requireAny("finance.reports.read", "finance.coa.manage", "finance.budget.manage"))
+	admin.POST("/finance/coa", financeHandler.UpsertCOA, requirePerm("finance.coa.manage"))
+	admin.DELETE("/finance/coa/:code", financeHandler.DeleteCOA, requirePerm("finance.coa.manage"))
+	admin.GET("/finance/budgets", financeHandler.ListBudgets, requireAny("finance.reports.read", "finance.budget.manage"))
+	admin.POST("/finance/budgets", financeHandler.CreateBudget, requirePerm("finance.budget.manage"))
+	admin.PUT("/finance/budgets/:id", financeHandler.UpdateBudget, requirePerm("finance.budget.manage"))
+	admin.POST("/finance/budgets/:id/approve", financeHandler.ApproveBudget, requirePerm("finance.budget.manage"))
+	admin.DELETE("/finance/budgets/:id", financeHandler.DeleteBudget, requirePerm("finance.budget.manage"))
 
 	admin.GET("/ppdb", func(c echo.Context) error {
 		return c.Render(http.StatusOK, "ppdb_admin.html", map[string]interface{}{"PageTitle": "PPDB Online"})

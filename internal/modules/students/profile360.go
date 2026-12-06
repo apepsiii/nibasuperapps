@@ -58,31 +58,31 @@ type Pastoral360 struct {
 }
 
 type FinanceInvoiceItem360 struct {
-	ID           int64   `json:"id"`
-	InvoiceNo    string  `json:"invoice_no"`
-	FeeTypeName  string  `json:"fee_type_name"`
-	Period       string  `json:"period"`
-	AcademicYear string  `json:"academic_year"`
-	Amount       float64 `json:"amount"`
-	PaidAmount   float64 `json:"paid_amount"`
-	Status       string  `json:"status"`
-	DueDate      string  `json:"due_date"`
+	ID           int64  `json:"id"`
+	InvoiceNo    string `json:"invoice_no"`
+	FeeTypeName  string `json:"fee_type_name"`
+	Period       string `json:"period"`
+	AcademicYear string `json:"academic_year"`
+	Amount       int64  `json:"amount"`
+	PaidAmount   int64  `json:"paid_amount"`
+	Status       string `json:"status"`
+	DueDate      string `json:"due_date"`
 }
 
 type FinancePaymentItem360 struct {
-	ID          int64   `json:"id"`
-	ReceiptNo   string  `json:"receipt_no"`
-	TotalAmount float64 `json:"total_amount"`
-	Method      string  `json:"method"`
-	PaidAt      string  `json:"paid_at"`
+	ID          int64  `json:"id"`
+	ReceiptNo   string `json:"receipt_no"`
+	TotalAmount int64  `json:"total_amount"`
+	Method      string `json:"method"`
+	PaidAt      string `json:"paid_at"`
 }
 
 type Finance360 struct {
-	TotalBilled        float64                 `json:"total_billed"`
-	TotalPaid          float64                 `json:"total_paid"`
-	UnpaidAmount       float64                 `json:"unpaid_amount"`
+	TotalBilled        int64                   `json:"total_billed"`
+	TotalPaid          int64                   `json:"total_paid"`
+	UnpaidAmount       int64                   `json:"unpaid_amount"`
 	UnpaidInvoiceCount int                     `json:"unpaid_invoice_count"`
-	SavingsBalance     float64                 `json:"savings_balance"`
+	SavingsBalance     int64                   `json:"savings_balance"`
 	RecentInvoices     []FinanceInvoiceItem360 `json:"recent_invoices"`
 	RecentPayments     []FinancePaymentItem360 `json:"recent_payments"`
 }
@@ -636,15 +636,15 @@ func (s *Service) loadFinance360(ctx context.Context, studentID int, permSet map
 			WHERE student_id = ?
 		`, studentID).Scan(&fin.TotalBilled, &fin.TotalPaid, &fin.UnpaidAmount, &fin.UnpaidInvoiceCount)
 
-		invRows, err := s.db.QueryContext(ctx, `
+		invRows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
 			SELECT si.id, COALESCE(si.invoice_no, ''), COALESCE(ft.name, 'Tagihan'),
-			       si.period, si.academic_year, si.amount, si.paid_amount, si.status, COALESCE(si.due_date, '')
+			       si.period, si.academic_year, si.amount, si.paid_amount, si.status, COALESCE(CAST(si.due_date AS %s), '')
 			FROM student_invoices si
 			LEFT JOIN fee_types ft ON ft.id = si.fee_type_id
 			WHERE si.student_id = ?
 			ORDER BY si.id DESC
 			LIMIT 8
-		`, studentID)
+		`, castType), studentID)
 		if err == nil {
 			defer invRows.Close()
 			for invRows.Next() {
@@ -672,7 +672,7 @@ func (s *Service) loadFinance360(ctx context.Context, studentID int, permSet map
 						*feed = append(*feed, FeedEvent360{
 							Domain:     "finance",
 							Title:      fmt.Sprintf("Pembayaran SPP (%s)", strings.ToUpper(p.Method)),
-							Subtitle:   fmt.Sprintf("Kuitansi %s • Rp %.0f", p.ReceiptNo, p.TotalAmount),
+							Subtitle:   fmt.Sprintf("Kuitansi %s • Rp %d", p.ReceiptNo, p.TotalAmount),
 							Status:     "paid",
 							OccurredAt: p.PaidAt,
 							BadgeTone:  "emerald",
