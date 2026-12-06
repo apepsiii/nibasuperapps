@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 // AchievementSubmitRequest for submitting achievement points
@@ -57,22 +59,23 @@ func SubmitAchievement(db *sql.DB) echo.HandlerFunc {
 			})
 		}
 
-		// Get current semester
-		var semesterID int
-		err = db.QueryRow("SELECT id FROM semesters WHERE is_active = 1 ORDER BY id DESC LIMIT 1").Scan(&semesterID)
-		if err != nil {
-			semesterID = 1 // fallback
-		}
+		// Get current semester synced with active academic_years
+		semesterID := resolveActiveSemesterID(db)
 
-		// Check category cap: max 200 points per category per semester
+		// Check category cap: max 200 points per category per year/semester (SARGable UTC half-open range)
+		nowUTC := time.Now().UTC()
+		yStart, yEnd := shared.HalfOpenDateRange(
+			time.Date(nowUTC.Year(), 1, 1, 0, 0, 0, 0, time.UTC),
+			time.Date(nowUTC.Year(), 12, 31, 0, 0, 0, 0, time.UTC),
+		)
 		var categoryPoints int
 		db.QueryRow(`
 			SELECT COALESCE(SUM(sp.points_change), 0)
 			FROM student_points sp
 			JOIN achievement_rules ar ON sp.rule_id = ar.id
 			WHERE sp.student_id = ? AND ar.category = ?
-			  AND strftime('%Y', sp.timestamp) = strftime('%Y', 'now')
-		`, req.StudentID, category).Scan(&categoryPoints)
+			  AND sp.timestamp >= ? AND sp.timestamp < ?
+		`, req.StudentID, category, yStart, yEnd).Scan(&categoryPoints)
 
 		var maxPerCategory int
 		db.QueryRow("SELECT config_value FROM point_config WHERE config_key = 'MAX_POINTS_PER_CATEGORY'").Scan(&maxPerCategory)
