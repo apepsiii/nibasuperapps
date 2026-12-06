@@ -10,6 +10,7 @@ import (
 
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/modules/shared"
+	"nibasuperapps/internal/modules/students"
 	"nibasuperapps/pkg/qrcode"
 )
 
@@ -181,6 +182,15 @@ func StudentProfile(db *sql.DB) echo.HandlerFunc {
 			"AlphaDays":       alphaDays,
 			"TotalAbsentDays": totalAbsent,
 			"QRImage":         template.URL(qrImage),
+			"Profile360": students.Profile360Bundle{
+				Permissions: students.Profile360Permissions{
+					CanViewBukuInduk:  true,
+					CanPrintBukuInduk: true,
+					CanViewAttendance: true,
+					CanViewPastoral:   true,
+					CanResetPoints:    true,
+				},
+			},
 		}
 
 		return c.Render(http.StatusOK, "student_detail.html", data)

@@ -13,6 +13,8 @@ func DefaultMigrations() []Migration {
 		migration001IAMAndBukuInduk(),
 		migration001bIAMBackfill(),
 		migration001cPeriodAndPointsConsolidation(),
+		migration002HRRoomsAndCover(),
+		migration002bHRRoomsAndCoverBackfill(),
 	}
 }
 

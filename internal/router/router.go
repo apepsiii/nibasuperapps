@@ -15,6 +15,7 @@ import (
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/handler"
 	appMiddleware "nibasuperapps/internal/middleware"
+	v2HR "nibasuperapps/internal/modules/hr"
 	"nibasuperapps/internal/modules/iam"
 	v2Students "nibasuperapps/internal/modules/students"
 	"nibasuperapps/internal/service"
@@ -134,6 +135,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	storageService := service.NewStorageService(db)
 	iamHandler := iam.NewHandler(db)
 	studentsHandler := v2Students.NewHandler(db)
+	hrHandler := v2HR.NewHandler(db)
 
 	// SEC-09: Secure IP Extraction against IP spoofing via X-Forwarded-For / X-Real-IP headers
 	e.IPExtractor = echo.ExtractIPDirect()
@@ -362,7 +364,9 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.GET("/feeder-schools", studentsHandler.ListFeederSchools, requirePerm("students.buku_induk.read"))
 	admin.POST("/feeder-schools", studentsHandler.CreateFeederSchool, requirePerm("students.buku_induk.write"))
 	admin.GET("/idcard", func(c echo.Context) error { return c.Render(http.StatusOK, "idcard.html", nil) }, requirePerm("students.basic.read"))
-	admin.GET("/student/:id", handler.StudentProfile(db), requirePerm("students.basic.read"))
+	admin.GET("/student/:id", studentsHandler.RenderProfile360Page, requirePerm("students.basic.read"))
+	admin.GET("/students/:id/profile360", studentsHandler.GetProfile360, requirePerm("students.basic.read"))
+	e.GET("/api/v2/students/:id/profile360", studentsHandler.GetProfile360, appMiddleware.AdminAuth(db), requirePerm("students.basic.read"))
 	admin.GET("/student/:id/buku-induk/print", studentsHandler.PrintBukuInduk, requirePerm("students.buku_induk.print"))
 	admin.GET("/students/:id/buku-induk", studentsHandler.GetBukuInduk, requirePerm("students.buku_induk.read"))
 	admin.GET("/students/:id/buku-induk/validate", studentsHandler.ValidateStudent, requirePerm("students.buku_induk.read"))
@@ -385,11 +389,35 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.POST("/students/promote", handler.PromoteStudents(db), requirePerm("students.basic.write"))
 	admin.POST("/students/bulk-status", handler.BulkUpdateStudentStatus(db), requirePerm("students.basic.write"))
 
-	admin.GET("/staff/:id", handler.StaffProfile(db), requirePerm("academic.master.read"))
+	admin.GET("/staff/:id", handler.StaffProfile(db), requireAny("academic.master.read", "hr.staff.read"))
 	admin.POST("/staff/add", handler.AddStaff(db), requirePerm("academic.master.write"))
 	admin.POST("/staff/update/:id", handler.UpdateStaff(db), requirePerm("academic.master.write"))
 	admin.DELETE("/staff/:id", handler.DeleteStaff(db), requirePerm("academic.master.write"))
 	admin.POST("/staff/import", handler.ImportStaff(db), requirePerm("academic.master.write"))
+
+	// HR Staf, Cuti/Izin, Cover Manager, Ruangan & Rumpun Mapel (V2-016)
+	admin.GET("/hr", hrHandler.Page, requireAny("hr.staff.read", "hr.leave.read", "academic.cover.read"))
+	admin.GET("/cover-manager", hrHandler.Page, requireAny("academic.cover.read", "hr.leave.read"))
+	admin.GET("/hr/staff", hrHandler.ListStaffDirectory, requirePerm("hr.staff.read"))
+	admin.GET("/hr/staff/:id/profile", hrHandler.GetStaffHRProfile, requirePerm("hr.staff.read"))
+	admin.PUT("/hr/staff/:id/profile", hrHandler.UpsertStaffHRProfile, requirePerm("hr.staff.write"))
+	admin.POST("/hr/staff/:id/documents", hrHandler.AddStaffDocument, requirePerm("hr.staff.write"))
+	admin.DELETE("/hr/staff/:id/documents/:doc_id", hrHandler.DeleteStaffDocument, requirePerm("hr.staff.write"))
+	admin.GET("/hr/leaves", hrHandler.ListLeaveRequests, requirePerm("hr.leave.read"))
+	admin.POST("/hr/leaves", hrHandler.CreateLeaveRequest, requirePerm("hr.leave.write"))
+	admin.POST("/hr/leaves/:id/approve", hrHandler.ApproveLeaveRequest, requirePerm("hr.leave.approve"))
+	admin.POST("/hr/leaves/:id/reject", hrHandler.RejectLeaveRequest, requirePerm("hr.leave.approve"))
+	admin.GET("/cover/detect-slots", hrHandler.DetectAffectedSlots, requirePerm("academic.cover.read"))
+	admin.GET("/cover/slots", hrHandler.ListCoverSlots, requirePerm("academic.cover.read"))
+	admin.GET("/cover/candidates", hrHandler.FindCoverCandidates, requirePerm("academic.cover.read"))
+	admin.POST("/cover/assign", hrHandler.AssignCoverTeacher, requirePerm("academic.cover.write"))
+	admin.PUT("/cover/:id/status", hrHandler.UpdateCoverStatus, requirePerm("academic.cover.write"))
+	admin.GET("/academic/departments", hrHandler.ListDepartments, requireAny("academic.cover.read", "academic.master.read"))
+	admin.POST("/academic/departments", hrHandler.CreateDepartment, requireAny("academic.cover.write", "academic.master.write"))
+	admin.PUT("/academic/departments/:id", hrHandler.UpdateDepartment, requireAny("academic.cover.write", "academic.master.write"))
+	admin.GET("/academic/rooms", hrHandler.ListRooms, requireAny("academic.cover.read", "academic.master.read"))
+	admin.POST("/academic/rooms", hrHandler.CreateRoom, requireAny("academic.cover.write", "academic.master.write"))
+	admin.PUT("/academic/rooms/:id", hrHandler.UpdateRoom, requireAny("academic.cover.write", "academic.master.write"))
 
 	admin.GET("/subjects", handler.GetSubjects(db), requirePerm("academic.master.read"))
 	admin.POST("/subject/add", handler.AddSubject(db), requirePerm("academic.master.write"))
@@ -718,6 +746,9 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 
 	guruAPI := e.Group("/api/guru", handler.TeacherAuth(db))
 	guruAPI.GET("/profile", handler.GetTeacherProfile(db))
+	guruAPI.GET("/leave-requests", hrHandler.TeacherListLeaveRequests)
+	guruAPI.POST("/leave-requests", hrHandler.TeacherCreateLeaveRequest)
+	guruAPI.GET("/cover-assignments", hrHandler.TeacherListCoverAssignments)
 	guruAPI.GET("/homeroom-status", handler.GetTeacherHomeroomStatus(db))
 	guruAPI.GET("/timetable", handler.GetTeacherTimetable(db))
 	guruAPI.PUT("/password", handler.TeacherChangePassword(db))

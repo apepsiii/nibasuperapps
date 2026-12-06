@@ -3,14 +3,17 @@ package students
 import (
 	"database/sql"
 	"errors"
+	"html/template"
 	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/labstack/echo/v4"
 
+	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/modules/iam"
 	"nibasuperapps/internal/modules/shared"
+	"nibasuperapps/pkg/qrcode"
 )
 
 // Handler exposes HTTP endpoints for Buku Induk Dapodik, validation, CSV export, and digital print.
@@ -44,6 +47,89 @@ func parseStudentIDParam(c echo.Context) (int, error) {
 		return 0, errors.New("ID siswa tidak valid")
 	}
 	return id, nil
+}
+
+// GetProfile360 returns the server-side RBAC-projected Student Profile 360° + 7-Day Feed JSON.
+func (h *Handler) GetProfile360(c echo.Context) error {
+	studentID, err := parseStudentIDParam(c)
+	if err != nil {
+		return shared.BadRequest(c, err.Error())
+	}
+	bundle, err := h.svc.GetProfile360(c.Request().Context(), actorFromContext(c), studentID)
+	if errors.Is(err, ErrNotFound) {
+		return shared.NotFound(c, "Siswa tidak ditemukan")
+	}
+	if err != nil {
+		return shared.InternalError(c, "Gagal memuat Student Profile 360°")
+	}
+	return shared.OK(c, bundle)
+}
+
+// RenderProfile360Page renders /admin/student/:id with server-side RBAC data projection.
+func (h *Handler) RenderProfile360Page(c echo.Context) error {
+	studentID, err := parseStudentIDParam(c)
+	if err != nil {
+		return c.Redirect(http.StatusSeeOther, "/admin/academics")
+	}
+	bundle, err := h.svc.GetProfile360(c.Request().Context(), actorFromContext(c), studentID)
+	if errors.Is(err, ErrNotFound) {
+		return c.Redirect(http.StatusSeeOther, "/admin/academics")
+	}
+	if err != nil {
+		return shared.InternalError(c, "Gagal memuat profil siswa")
+	}
+
+	st := bundle.Student
+	qrImage, _ := qrcode.GenerateStudentCard(config.GetDomain(), st.RFIDUID, st.ID, st.NIS, st.Name, st.ClassName)
+
+	var attRate float64
+	var workingDays, presentDays, lateDays, permDays, sickDays, alphaDays, totalAbsent int
+	if bundle.Attendance != nil {
+		attRate = bundle.Attendance.AttendanceRate
+		workingDays = bundle.Attendance.WorkingDays
+		presentDays = bundle.Attendance.PresentDays
+		lateDays = bundle.Attendance.LateDays
+		permDays = bundle.Attendance.PermissionDays
+		sickDays = bundle.Attendance.SickDays
+		alphaDays = bundle.Attendance.AlphaDays
+		totalAbsent = bundle.Attendance.TotalAbsentDays
+	}
+
+	var totalPts, achPts, violPts int
+	if bundle.Pastoral != nil {
+		totalPts = bundle.Pastoral.TotalPoints
+		achPts = bundle.Pastoral.AchievementPoints
+		violPts = bundle.Pastoral.ViolationPoints
+	}
+
+	return c.Render(http.StatusOK, "student_detail.html", map[string]any{
+		"PageTitle":       "Profil 360° Siswa - " + st.Name,
+		"ID":              st.ID,
+		"Name":            st.Name,
+		"NIS":             st.NIS,
+		"NISSiswa":        st.NISN,
+		"ClassName":       st.ClassName,
+		"MajorName":       st.MajorName,
+		"ParentPhone":     st.Phone,
+		"ParentName":      st.ParentName,
+		"RFID":            st.RFIDUID,
+		"Photo":           st.Photo,
+		"Status":          st.Status,
+		"Birthday":        st.BirthDate,
+		"TotalPoints":     totalPts,
+		"AchievementPts":  achPts,
+		"ViolationPts":    violPts,
+		"AttendanceRate":  attRate,
+		"WorkingDays":     workingDays,
+		"PresentDays":     presentDays,
+		"LateDays":        lateDays,
+		"PermissionDays":  permDays,
+		"SickDays":        sickDays,
+		"AlphaDays":       alphaDays,
+		"TotalAbsentDays": totalAbsent,
+		"QRImage":         template.URL(qrImage),
+		"Profile360":      bundle,
+	})
 }
 
 func (h *Handler) GetBukuInduk(c echo.Context) error {
