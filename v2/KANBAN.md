@@ -54,6 +54,10 @@
 | `V2-024` | Epic 6 | PPDB Pipeline, Kuota Jurusan/Gelombang (`ppdb_major_quotas`), Dokumen & Verifikasi Anti-IDOR (`ppdb_documents`), Auto-Billing Uang Formulir & Daftar Ulang (`BIGINT` + `ppdb_applicant_id`), Diskon Saudara Kandung via `student_guardians`, *Offer Letter*, Pelunasan Kasir Sebelum Konversi, & Konversi Atomik ke Buku Induk Dapodik + UKS + Kohort KIP + Tabungan | [../internal/modules/admissions/](../internal/modules/admissions/), [../internal/handler/siakad_phase5.go](../internal/handler/siakad_phase5.go), [../internal/handler/siakad_finance_pro.go](../internal/handler/siakad_finance_pro.go), [../internal/router/router.go](../internal/router/router.go), [../views/ppdb.html](../views/ppdb.html), [../views/admin/ppdb_admin.html](../views/admin/ppdb_admin.html), [../views/print/offer_letter.html](../views/print/offer_letter.html), [../tests/v2_ppdb_admissions_test.go](../tests/v2_ppdb_admissions_test.go) | 2026-12-06 |
 | `V2-025` | Epic 6 | Payment Gateway Lokal (`payment_gateway_orders` + `payment_gateway_order_items`): Checkout VA/QRIS multi-tagihan SPP & PPDB anti-IDOR, webhook *fail-closed* HMAC-SHA256 & idempoten, *auto-reconcile* atomik ke `payment_transactions` + `fee_payments` + jurnal *double-entry* + `paid_rereg`, serta UI tab Payment Gateway & bayar PPDB | [../internal/modules/finance/](../internal/modules/finance/), [../internal/middleware/csrf.go](../internal/middleware/csrf.go), [../internal/router/router.go](../internal/router/router.go), [../views/admin/finance.html](../views/admin/finance.html), [../views/ppdb.html](../views/ppdb.html), [../tests/v2_payment_gateway_test.go](../tests/v2_payment_gateway_test.go) | 2026-12-06 |
 | `V2-026` | Epic 6 | Parent Portal Terpisah + *Parents' Evening Booking* + Broadcast Wizard: Autentikasi wali murid (`guardians.portal_pin_hash` + `parent_sessions`), portal multi-anak (`/parent/login` & `/parent/app` RBAC-projected + checkout VA/QRIS), booking slot konsultasi atomik anti-*double-book* (`409 Conflict`), Broadcast Wizard WA/Portal/Email terfilter (`arrears_only` / kelas / jurusan / kohort), & panel admin `/admin/portal` | [../internal/modules/portal/](../internal/modules/portal/), [../internal/middleware/csrf.go](../internal/middleware/csrf.go), [../internal/router/router.go](../internal/router/router.go), [../main.go](../main.go), [../views/parent/](../views/parent/), [../views/admin/portal_hub.html](../views/admin/portal_hub.html), [../views/admin/layout_sidebar.html](../views/admin/layout_sidebar.html), [../tests/v2_parent_portal_booking_broadcast_test.go](../tests/v2_parent_portal_booking_broadcast_test.go) | 2026-12-06 |
+| `V2-027` | Epic 7 | Standar Penilaian e-Rapor SMK + P5 Sub-Elemen + PKL/DUDI: Migrasi Dual-Engine `005` & `005b` (`learning_objectives`, `assessment_plans`, `assessment_plan_tps`, `student_tp_scores`, `student_grade_targets`, `p5_project_dimensions`, `p5_sub_elements`, `p5_student_sub_element_scores`, `external_assessments`, `erapor_sync_*`, perluasan `subject_grades` + `pkl_industries` + `pkl_placements`), generator Auto-Deskripsi $\le 300$ karakter, penilaian PKL DUDI+Sekolah (70%/30%), & Smart Excel Template Filler + Leger Import (`excelize/v2`) | [../internal/database/migration_005.go](../internal/database/migration_005.go), [../internal/modules/academic/](../internal/modules/academic/), [../views/admin/erapor_rollover.html](../views/admin/erapor_rollover.html), [../tests/v2_epic7_erapor_rollover_central_test.go](../tests/v2_epic7_erapor_rollover_central_test.go) | 2026-12-06 |
+| `V2-028` | Epic 7 | Local Operator Sync Agent (`cmd/erapor-agent`): Binary CLI hybrid untuk laptop operator (klien read-only PostgreSQL v3 wire port `58154`, generator Excel e-Rapor `excelize/v2`, auto-upload Web port `8154`, & bridge `/api/erapor-agent/bundle` + `/api/erapor-agent/ack`) | [../cmd/erapor-agent/](../cmd/erapor-agent/), [../internal/modules/academic/handler.go](../internal/modules/academic/handler.go), [../internal/middleware/csrf.go](../internal/middleware/csrf.go), [../cmd/erapor-agent/main_test.go](../cmd/erapor-agent/main_test.go) | 2026-12-06 |
+| `V2-029` | Epic 7 | End-of-Year Rollover Wizard & Alumni Tracer Study: Preflight check (`report_cards` publish & preview saldo tunggakan/tabungan carry-forward), eksekusi atomik tutup tahun (`grading_locked = 1`, arsip jadwal/plotting `is_archived = 1`, kloning idempoten `fee_tariffs`/`grading_schemes`/`homeroom_teachers`, konversi kelas XII $\rightarrow$ `alumni_profiles`, & `academic_rollover_logs`), serta portal/admin Tracer Study BMW & *keyset pagination* | [../internal/modules/academic/rollover_repository.go](../internal/modules/academic/rollover_repository.go), [../internal/modules/academic/rollover_service.go](../internal/modules/academic/rollover_service.go), [../internal/modules/academic/rollover_handler.go](../internal/modules/academic/rollover_handler.go), [../views/admin/erapor_rollover.html](../views/admin/erapor_rollover.html), [../tests/v2_epic7_erapor_rollover_central_test.go](../tests/v2_epic7_erapor_rollover_central_test.go) | 2026-12-06 |
+| `V2-030` | Epic 7 | NIBA Central BI, Early Warning Radar & AI Q&A Analyst: Snapshot `analytics_student_risk_snapshots` ter-batch anti-N+1, dasbor pimpinan `/admin/central` dengan *server-side RBAC projection* ketat (`wellbeing.*` & `medical.*` terblokir untuk Bendahara), & AI Q&A Analyst berbasis view terkurasi (`ai_settings`, SSRF guard, zero arbitrary SQL, + audit `AI_QUERY`) | [../internal/modules/central/](../internal/modules/central/), [../views/admin/central_bi.html](../views/admin/central_bi.html), [../views/admin/layout_sidebar.html](../views/admin/layout_sidebar.html), [../tests/v2_epic7_erapor_rollover_central_test.go](../tests/v2_epic7_erapor_rollover_central_test.go) | 2026-12-06 |
 
 ---
 
@@ -65,22 +69,16 @@
 
 ## 🚧 In Progress *(WIP Limit: Maks 2)*
 
-*(Tidak ada tugas aktif — Epic 6 selesai, siap melanjutkan ke Epic 7 `V2-027`)*
+*(Tidak ada tugas aktif — Epic 7 selesai 4/4)*
 
 ---
 
 ## 📋 Ready / Planned *(Sudah Siap Dikerjakan)*
 
-*(Menunggu jadwal eksekusi berikutnya)*
+*(Semua item Roadmap V2-001 s.d. V2-030 selesai)*
 
 ---
 
 ## 🧊 Backlog
 
-### Epic 7 — Standar e-Rapor SMK, Local Agent & NIBA Central BI (`v3.0.0`)
-| ID | Tugas | Dependensi |
-| :--- | :--- | :---: |
-| `V2-027` | **Standar Penilaian e-Rapor SMK + P5 Sub-Elemen + PKL/DUDI:** Migrasi `004` (`learning_objectives`, `assessment_plans`, `student_tp_scores`, auto-deskripsi $\le$ 300 char, `erapor_sync_*`, perluasan `pkl_industries` & `pkl_placements` nilai DUDI+Sekolah) + *Smart Excel Template Filler* & *Leger Sync*. | `V2-014` |
-| `V2-028` | **Local Operator Sync Agent (`cmd/erapor-agent`):** Binary `.exe` di laptop operator (Read-Only PostgreSQL `58154` + Auto-Import Web `8154`) agar guru cukup input 1x. | `V2-027` |
-| `V2-029` | **End-of-Year Rollover Wizard & Alumni Tracer Study:** Penutupan tahun ajaran terpandu (kloning tarif/skema, arsip jadwal, peralihan kelas XII $\rightarrow$ `alumni_profiles`). | `V2-014`, `V2-027` |
-| `V2-030` | **NIBA Central BI, Early Warning Radar & AI Q&A Analyst:** Snapshot `analytics_student_risk_snapshots`, dasbor pimpinan lintas departemen, & AI Q&A patuh RBAC berbasis `ai_settings.go`. | `V2-017`, `V2-019`, `V2-023` |
+*(Kosong)*
