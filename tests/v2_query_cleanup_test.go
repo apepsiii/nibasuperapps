@@ -467,6 +467,7 @@ func TestV2014_PeriodSync_PromoteBridge_LegacyPointsMigration(t *testing.T) {
 	rec = httptest.NewRecorder()
 	require.NoError(t, handler.PromoteStudents(app.DB)(e.NewContext(req, rec)))
 	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "true", rec.Header().Get("Deprecation"))
 
 	var updatedClassID, enrollClassID int64
 	var enrollStatus string

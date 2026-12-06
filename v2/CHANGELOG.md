@@ -4,7 +4,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ---
 
-## [Unreleased] — Persiapan v2.2.0 & Roadmap v3.0.0 (360° School MIS)
+## [3.0.0] — 2026-12-06 (360° School MIS, IAM RBAC, BIGINT Finance, PPDB, Payment Gateway, Parent Portal, e-Rapor SMK & NIBA Central BI)
 
 ### Added (`v2.2.0` — Epic 1 Foundation on `feat/v2-foundation-migrator`)
 - Pemusatan *Single Source of Truth* versi aplikasi melalui `internal/version/version.go` + sinkronisasi `version.go` & `-ldflags` (`router.go`, `config.go`, `sarpras_page.go`, `build.sh`, & template view).
@@ -97,12 +97,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 - **NIBA Central BI, Early Warning Radar & AI Q&A Analyst (`V2-030`, `internal/modules/central/`, `views/admin/central_bi.html`):**
   - Kalkulasi snapshot `analytics_student_risk_snapshots` ter-batch (SARGable, bebas N+1), dasbor eksekutif lintas modul dengan *server-side RBAC projection* (mencegah kebocoran metrik Wellbeing/Medical ke peran Keuangan), serta AI Q&A Analyst berbasis view terkurasi dengan audit log `AI_QUERY` (`tests/v2_epic7_erapor_rollover_central_test.go`).
 
-### Planned (`v3.0.0` — Final Release Checklist)
-- **Breaking:** Pemberlakuan penuh multi-user RBAC wajib (menggantikan login admin tunggal) & penghapusan endpoint/tabel legacy v1 (`PromoteStudents`, `student_points` lama).
-- Konversi tipe data keuangan ke `BIGINT` Rupiah + Integrasi Payment Gateway lokal (VA/QRIS auto-reconcile).
-- Pemisahan *Parent Portal* khusus wali murid + *Parents' Evening Booking*.
-- Standar Penilaian **e-Rapor SMK** + **Local Operator Sync Agent (`cmd/erapor-agent`)** untuk port `8154` / `58154`.
-- **NIBA Central BI** (Early Warning Radar & AI Q&A Analyst).
+### Fixed & Finalized (`v3.0.0` — UAT Browser Fixes, Legacy Deprecation Cleanup & Version Bump)
+- **UAT Endpoint & Responsive UI Fixes:**
+  - Menambahkan endpoint `GET /admin/majors/json` (`internal/handler/major.go` + `internal/router/router.go`) untuk memperbaiki `404 Not Found` pada pengisian dropdown Jurusan di `/admin/ppdb` tab Kuota Jurusan & Auto-Billing.
+  - Memperbaiki overflow tombol `+ RAB` (`min-w-0` + `flex-shrink-0 whitespace-nowrap`) serta menjaga `whitespace-nowrap flex-shrink-0` pada `switchFinanceTab()` di `views/admin/finance.html`.
+  - Memperbaiki truncation breadcrumb topbar (`views/admin/layout_topbar.html`) untuk breakpoint tablet `768px–1023px` (`lg:`/`xl:` controls) agar avatar & judul panjang tidak saling menabrak atau terpotong, serta strip tab di `views/admin/erapor_rollover.html`.
+- **Version Bump & Legacy Audit (`v3.0.0`):**
+  - Menaikkan `Version` tunggal di `internal/version/version.go` menjadi `3.0.0`.
+  - Memberi penanda HTTP `Deprecation: true` + header successor `</admin/enrollments/promote>; rel="successor-version"` pada endpoint legacy `/admin/students/promote` (`PromoteStudents`) sambil mempertahankan jembatan atomik ke `ProcessStudentPromotionTx` dan kompatibilitas tabel historis `student_points` bagi portal & tes regresi.
+  - Menegakkan penolakan kredensial pabrik default (`admin`/`admin123`) saat login panel manajemen (`internal/handler/auth.go`).
 
 ---
 

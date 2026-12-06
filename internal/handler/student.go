@@ -291,6 +291,10 @@ func GetStudentsJSON(db *sql.DB) echo.HandlerFunc {
 
 func PromoteStudents(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
+		// Mark legacy promotion route deprecated in favor of /admin/enrollments/promote & Rollover Wizard.
+		c.Response().Header().Set("Deprecation", "true")
+		c.Response().Header().Set("Link", `</admin/enrollments/promote>; rel="successor-version"`)
+
 		var req PromoteRequest
 		if err := c.Bind(&req); err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Invalid request"})
