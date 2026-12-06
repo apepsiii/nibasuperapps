@@ -19,6 +19,8 @@ func DefaultMigrations() []Migration {
 		migration003bPastoralPermissionsBackfill(),
 		migration004FinanceBigintPPDBParent(),
 		migration004bFinancePPDBParentSeed(),
+		migration005EraporAlumniCentral(),
+		migration005bEraporCentralPermissionsSeed(),
 	}
 }
 
