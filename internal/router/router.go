@@ -15,9 +15,12 @@ import (
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/handler"
 	appMiddleware "nibasuperapps/internal/middleware"
+	v2Admissions "nibasuperapps/internal/modules/admissions"
+	v2Finance "nibasuperapps/internal/modules/finance"
 	v2HR "nibasuperapps/internal/modules/hr"
 	"nibasuperapps/internal/modules/iam"
 	v2Pastoral "nibasuperapps/internal/modules/pastoral"
+	v2Portal "nibasuperapps/internal/modules/portal"
 	v2Students "nibasuperapps/internal/modules/students"
 	"nibasuperapps/internal/service"
 	"nibasuperapps/internal/version"
@@ -138,6 +141,9 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	studentsHandler := v2Students.NewHandler(db)
 	hrHandler := v2HR.NewHandler(db)
 	pastoralHandler := v2Pastoral.NewHandler(db)
+	financeHandler := v2Finance.NewHandler(db)
+	portalHandler := v2Portal.NewHandler(v2Portal.NewService(db), financeHandler.Service())
+	admissionsHandler := v2Admissions.NewHandler(db, storageService)
 
 	// SEC-09: Secure IP Extraction against IP spoofing via X-Forwarded-For / X-Real-IP headers
 	e.IPExtractor = echo.ExtractIPDirect()
@@ -497,14 +503,50 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.GET("/finance/students", handler.AdminSearchFinanceStudents(db), requirePerm("finance.invoices.read"))
 	admin.GET("/finance/dashboard", handler.AdminGetFinanceDashboard(db), requirePerm("finance.reports.read"))
 	admin.POST("/finance/expenses", handler.AdminCreateExpense(db), requirePerm("finance.expenses.write"))
+	admin.GET("/finance/coa", financeHandler.ListCOA, requireAny("finance.reports.read", "finance.coa.manage", "finance.budget.manage"))
+	admin.POST("/finance/coa", financeHandler.UpsertCOA, requirePerm("finance.coa.manage"))
+	admin.DELETE("/finance/coa/:code", financeHandler.DeleteCOA, requirePerm("finance.coa.manage"))
+	admin.GET("/finance/budgets", financeHandler.ListBudgets, requireAny("finance.reports.read", "finance.budget.manage"))
+	admin.POST("/finance/budgets", financeHandler.CreateBudget, requirePerm("finance.budget.manage"))
+	admin.PUT("/finance/budgets/:id", financeHandler.UpdateBudget, requirePerm("finance.budget.manage"))
+	admin.POST("/finance/budgets/:id/approve", financeHandler.ApproveBudget, requirePerm("finance.budget.manage"))
+	admin.DELETE("/finance/budgets/:id", financeHandler.DeleteBudget, requirePerm("finance.budget.manage"))
+	admin.GET("/finance/gateway/orders", financeHandler.ListGatewayOrders, requirePerm("finance.invoices.read"))
+	admin.POST("/finance/gateway/orders", financeHandler.CreateGatewayOrder, requirePerm("finance.invoices.write"))
+	admin.POST("/finance/gateway/orders/:order_ref/simulate-pay", financeHandler.SimulateSandboxPay, requirePerm("finance.payments.write"))
 
 	admin.GET("/ppdb", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "ppdb_admin.html", map[string]interface{}{"PageTitle": "PPDB Online"})
+		return c.Render(http.StatusOK, "ppdb_admin.html", map[string]interface{}{"PageTitle": "PPDB Online & Auto-Billing"})
 	}, requirePerm("ppdb.applicants.read"))
+	admin.GET("/ppdb/overview", admissionsHandler.GetOverview, requirePerm("ppdb.applicants.read"))
+	admin.GET("/ppdb/references", admissionsHandler.ListReferences, requirePerm("ppdb.applicants.read"))
 	admin.POST("/ppdb/periods", handler.AdminCreatePPDBPeriod(db), requirePerm("ppdb.applicants.write"))
-	admin.GET("/ppdb/applicants", handler.AdminListPPDBApplicants(db), requirePerm("ppdb.applicants.read"))
+	admin.GET("/ppdb/quotas", admissionsHandler.ListQuotas, requireAny("ppdb.applicants.read", "ppdb.quotas.manage"))
+	admin.POST("/ppdb/quotas", admissionsHandler.UpsertQuota, requirePerm("ppdb.quotas.manage"))
+	admin.GET("/ppdb/applicants", admissionsHandler.ListApplicants, requirePerm("ppdb.applicants.read"))
+	admin.GET("/ppdb/applicants/:id", admissionsHandler.GetApplicantDetail, requirePerm("ppdb.applicants.read"))
 	admin.POST("/ppdb/applicants/:id/status", handler.AdminUpdatePPDBStatus(db), requirePerm("ppdb.applicants.write"))
-	admin.POST("/ppdb/applicants/:id/convert", handler.AdminConvertPPDBToStudent(db), requirePerm("ppdb.applicants.write"))
+	admin.POST("/ppdb/applicants/:id/stage", admissionsHandler.AdvanceStage, requirePerm("ppdb.applicants.write"))
+	admin.POST("/ppdb/applicants/:id/generate-invoice", admissionsHandler.GenerateApplicantInvoice, requireAny("ppdb.quotas.manage", "finance.invoices.write"))
+	admin.POST("/ppdb/applicants/:id/documents", admissionsHandler.AdminUploadDocument, requirePerm("ppdb.applicants.write"))
+	admin.POST("/ppdb/documents/:doc_id/verify", admissionsHandler.VerifyDocument, requirePerm("ppdb.applicants.write"))
+	admin.POST("/ppdb/applicants/:id/convert", admissionsHandler.ConvertApplicant, requirePerm("ppdb.applicants.write"))
+	admin.GET("/ppdb/applicants/:id/offer-letter", admissionsHandler.RenderOfferLetter, requirePerm("ppdb.applicants.read"))
+
+	// SIAKAD V2 Epic 6: Parents' Evening Booking & Broadcast Wizard
+	admin.GET("/portal", func(c echo.Context) error {
+		return c.Render(http.StatusOK, "portal_hub.html", map[string]interface{}{"PageTitle": "Parents' Evening & Broadcast Wizard"})
+	}, requireAny("portal.booking.manage", "broadcast.campaigns.manage"))
+	admin.GET("/portal/references", portalHandler.AdminListReferences, requireAny("portal.booking.manage", "broadcast.campaigns.manage"))
+	admin.GET("/portal/booking/events", portalHandler.AdminListBookingEvents, requirePerm("portal.booking.manage"))
+	admin.POST("/portal/booking/events", portalHandler.AdminCreateBookingEvent, requirePerm("portal.booking.manage"))
+	admin.DELETE("/portal/booking/events/:id", portalHandler.AdminDeleteBookingEvent, requirePerm("portal.booking.manage"))
+	admin.GET("/portal/booking/events/:id/slots", portalHandler.AdminListEventSlots, requirePerm("portal.booking.manage"))
+	admin.POST("/portal/booking/events/:id/generate-slots", portalHandler.AdminGenerateEventSlots, requirePerm("portal.booking.manage"))
+	admin.GET("/portal/broadcasts", portalHandler.AdminListBroadcasts, requirePerm("broadcast.campaigns.manage"))
+	admin.GET("/portal/broadcasts/:id", portalHandler.AdminGetBroadcastDetail, requirePerm("broadcast.campaigns.manage"))
+	admin.POST("/portal/broadcasts/preview", portalHandler.AdminPreviewBroadcast, requirePerm("broadcast.campaigns.manage"))
+	admin.POST("/portal/broadcasts", portalHandler.AdminCreateBroadcast, requirePerm("broadcast.campaigns.manage"))
 
 	// Attendance, Face Registration & Prayer
 	admin.GET("/attendance", app.AttendancePageHandler, requirePerm("attendance.logs.read"))
@@ -883,8 +925,12 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	})
 	e.POST("/api/student/login", handler.StudentLogin(db), appMiddleware.AuthRateLimiter())
 	e.GET("/api/ppdb/active", handler.PublicGetActivePPDB(db))
+	e.GET("/api/ppdb/options", admissionsHandler.PublicListOptions)
 	e.POST("/api/ppdb/register", handler.PublicSubmitPPDB(db))
-	e.GET("/api/ppdb/status", handler.PublicCheckPPDBStatus(db))
+	e.GET("/api/ppdb/status", admissionsHandler.PublicCheckStatus)
+	e.POST("/api/ppdb/documents", admissionsHandler.PublicUploadDocument)
+	e.GET("/api/ppdb/gateway/orders", financeHandler.PublicListPPDBGatewayOrders)
+	e.POST("/api/ppdb/gateway/orders", financeHandler.PublicCreatePPDBGatewayOrder)
 	e.GET("/ppdb", func(c echo.Context) error {
 		type majorOpt struct {
 			ID   int
@@ -911,10 +957,37 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	e.GET("/auth/magic", handler.ConsumeMagicLink(db), appMiddleware.AuthRateLimiter())
 	e.POST("/api/webhook/whatsapp", handler.HandleWhatsAppWebhook(db), appMiddleware.AuthRateLimiter())
 	e.POST("/api/webhook/onesender", handler.HandleWhatsAppWebhook(db), appMiddleware.AuthRateLimiter())
+	e.POST("/api/webhook/payment", financeHandler.HandlePaymentWebhook)
+	e.POST("/api/webhook/payment/:provider", financeHandler.HandlePaymentWebhook)
 
-	// Parent Portal APIs
-	e.GET("/api/parent/info", handler.GetParentInfo(db))
-	e.POST("/api/parent/switch-child", handler.SwitchActiveChild(db))
+	// Parent Portal Standalone & Multi-Child APIs
+	serveParentPage := func(name string) echo.HandlerFunc {
+		return serveEmbedPage("views/parent/" + name)
+	}
+	e.GET("/parent", func(c echo.Context) error { return c.Redirect(http.StatusSeeOther, "/parent/app") })
+	e.GET("/parent/login", func(c echo.Context) error {
+		if ck, err := c.Cookie(v2Portal.ParentSessionCookie); err == nil && ck.Value != "" {
+			if _, sErr := portalHandler.Service().ResolveSession(c.Request().Context(), ck.Value); sErr == nil {
+				return c.Redirect(http.StatusSeeOther, "/parent/app")
+			}
+		}
+		return serveParentPage("login.html")(c)
+	})
+	e.POST("/api/parent/login", portalHandler.Login, appMiddleware.AuthRateLimiter())
+	e.POST("/api/parent/logout", portalHandler.Logout)
+	e.GET("/api/parent/info", portalHandler.GetParentInfo)
+
+	parentPages := e.Group("/parent", portalHandler.RequireParentAuth)
+	parentPages.GET("/app", serveParentPage("app.html"))
+
+	parentAPI := e.Group("/api/parent", portalHandler.RequireParentAuth)
+	parentAPI.POST("/switch-child", portalHandler.SwitchActiveChild)
+	parentAPI.GET("/overview", portalHandler.GetOverview)
+	parentAPI.PUT("/pin", portalHandler.ChangePIN)
+	parentAPI.POST("/gateway/orders", portalHandler.CreateGatewayOrder)
+	parentAPI.GET("/bookings", portalHandler.ParentListBookings)
+	parentAPI.POST("/bookings/slots/:slot_id/book", portalHandler.ParentBookSlot)
+	parentAPI.POST("/bookings/slots/:slot_id/cancel", portalHandler.ParentCancelSlot)
 
 	// Weather API (public, proxied from backend to hide API key)
 	e.GET("/api/weather/current", handler.WeatherCurrent())
@@ -941,6 +1014,8 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	studentAPI.GET("/pkl", handler.GetStudentPKL(db))
 	studentAPI.POST("/pkl/journals", handler.CreateStudentPKLJournal(db))
 	studentAPI.GET("/invoices", handler.GetStudentInvoices(db))
+	studentAPI.GET("/finance/gateway/orders", financeHandler.StudentListGatewayOrders)
+	studentAPI.POST("/finance/gateway/orders", financeHandler.StudentCreateGatewayOrder)
 	studentAPI.GET("/savings", handler.GetStudentSavings(db))
 	studentAPI.GET("/exam-card/status", handler.GetStudentExamCardStatus(db))
 	studentAPI.GET("/profile", handler.GetStudentPortalProfile(db))

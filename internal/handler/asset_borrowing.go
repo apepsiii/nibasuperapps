@@ -1,15 +1,20 @@
 package handler
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
 
 	"nibasuperapps/internal/models"
+	v2Finance "nibasuperapps/internal/modules/finance"
+	"nibasuperapps/internal/modules/shared"
 )
 
 // =====================
@@ -265,7 +270,7 @@ func GetMaintenanceTickets(db *sql.DB) echo.HandlerFunc {
 				t.reported_by, s1.name as reporter_name, t.reported_at,
 				t.assigned_to, COALESCE(s2.name, '') as assigned_to_name,
 				t.photo_urls, t.resolution_notes, t.resolved_at, t.closed_at,
-				t.cost, t.created_at, t.updated_at
+				COALESCE(t.cost, 0), t.finance_expense_id, t.created_at, t.updated_at
 			FROM asset_maintenance_tickets t
 			LEFT JOIN assets a ON t.asset_id = a.id
 			LEFT JOIN asset_locations l ON t.location_id = l.id
@@ -297,15 +302,20 @@ func GetMaintenanceTickets(db *sql.DB) echo.HandlerFunc {
 		var tickets []models.AssetMaintenanceTicket
 		for rows.Next() {
 			var t models.AssetMaintenanceTicket
+			var finExpID sql.NullInt64
 			if err := rows.Scan(
 				&t.ID, &t.TicketNumber, &t.AssetID, &t.AssetName,
 				&t.LocationID, &t.LocationName, &t.Title, &t.Description,
 				&t.Priority, &t.Status, &t.ReportedBy, &t.ReporterName,
 				&t.ReportedAt, &t.AssignedTo, &t.AssignedToName,
 				&t.PhotoURLs, &t.ResolutionNotes, &t.ResolvedAt, &t.ClosedAt,
-				&t.Cost, &t.CreatedAt, &t.UpdatedAt,
+				&t.Cost, &finExpID, &t.CreatedAt, &t.UpdatedAt,
 			); err != nil {
 				continue
+			}
+			if finExpID.Valid {
+				v := int(finExpID.Int64)
+				t.FinanceExpenseID = &v
 			}
 			tickets = append(tickets, t)
 		}
@@ -369,7 +379,7 @@ func CreateMaintenanceTicket(db *sql.DB) echo.HandlerFunc {
 	}
 }
 
-// UpdateMaintenanceTicketStatus updates ticket status
+// UpdateMaintenanceTicketStatus updates ticket status and syncs repair cost to finance_expenses + journal idempotently.
 func UpdateMaintenanceTicketStatus(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		id := c.Param("id")
@@ -377,50 +387,101 @@ func UpdateMaintenanceTicketStatus(db *sql.DB) echo.HandlerFunc {
 		assignedToStr := c.FormValue("assigned_to")
 		resolutionNotes := c.FormValue("resolution_notes")
 		costStr := c.FormValue("cost")
+		payMethod := c.FormValue("payment_method")
 
 		if status == "" {
 			return c.JSON(http.StatusBadRequest, map[string]string{"error": "Status is required"})
 		}
 
-		query := "UPDATE asset_maintenance_tickets SET status = ?, updated_at = ?"
-		args := []interface{}{status, time.Now()}
-
-		if assignedToStr != "" {
-			assignedTo, _ := strconv.Atoi(assignedToStr)
-			query += ", assigned_to = ?"
-			args = append(args, assignedTo)
+		recordedBy, _ := c.Get("user").(string)
+		if recordedBy == "" {
+			recordedBy = "Sarpras"
 		}
 
-		if resolutionNotes != "" {
-			query += ", resolution_notes = ?"
-			args = append(args, resolutionNotes)
+		var syncedExpenseID *int64
+		err := shared.WithTx(c.Request().Context(), db, func(ctx context.Context, tx *sql.Tx) error {
+			var ticketNum, ticketTitle string
+			var existingCost int64
+			var existingExpID sql.NullInt64
+			if err := tx.QueryRowContext(ctx,
+				`SELECT ticket_number, title, COALESCE(cost, 0), finance_expense_id FROM asset_maintenance_tickets WHERE id = ?`,
+				id,
+			).Scan(&ticketNum, &ticketTitle, &existingCost, &existingExpID); err != nil {
+				return err
+			}
+
+			query := "UPDATE asset_maintenance_tickets SET status = ?, updated_at = ?"
+			args := []interface{}{status, time.Now()}
+
+			if assignedToStr != "" {
+				assignedTo, _ := strconv.Atoi(assignedToStr)
+				query += ", assigned_to = ?"
+				args = append(args, assignedTo)
+			}
+
+			if resolutionNotes != "" {
+				query += ", resolution_notes = ?"
+				args = append(args, resolutionNotes)
+			}
+
+			effectiveCost := existingCost
+			if costStr != "" {
+				costFloat, _ := strconv.ParseFloat(strings.TrimSpace(costStr), 64)
+				cost := int64(math.Round(costFloat))
+				if cost < 0 {
+					cost = 0
+				}
+				effectiveCost = cost
+				query += ", cost = ?"
+				args = append(args, cost)
+			}
+
+			if status == "resolved" {
+				query += ", resolved_at = ?"
+				args = append(args, time.Now())
+			}
+
+			if status == "closed" {
+				query += ", closed_at = ?"
+				args = append(args, time.Now())
+			}
+
+			if existingExpID.Valid && existingExpID.Int64 > 0 {
+				v := existingExpID.Int64
+				syncedExpenseID = &v
+			} else if effectiveCost > 0 && (costStr != "" || status == "resolved" || status == "closed") {
+				desc := fmt.Sprintf("Pemeliharaan Sarpras %s: %s", ticketNum, ticketTitle)
+				expID, _, expErr := v2Finance.RecordSarprasExpenseTx(
+					ctx, tx, "Pemeliharaan Sarpras", "5102", "Beban Pemeliharaan & Perbaikan Sarpras",
+					effectiveCost, payMethod, time.Now().Format("2006-01-02"), desc, recordedBy,
+				)
+				if expErr != nil {
+					return expErr
+				}
+				if expID > 0 {
+					syncedExpenseID = &expID
+					query += ", finance_expense_id = ?"
+					args = append(args, expID)
+				}
+			}
+
+			query += " WHERE id = ?"
+			args = append(args, id)
+
+			_, err := tx.ExecContext(ctx, query, args...)
+			return err
+		})
+		if err == sql.ErrNoRows {
+			return c.JSON(http.StatusNotFound, map[string]string{"error": "Maintenance ticket not found"})
 		}
-
-		if costStr != "" {
-			cost, _ := strconv.ParseFloat(costStr, 64)
-			query += ", cost = ?"
-			args = append(args, cost)
-		}
-
-		if status == "resolved" {
-			query += ", resolved_at = ?"
-			args = append(args, time.Now())
-		}
-
-		if status == "closed" {
-			query += ", closed_at = ?"
-			args = append(args, time.Now())
-		}
-
-		query += " WHERE id = ?"
-		args = append(args, id)
-
-		_, err := db.Exec(query, args...)
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		}
 
-		return c.JSON(http.StatusOK, map[string]string{"message": "Ticket updated successfully"})
+		return c.JSON(http.StatusOK, map[string]interface{}{
+			"message":            "Ticket updated successfully",
+			"finance_expense_id": syncedExpenseID,
+		})
 	}
 }
 

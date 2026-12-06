@@ -56,7 +56,7 @@ func EvaluateExamEligibility(db *sql.DB, studentID, examPeriodID int) (*models.E
 	// 2. Finance check (sum unpaid/partial invoices due on or before exam start)
 	if ep.StartDate != "" {
 		_ = db.QueryRow(`SELECT COALESCE(SUM(amount - paid_amount), 0) FROM student_invoices
-			WHERE student_id = ? AND status IN ('unpaid','partial') AND (due_date = '' OR due_date <= ?)`,
+			WHERE student_id = ? AND status IN ('unpaid','partial') AND (due_date IS NULL OR due_date <= ?)`,
 			studentID, ep.StartDate).Scan(&res.UnpaidAmount)
 	} else {
 		_ = db.QueryRow(`SELECT COALESCE(SUM(amount - paid_amount), 0) FROM student_invoices

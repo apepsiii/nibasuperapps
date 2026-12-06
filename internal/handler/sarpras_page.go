@@ -106,7 +106,7 @@ type SarprasPageData struct {
 	MaintenanceTickets []models.AssetMaintenanceTicket
 	Stats              struct {
 		TotalAssets      int
-		TotalValue       float64
+		TotalValue       int64
 		TotalValueFormat string
 		GoodCondition    int
 		NeedsRepair      int
@@ -377,7 +377,7 @@ func SarprasPage(db *sql.DB) echo.HandlerFunc {
 		// 9. Aggregate Stats
 		db.QueryRow("SELECT COUNT(*) FROM assets").Scan(&data.Stats.TotalAssets)
 		db.QueryRow("SELECT COALESCE(SUM(purchase_price * quantity), 0) FROM assets").Scan(&data.Stats.TotalValue)
-		data.Stats.TotalValueFormat = fmt.Sprintf("Rp %.0f", data.Stats.TotalValue)
+		data.Stats.TotalValueFormat = fmt.Sprintf("Rp %d", data.Stats.TotalValue)
 		db.QueryRow("SELECT COUNT(*) FROM assets WHERE condition = 'good'").Scan(&data.Stats.GoodCondition)
 		db.QueryRow("SELECT COUNT(*) FROM assets WHERE condition IN ('poor', 'broken')").Scan(&data.Stats.NeedsRepair)
 		db.QueryRow("SELECT COUNT(*) FROM asset_borrowings WHERE status IN ('approved', 'borrowed')").Scan(&data.Stats.ActiveBorrowings)

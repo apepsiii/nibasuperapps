@@ -33,8 +33,8 @@ func extractGradeLevel(className string) string {
 	}
 }
 
-func resolveEffectiveTariff(db *sql.DB, feeTypeID int, academicYear, gradeLevel string, majorID int, fallback float64) float64 {
-	var amt float64
+func resolveEffectiveTariff(db *sql.DB, feeTypeID int, academicYear, gradeLevel string, majorID int, fallback int64) int64 {
+	var amt int64
 	// 1. Exact grade + major
 	if majorID > 0 {
 		if db.QueryRow(`SELECT amount FROM fee_tariffs WHERE fee_type_id=? AND academic_year=? AND grade_level=? AND major_id=? LIMIT 1`,
@@ -61,18 +61,21 @@ type studentDiscountRule struct {
 	Reason        string
 }
 
-func computeDiscountAmount(rule studentDiscountRule, gross float64) (float64, string) {
-	if rule.DiscountValue <= 0 {
+func computeDiscountAmount(rule studentDiscountRule, gross int64) (int64, string) {
+	if rule.DiscountValue <= 0 || gross <= 0 {
 		return 0, ""
 	}
-	var disc float64
+	var disc int64
 	if rule.DiscountType == "percent" {
-		disc = math.Round((gross*rule.DiscountValue/100.0)*100) / 100
+		disc = int64(math.Round(float64(gross) * rule.DiscountValue / 100.0))
 	} else {
-		disc = rule.DiscountValue
+		disc = int64(math.Round(rule.DiscountValue))
 	}
 	if disc > gross {
 		disc = gross
+	}
+	if disc < 0 {
+		disc = 0
 	}
 	return disc, rule.Reason
 }
@@ -112,7 +115,7 @@ func resolveStudentDiscountsBatch(ctx context.Context, exec shared.SQLExecutor, 
 	return out
 }
 
-func resolveStudentDiscount(db *sql.DB, studentID, feeTypeID int, academicYear string, gross float64) (float64, string) {
+func resolveStudentDiscount(db *sql.DB, studentID, feeTypeID int, academicYear string, gross int64) (int64, string) {
 	rules := resolveStudentDiscountsBatch(context.Background(), db, []int{studentID}, feeTypeID, academicYear)
 	rule, ok := rules[studentID]
 	if !ok {
@@ -174,7 +177,7 @@ func AdminCreateFeeType(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusConflict, map[string]string{"message": "Jenis tagihan sudah ada"})
 		}
 		id, _ := res.LastInsertId()
-		recordFinanceActivity(db, c, "CREATE_FEE_TYPE", "fee_types", int(id), fmt.Sprintf("Tambah master tagihan %s (Rp %.0f)", req.Name, req.DefaultAmount), req)
+		recordFinanceActivity(db, c, "CREATE_FEE_TYPE", "fee_types", int(id), fmt.Sprintf("Tambah master tagihan %s (Rp %d)", req.Name, req.DefaultAmount), req)
 		return c.JSON(http.StatusCreated, map[string]interface{}{"status": "success", "id": id})
 	}
 }
@@ -342,12 +345,12 @@ func AdminDeleteStudentDiscount(db *sql.DB) echo.HandlerFunc {
 func AdminGenerateClassInvoices(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		var req struct {
-			ClassID      int     `json:"class_id"`
-			FeeTypeID    int     `json:"fee_type_id"`
-			AcademicYear string  `json:"academic_year"`
-			Period       string  `json:"period"`
-			Amount       float64 `json:"amount"`
-			DueDate      string  `json:"due_date"`
+			ClassID      int    `json:"class_id"`
+			FeeTypeID    int    `json:"fee_type_id"`
+			AcademicYear string `json:"academic_year"`
+			Period       string `json:"period"`
+			Amount       int64  `json:"amount"`
+			DueDate      string `json:"due_date"`
 		}
 		if err := c.Bind(&req); err != nil || req.ClassID <= 0 || req.FeeTypeID <= 0 || strings.TrimSpace(req.Period) == "" {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Kelas, jenis tagihan, dan periode wajib diisi"})
@@ -361,7 +364,7 @@ func AdminGenerateClassInvoices(db *sql.DB) echo.HandlerFunc {
 		_ = db.QueryRow(`SELECT COALESCE(name,''), COALESCE(major_id,0) FROM classes WHERE id = ?`, req.ClassID).Scan(&className, &majorID)
 		gradeLevel := extractGradeLevel(className)
 
-		var defaultAmt float64
+		var defaultAmt int64
 		_ = db.QueryRow("SELECT default_amount FROM fee_types WHERE id = ?", req.FeeTypeID).Scan(&defaultAmt)
 		grossAmt := req.Amount
 		if grossAmt <= 0 {
@@ -384,6 +387,10 @@ func AdminGenerateClassInvoices(db *sql.DB) echo.HandlerFunc {
 		created := 0
 		periodClean := strings.TrimSpace(req.Period)
 		dueDateClean := strings.TrimSpace(req.DueDate)
+		var dueDateParam any
+		if len(dueDateClean) >= 10 {
+			dueDateParam = dueDateClean[:10]
+		}
 		insertVerb := shared.DetectDialect(db).InsertIgnoreVerb()
 		insertSQL := insertVerb + ` INTO student_invoices
 			(invoice_no, student_id, class_id, academic_year, fee_type_id, period, gross_amount, discount_amount, discount_reason, amount, paid_amount, status, due_date)
@@ -398,7 +405,7 @@ func AdminGenerateClassInvoices(db *sql.DB) echo.HandlerFunc {
 				invNo := fmt.Sprintf("TAG-%s-%s", monthPrefix, randomHex(3))
 
 				res, execErr := tx.ExecContext(ctx, insertSQL,
-					invNo, sid, req.ClassID, req.AcademicYear, req.FeeTypeID, periodClean, grossAmt, discAmt, discReason, netAmt, dueDateClean)
+					invNo, sid, req.ClassID, req.AcademicYear, req.FeeTypeID, periodClean, grossAmt, discAmt, discReason, netAmt, dueDateParam)
 				if execErr != nil {
 					return execErr
 				}
@@ -429,20 +436,26 @@ func AdminListInvoices(db *sql.DB) echo.HandlerFunc {
 		studentIDStr := strings.TrimSpace(c.QueryParam("student_id"))
 		q := strings.TrimSpace(c.QueryParam("q"))
 
-		query := `
-			SELECT inv.id, COALESCE(inv.invoice_no,''), inv.student_id, COALESCE(s.nis,''), COALESCE(s.name,''),
+		castType := "TEXT"
+		if shared.DetectDialect(db).IsMySQL() {
+			castType = "CHAR"
+		}
+		query := fmt.Sprintf(`
+			SELECT inv.id, COALESCE(inv.invoice_no,''), COALESCE(inv.student_id, 0), inv.ppdb_applicant_id,
+				COALESCE(s.nis, pa.reg_number, ''), COALESCE(s.name, pa.name, ''),
 				COALESCE(NULLIF(inv.class_id,0), s.class_id, 0),
 				COALESCE(clInv.name, clCur.name, ''),
 				COALESCE(inv.academic_year,'2026/2027'),
 				inv.fee_type_id, COALESCE(ft.name,''), COALESCE(ft.allow_partial,0), COALESCE(ft.min_installment,0),
 				inv.period, COALESCE(NULLIF(inv.gross_amount,0), inv.amount), COALESCE(inv.discount_amount,0), COALESCE(inv.discount_reason,''),
-				inv.amount, inv.paid_amount, inv.status, COALESCE(inv.due_date,'')
+				inv.amount, inv.paid_amount, inv.status, COALESCE(CAST(inv.due_date AS %s),'')
 			FROM student_invoices inv
-			JOIN students s ON s.id = inv.student_id
+			LEFT JOIN students s ON s.id = inv.student_id
+			LEFT JOIN ppdb_applicants pa ON pa.id = inv.ppdb_applicant_id
 			LEFT JOIN classes clInv ON clInv.id = inv.class_id
 			LEFT JOIN classes clCur ON clCur.id = s.class_id
 			JOIN fee_types ft ON ft.id = inv.fee_type_id
-			WHERE 1=1`
+			WHERE 1=1`, castType)
 		var args []interface{}
 		if statusFilter != "" {
 			query += " AND inv.status = ?"
@@ -460,10 +473,16 @@ func AdminListInvoices(db *sql.DB) echo.HandlerFunc {
 			query += " AND inv.student_id = ?"
 			args = append(args, sid)
 		}
+		if paidStr := strings.TrimSpace(c.QueryParam("ppdb_applicant_id")); paidStr != "" {
+			if ppdbID, err := strconv.Atoi(paidStr); err == nil && ppdbID > 0 {
+				query += " AND inv.ppdb_applicant_id = ?"
+				args = append(args, ppdbID)
+			}
+		}
 		if q != "" {
 			like := "%" + q + "%"
-			query += " AND (inv.invoice_no LIKE ? OR s.name LIKE ? OR s.nis LIKE ?)"
-			args = append(args, like, like, like)
+			query += " AND (inv.invoice_no LIKE ? OR s.name LIKE ? OR s.nis LIKE ? OR pa.name LIKE ? OR pa.reg_number LIKE ?)"
+			args = append(args, like, like, like, like, like)
 		}
 		query += " ORDER BY inv.academic_year DESC, inv.id DESC"
 
@@ -477,12 +496,20 @@ func AdminListInvoices(db *sql.DB) echo.HandlerFunc {
 		for rows.Next() {
 			var inv models.StudentInvoice
 			var ap int
-			if rows.Scan(&inv.ID, &inv.InvoiceNo, &inv.StudentID, &inv.StudentNIS, &inv.StudentName,
+			var ppdbID sql.NullInt64
+			if rows.Scan(&inv.ID, &inv.InvoiceNo, &inv.StudentID, &ppdbID, &inv.StudentNIS, &inv.StudentName,
 				&inv.ClassID, &inv.ClassName, &inv.AcademicYear,
 				&inv.FeeTypeID, &inv.FeeTypeName, &ap, &inv.MinInstallment,
 				&inv.Period, &inv.GrossAmount, &inv.DiscountAmount, &inv.DiscountReason,
 				&inv.Amount, &inv.PaidAmount, &inv.Status, &inv.DueDate) == nil {
 				inv.AllowPartial = ap == 1
+				if ppdbID.Valid {
+					v := int(ppdbID.Int64)
+					inv.PPDBApplicantID = &v
+				}
+				if len(inv.DueDate) >= 10 {
+					inv.DueDate = inv.DueDate[:10]
+				}
 				list = append(list, inv)
 			}
 		}
@@ -496,8 +523,8 @@ func AdminListInvoices(db *sql.DB) echo.HandlerFunc {
 // === CHECKOUT (PARTIAL + MULTI-INVOICE) & VOID ===
 
 type checkoutItem struct {
-	InvoiceID int     `json:"invoice_id"`
-	Amount    float64 `json:"amount"`
+	InvoiceID int   `json:"invoice_id"`
+	Amount    int64 `json:"amount"`
 }
 
 func cashAccountForMethod(method string) (string, string) {
@@ -511,7 +538,7 @@ func cashAccountForMethod(method string) (string, string) {
 	}
 }
 
-func recordJournalLineTx(tx *sql.Tx, txRef, accountCode, accountName string, debit, credit float64, desc, createdBy string) error {
+func recordJournalLineTx(tx *sql.Tx, txRef, accountCode, accountName string, debit, credit int64, desc, createdBy string) error {
 	_, err := tx.Exec(`INSERT INTO finance_journal_entries (tx_ref, entry_date, account_code, account_name, debit, credit, description, created_by)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
 		txRef, time.Now().Format("2006-01-02"), accountCode, accountName, debit, credit, desc, createdBy)
@@ -543,6 +570,10 @@ func recordFinanceActivity(db *sql.DB, c echo.Context, action, entityType string
 }
 
 func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy string, items []checkoutItem) (string, int64, string, error) {
+	return executeCheckoutForPayerTx(db, studentID, 0, method, note, recordedBy, items)
+}
+
+func executeCheckoutForPayerTx(db *sql.DB, studentID, ppdbApplicantID int, method, note, recordedBy string, items []checkoutItem) (string, int64, string, error) {
 	if len(items) == 0 {
 		return "", 0, "", fmt.Errorf("pilih minimal satu tagihan")
 	}
@@ -559,7 +590,7 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 		return "", 0, "", fmt.Errorf("gagal memulai transaksi")
 	}
 
-	var totalPay float64
+	var totalPay int64
 	for _, it := range items {
 		if it.InvoiceID <= 0 || it.Amount <= 0 {
 			tx.Rollback()
@@ -568,9 +599,18 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 		totalPay += it.Amount
 	}
 
+	var studentIDArg interface{}
+	if studentID > 0 {
+		studentIDArg = studentID
+	}
+	var ppdbIDArg interface{}
+	if ppdbApplicantID > 0 {
+		ppdbIDArg = ppdbApplicantID
+	}
+
 	receiptNo := fmt.Sprintf("KWT-%s-%s", time.Now().Format("20060102"), randomHex(3))
-	resTx, err := tx.Exec(`INSERT INTO payment_transactions (receipt_no, student_id, total_amount, method, note, recorded_by) VALUES (?, ?, ?, ?, ?, ?)`,
-		receiptNo, studentID, totalPay, method, strings.TrimSpace(note), recordedBy)
+	resTx, err := tx.Exec(`INSERT INTO payment_transactions (receipt_no, student_id, ppdb_applicant_id, total_amount, method, note, recorded_by) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		receiptNo, studentIDArg, ppdbIDArg, totalPay, method, strings.TrimSpace(note), recordedBy)
 	if err != nil {
 		tx.Rollback()
 		return "", 0, "", fmt.Errorf("gagal membuat header transaksi")
@@ -578,14 +618,15 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 	txID, _ := resTx.LastInsertId()
 
 	lastStatus := "partial"
+	paidPPDBIDs := make(map[int]bool)
 	for _, it := range items {
-		var invStudentID, allowPartial int
-		var totalAmt, paidAmt, minInst float64
+		var invStudentID, invPPDBID, allowPartial int
+		var totalAmt, paidAmt, minInst int64
 		err := tx.QueryRow(`
-			SELECT inv.student_id, inv.amount, inv.paid_amount, COALESCE(ft.allow_partial,0), COALESCE(ft.min_installment,0)
+			SELECT COALESCE(inv.student_id, 0), COALESCE(inv.ppdb_applicant_id, 0), inv.amount, inv.paid_amount, COALESCE(ft.allow_partial,0), COALESCE(ft.min_installment,0)
 			FROM student_invoices inv
 			JOIN fee_types ft ON ft.id = inv.fee_type_id
-			WHERE inv.id = ?`, it.InvoiceID).Scan(&invStudentID, &totalAmt, &paidAmt, &allowPartial, &minInst)
+			WHERE inv.id = ?`, it.InvoiceID).Scan(&invStudentID, &invPPDBID, &totalAmt, &paidAmt, &allowPartial, &minInst)
 		if err != nil {
 			tx.Rollback()
 			return "", 0, "", fmt.Errorf("tagihan #%d tidak ditemukan", it.InvoiceID)
@@ -593,6 +634,10 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 		if studentID > 0 && invStudentID != studentID {
 			tx.Rollback()
 			return "", 0, "", fmt.Errorf("tagihan #%d bukan milik siswa tersebut", it.InvoiceID)
+		}
+		if studentID == 0 && ppdbApplicantID > 0 && invPPDBID != ppdbApplicantID {
+			tx.Rollback()
+			return "", 0, "", fmt.Errorf("tagihan #%d bukan milik pendaftar PPDB tersebut", it.InvoiceID)
 		}
 		remaining := totalAmt - paidAmt
 		if remaining <= 0 {
@@ -610,7 +655,7 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 			}
 			if minInst > 0 && payAmt < minInst {
 				tx.Rollback()
-				return "", 0, "", fmt.Errorf("minimal cicilan untuk tagihan #%d adalah Rp %.0f", it.InvoiceID, minInst)
+				return "", 0, "", fmt.Errorf("minimal cicilan untuk tagihan #%d adalah Rp %d", it.InvoiceID, minInst)
 			}
 		}
 
@@ -622,6 +667,9 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 		newStatus := "partial"
 		if newPaid >= totalAmt {
 			newStatus = "paid"
+			if invPPDBID > 0 {
+				paidPPDBIDs[invPPDBID] = true
+			}
 		}
 		lastStatus = newStatus
 
@@ -633,6 +681,14 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 		if _, err := tx.Exec(`UPDATE student_invoices SET paid_amount = ?, status = ? WHERE id = ?`, newPaid, newStatus, it.InvoiceID); err != nil {
 			tx.Rollback()
 			return "", 0, "", fmt.Errorf("gagal memperbarui saldo tagihan")
+		}
+	}
+
+	// If all PPDB invoices for an accepted applicant are now paid, transition stage to paid_rereg.
+	for pid := range paidPPDBIDs {
+		var unpaidCnt int
+		if err := tx.QueryRow(`SELECT COUNT(*) FROM student_invoices WHERE ppdb_applicant_id = ? AND status != 'paid'`, pid).Scan(&unpaidCnt); err == nil && unpaidCnt == 0 {
+			_, _ = tx.Exec(`UPDATE ppdb_applicants SET stage = 'paid_rereg' WHERE id = ? AND stage = 'accepted'`, pid)
 		}
 	}
 
@@ -680,7 +736,7 @@ func AdminCheckoutPayments(db *sql.DB) echo.HandlerFunc {
 		waDispatched := false
 		if shouldSendWA {
 			var sName, pPhone string
-			var totalAmt float64
+			var totalAmt int64
 			_ = db.QueryRow(`SELECT COALESCE(s.name,''), COALESCE(s.parent_phone,''), pt.total_amount
 				FROM payment_transactions pt JOIN students s ON s.id = pt.student_id WHERE pt.id = ?`, txID).Scan(&sName, &pPhone, &totalAmt)
 			if strings.TrimSpace(pPhone) != "" {
@@ -693,20 +749,20 @@ func AdminCheckoutPayments(db *sql.DB) echo.HandlerFunc {
 					WHERE fp.transaction_id = ?`, txID); qErr == nil {
 					for pRows.Next() {
 						var fName, per, st string
-						var amt float64
+						var amt int64
 						var inst int
 						if pRows.Scan(&fName, &per, &amt, &st, &inst) == nil {
 							ket := fmt.Sprintf("Cicilan ke-%d", inst)
 							if st == "paid" {
 								ket = "Lunas"
 							}
-							itemLines = append(itemLines, fmt.Sprintf("• %s (%s): Rp %.0f [%s]", fName, per, amt, ket))
+							itemLines = append(itemLines, fmt.Sprintf("• %s (%s): Rp %d [%s]", fName, per, amt, ket))
 						}
 					}
 					pRows.Close()
 				}
 				detailStr := strings.Join(itemLines, "\n")
-				msg := fmt.Sprintf("Assalamu'alaikum Wr. Wb. / Salam Sejahtera,\n\nYth. Bapak/Ibu Orang Tua/Wali dari *%s*,\n\nTerima kasih yang sebesar-besarnya atas kepercayaan dan dukungan Bapak/Ibu terhadap pendidikan di sekolah kami. Pembayaran administrasi telah kami terima dengan baik:\n\nNo. Kwitansi: *%s*\n%s\n*Total Dibayar: Rp %.0f*\n\nSemoga Ananda *%s* senantiasa diberikan kesehatan, semangat belajar, serta kesuksesan dalam meraih cita-citanya, dan keluarga Bapak/Ibu selalu dilimpahi keberkahan dan kelancaran rezeki.\n\nHormat kami,\nBendahara Sekolah",
+				msg := fmt.Sprintf("Assalamu'alaikum Wr. Wb. / Salam Sejahtera,\n\nYth. Bapak/Ibu Orang Tua/Wali dari *%s*,\n\nTerima kasih yang sebesar-besarnya atas kepercayaan dan dukungan Bapak/Ibu terhadap pendidikan di sekolah kami. Pembayaran administrasi telah kami terima dengan baik:\n\nNo. Kwitansi: *%s*\n%s\n*Total Dibayar: Rp %d*\n\nSemoga Ananda *%s* senantiasa diberikan kesehatan, semangat belajar, serta kesuksesan dalam meraih cita-citanya, dan keluarga Bapak/Ibu selalu dilimpahi keberkahan dan kelancaran rezeki.\n\nHormat kami,\nBendahara Sekolah",
 					sName, receiptNo, detailStr, totalAmt, sName)
 				waDispatched = true
 				go func(phone, text string) {
@@ -732,23 +788,23 @@ func AdminCheckoutPayments(db *sql.DB) echo.HandlerFunc {
 func AdminRecordPayment(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		var req struct {
-			InvoiceID  int     `json:"invoice_id"`
-			Amount     float64 `json:"amount"`
-			Method     string  `json:"method"`
-			RecordedBy string  `json:"recorded_by"`
+			InvoiceID  int    `json:"invoice_id"`
+			Amount     int64  `json:"amount"`
+			Method     string `json:"method"`
+			RecordedBy string `json:"recorded_by"`
 		}
 		if err := c.Bind(&req); err != nil || req.InvoiceID <= 0 || req.Amount <= 0 {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "ID tagihan dan nominal pembayaran harus valid"})
 		}
-		var studentID int
-		if err := db.QueryRow(`SELECT student_id FROM student_invoices WHERE id = ?`, req.InvoiceID).Scan(&studentID); err != nil {
+		var studentID, ppdbApplicantID int
+		if err := db.QueryRow(`SELECT COALESCE(student_id, 0), COALESCE(ppdb_applicant_id, 0) FROM student_invoices WHERE id = ?`, req.InvoiceID).Scan(&studentID, &ppdbApplicantID); err != nil {
 			return c.JSON(http.StatusNotFound, map[string]string{"message": "Tagihan tidak ditemukan"})
 		}
-		receiptNo, txID, invStatus, err := executeCheckoutTx(db, studentID, req.Method, "", req.RecordedBy, []checkoutItem{{InvoiceID: req.InvoiceID, Amount: req.Amount}})
+		receiptNo, txID, invStatus, err := executeCheckoutForPayerTx(db, studentID, ppdbApplicantID, req.Method, "", req.RecordedBy, []checkoutItem{{InvoiceID: req.InvoiceID, Amount: req.Amount}})
 		if err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": err.Error()})
 		}
-		var paid float64
+		var paid int64
 		_ = db.QueryRow(`SELECT paid_amount FROM student_invoices WHERE id = ?`, req.InvoiceID).Scan(&paid)
 		return c.JSON(http.StatusOK, map[string]interface{}{
 			"status":         "success",
@@ -770,18 +826,20 @@ func AdminListTransactions(db *sql.DB) echo.HandlerFunc {
 		page := shared.ParsePageRequest(c, shared.DefaultPageLimit, true)
 
 		query := `
-			SELECT pt.id, pt.receipt_no, pt.student_id, COALESCE(s.nis,''), COALESCE(s.name,''), COALESCE(cl.name,''),
+			SELECT pt.id, pt.receipt_no, COALESCE(pt.student_id, 0), pt.ppdb_applicant_id,
+				COALESCE(s.nis, pa.reg_number, ''), COALESCE(s.name, pa.name, ''), COALESCE(cl.name,''),
 				pt.total_amount, pt.method, COALESCE(pt.note,''), COALESCE(pt.recorded_by,''), COALESCE(pt.paid_at,''),
 				COALESCE(pt.voided_at,''), COALESCE(pt.void_reason,''), COALESCE(pt.voided_by,'')
 			FROM payment_transactions pt
-			JOIN students s ON s.id = pt.student_id
+			LEFT JOIN students s ON s.id = pt.student_id
+			LEFT JOIN ppdb_applicants pa ON pa.id = pt.ppdb_applicant_id
 			LEFT JOIN classes cl ON cl.id = s.class_id
 			WHERE 1=1`
 		var args []interface{}
 		if q != "" {
 			like := "%" + q + "%"
-			query += " AND (pt.receipt_no LIKE ? OR s.name LIKE ? OR s.nis LIKE ?)"
-			args = append(args, like, like, like)
+			query += " AND (pt.receipt_no LIKE ? OR s.name LIKE ? OR s.nis LIKE ? OR pa.name LIKE ? OR pa.reg_number LIKE ?)"
+			args = append(args, like, like, like, like, like)
 		}
 		if method != "" {
 			query += " AND pt.method = ?"
@@ -825,13 +883,18 @@ func AdminListTransactions(db *sql.DB) echo.HandlerFunc {
 		var list []models.PaymentTransaction
 		for rows.Next() {
 			var t models.PaymentTransaction
-			if rows.Scan(&t.ID, &t.ReceiptNo, &t.StudentID, &t.StudentNIS, &t.StudentName, &t.ClassName,
+			var ppdbID sql.NullInt64
+			if rows.Scan(&t.ID, &t.ReceiptNo, &t.StudentID, &ppdbID, &t.StudentNIS, &t.StudentName, &t.ClassName,
 				&t.TotalAmount, &t.Method, &t.Note, &t.RecordedBy, &t.PaidAt, &t.VoidedAt, &t.VoidReason, &t.VoidedBy) == nil {
+				if ppdbID.Valid {
+					v := int(ppdbID.Int64)
+					t.PPDBApplicantID = &v
+				}
 				list = append(list, t)
 			}
 		}
 		pageRes := shared.BuildKeysetPage(list, page.Limit, func(t models.PaymentTransaction) int64 { return int64(t.ID) })
-		var totalValid, totalVoided float64
+		var totalValid, totalVoided int64
 		for _, t := range pageRes.Items {
 			if t.VoidedAt != "" {
 				totalVoided += t.TotalAmount
@@ -874,7 +937,7 @@ func AdminVoidTransaction(db *sql.DB) echo.HandlerFunc {
 
 		var alreadyVoided sql.NullString
 		var receiptNo, method string
-		var txTotal float64
+		var txTotal int64
 		if err := tx.QueryRow(`SELECT receipt_no, method, total_amount, voided_at FROM payment_transactions WHERE id = ?`, txID).Scan(&receiptNo, &method, &txTotal, &alreadyVoided); err != nil {
 			tx.Rollback()
 			return c.JSON(http.StatusNotFound, map[string]string{"message": "Transaksi tidak ditemukan"})
@@ -891,7 +954,7 @@ func AdminVoidTransaction(db *sql.DB) echo.HandlerFunc {
 		}
 		type invAdj struct {
 			invID int
-			amt   float64
+			amt   int64
 		}
 		var adjs []invAdj
 		for pRows.Next() {
@@ -907,7 +970,7 @@ func AdminVoidTransaction(db *sql.DB) echo.HandlerFunc {
 		_, _ = tx.Exec(`UPDATE fee_payments SET is_voided = 1 WHERE transaction_id = ?`, txID)
 
 		for _, a := range adjs {
-			var totalAmt, paidAmt float64
+			var totalAmt, paidAmt int64
 			if tx.QueryRow(`SELECT amount, paid_amount FROM student_invoices WHERE id = ?`, a.invID).Scan(&totalAmt, &paidAmt) == nil {
 				newPaid := paidAmt - a.amt
 				if newPaid < 0 {
@@ -941,12 +1004,12 @@ func AdminVoidTransaction(db *sql.DB) echo.HandlerFunc {
 
 // === RECEIPT PRINT (A4 HALF-PAGE / DIBAGI 2) ===
 
-func formatIDR(v float64) string {
+func formatIDR(v int64) string {
 	neg := v < 0
 	if neg {
 		v = -v
 	}
-	s := fmt.Sprintf("%.0f", math.Round(v))
+	s := strconv.FormatInt(v, 10)
 	n := len(s)
 	if n <= 3 {
 		if neg {
@@ -979,11 +1042,12 @@ func PrintPaymentReceipt(db *sql.DB, studentSelfOnly bool) echo.HandlerFunc {
 		receiptNo := strings.TrimSpace(c.Param("receipt_no"))
 		var pt models.PaymentTransaction
 		err := db.QueryRow(`
-			SELECT pt.id, pt.receipt_no, pt.student_id, COALESCE(s.nis,''), COALESCE(s.name,''), COALESCE(cl.name,''),
+			SELECT pt.id, pt.receipt_no, COALESCE(pt.student_id, 0), COALESCE(s.nis, pa.reg_number, ''), COALESCE(s.name, pa.name, ''), COALESCE(cl.name,''),
 				pt.total_amount, pt.method, COALESCE(pt.note,''), COALESCE(pt.recorded_by,''), COALESCE(pt.paid_at,''),
 				COALESCE(pt.voided_at,''), COALESCE(pt.void_reason,'')
 			FROM payment_transactions pt
-			JOIN students s ON s.id = pt.student_id
+			LEFT JOIN students s ON s.id = pt.student_id
+			LEFT JOIN ppdb_applicants pa ON pa.id = pt.ppdb_applicant_id
 			LEFT JOIN classes cl ON cl.id = s.class_id
 			WHERE pt.receipt_no = ?`, receiptNo).Scan(
 			&pt.ID, &pt.ReceiptNo, &pt.StudentID, &pt.StudentNIS, &pt.StudentName, &pt.ClassName,
@@ -1010,9 +1074,9 @@ func PrintPaymentReceipt(db *sql.DB, studentSelfOnly bool) echo.HandlerFunc {
 			FeeTypeName   string
 			Period        string
 			InstallmentNo int
-			Amount        float64
+			Amount        int64
 			AmountStr     string
-			Remaining     float64
+			Remaining     int64
 			RemainingStr  string
 			InvStatus     string
 		}
@@ -1021,7 +1085,7 @@ func PrintPaymentReceipt(db *sql.DB, studentSelfOnly bool) echo.HandlerFunc {
 			defer rows.Close()
 			for rows.Next() {
 				var ln receiptLine
-				var net, paid float64
+				var net, paid int64
 				if rows.Scan(&ln.InvoiceNo, &ln.FeeTypeName, &ln.Period, &ln.InstallmentNo, &ln.Amount, &net, &paid, &ln.InvStatus) == nil {
 					ln.Remaining = net - paid
 					if ln.Remaining < 0 {
@@ -1101,9 +1165,9 @@ func AdminGetSPPControlCard(db *sql.DB) echo.HandlerFunc {
 		}
 
 		type cellStatus struct {
-			Status    string  `json:"status"`
-			InvoiceNo string  `json:"invoice_no"`
-			Remaining float64 `json:"remaining"`
+			Status    string `json:"status"`
+			InvoiceNo string `json:"invoice_no"`
+			Remaining int64  `json:"remaining"`
 		}
 		var result []map[string]interface{}
 		for _, st := range students {
@@ -1117,7 +1181,7 @@ func AdminGetSPPControlCard(db *sql.DB) echo.HandlerFunc {
 			if err == nil {
 				for iRows.Next() {
 					var p, stStr, invNo string
-					var rem float64
+					var rem int64
 					if iRows.Scan(&p, &stStr, &invNo, &rem) == nil {
 						cells[p] = cellStatus{Status: stStr, InvoiceNo: invNo, Remaining: rem}
 					}
@@ -1169,7 +1233,7 @@ func AdminExportFinanceExcel(db *sql.DB) echo.HandlerFunc {
 			r := 2
 			for rows.Next() {
 				var invNo, nis, sName, cName, ay, ftName, per, st string
-				var gross, disc, net, paid float64
+				var gross, disc, net, paid int64
 				if rows.Scan(&invNo, &nis, &sName, &cName, &ay, &ftName, &per, &gross, &disc, &net, &paid, &st) == nil {
 					vals := []interface{}{invNo, nis, sName, cName, ay, ftName, per, gross, disc, net, paid, net - paid, st}
 					for i, v := range vals {
@@ -1222,7 +1286,8 @@ func AdminImportPaymentsExcel(db *sql.DB) echo.HandlerFunc {
 				continue
 			}
 			invNo := strings.TrimSpace(row[0])
-			amt, err := strconv.ParseFloat(strings.TrimSpace(row[1]), 64)
+			amtFloat, err := strconv.ParseFloat(strings.TrimSpace(row[1]), 64)
+			amt := int64(math.Round(amtFloat))
 			if invNo == "" || err != nil || amt <= 0 {
 				failed++
 				continue
@@ -1232,7 +1297,7 @@ func AdminImportPaymentsExcel(db *sql.DB) echo.HandlerFunc {
 				method = strings.ToLower(strings.TrimSpace(row[2]))
 			}
 			var invID, stuID int
-			if db.QueryRow(`SELECT id, student_id FROM student_invoices WHERE invoice_no = ?`, invNo).Scan(&invID, &stuID) != nil {
+			if db.QueryRow(`SELECT id, COALESCE(student_id, 0) FROM student_invoices WHERE invoice_no = ?`, invNo).Scan(&invID, &stuID) != nil {
 				failed++
 				continue
 			}
@@ -1258,7 +1323,7 @@ func AdminSendInvoiceWAReminder(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		invID, _ := strconv.Atoi(c.Param("id"))
 		var invNo, studentName, parentPhone, feeName, period, ay string
-		var amount, paid float64
+		var amount, paid int64
 		err := db.QueryRow(`
 			SELECT COALESCE(inv.invoice_no,''), COALESCE(s.name,''), COALESCE(s.parent_phone,''), COALESCE(ft.name,''), inv.period, COALESCE(inv.academic_year,''), inv.amount, inv.paid_amount
 			FROM student_invoices inv
@@ -1275,7 +1340,7 @@ func AdminSendInvoiceWAReminder(db *sql.DB) echo.HandlerFunc {
 		if strings.TrimSpace(parentPhone) == "" {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Nomor WhatsApp orang tua belum diisi"})
 		}
-		msg := fmt.Sprintf("Yth. Orang Tua/Wali dari %s,\n\nMengingatkan tagihan %s (%s • TA %s)\nNo. Ref: %s\nTotal: Rp %.0f | Sisa: Rp %.0f.\nMohon segera diselesaikan. Terima kasih.",
+		msg := fmt.Sprintf("Yth. Orang Tua/Wali dari %s,\n\nMengingatkan tagihan %s (%s • TA %s)\nNo. Ref: %s\nTotal: Rp %d | Sisa: Rp %d.\nMohon segera diselesaikan. Terima kasih.",
 			studentName, feeName, period, ay, invNo, amount, remaining)
 		_ = service.NewWhatsAppService(db).Send(parentPhone, msg, "parent")
 		return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Pengingat WhatsApp diproses"})
@@ -1377,7 +1442,7 @@ func AdminGetStudentFinanceDetail(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusNotFound, map[string]string{"message": "Siswa tidak ditemukan"})
 		}
 
-		var savingsBal float64
+		var savingsBal int64
 		_ = db.QueryRow(`SELECT COALESCE(balance, 0) FROM student_savings_accounts WHERE student_id = ?`, sid).Scan(&savingsBal)
 
 		// Invoices across all academic years
@@ -1392,7 +1457,7 @@ func AdminGetStudentFinanceDetail(db *sql.DB) echo.HandlerFunc {
 			WHERE inv.student_id = ?
 			ORDER BY inv.academic_year DESC, inv.id DESC`, sid)
 		var invoices []models.StudentInvoice
-		var totalNet, totalPaid float64
+		var totalNet, totalPaid int64
 		if err == nil {
 			for iRows.Next() {
 				var inv models.StudentInvoice
@@ -1504,7 +1569,7 @@ func AdminGetAccountingLedger(db *sql.DB) echo.HandlerFunc {
 			baseArgs = append(baseArgs, accCode)
 		}
 
-		var totalDebit, totalCredit float64
+		var totalDebit, totalCredit int64
 		_ = db.QueryRow("SELECT COALESCE(SUM(debit), 0), COALESCE(SUM(credit), 0) FROM finance_journal_entries"+baseWhere, baseArgs...).Scan(&totalDebit, &totalCredit)
 
 		query := `SELECT id, tx_ref, entry_date, account_code, account_name, debit, credit, COALESCE(description,''), COALESCE(created_by,''), COALESCE(created_at,'')
@@ -1543,7 +1608,7 @@ func AdminGetAccountingLedger(db *sql.DB) echo.HandlerFunc {
 			"has_more":     pageRes.HasMore,
 			"total_debit":  totalDebit,
 			"total_credit": totalCredit,
-			"is_balanced":  math.Abs(totalDebit-totalCredit) < 0.01,
+			"is_balanced":  totalDebit == totalCredit,
 		})
 	}
 }
@@ -1705,7 +1770,7 @@ func AdminGetFinanceDashboard(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": rangeErr.Error()})
 		}
 
-		var incInvoices, savDeposit, savWithdraw, totalExpenses, totalReceivables float64
+		var incInvoices, savDeposit, savWithdraw, totalExpenses, totalReceivables int64
 		_ = db.QueryRow(`SELECT COALESCE(SUM(total_amount), 0) FROM payment_transactions
 			WHERE (voided_at IS NULL OR voided_at = '') AND paid_at >= ? AND paid_at < ?`, rangeStart, rangeEndExcl).Scan(&incInvoices)
 		_ = db.QueryRow(`SELECT COALESCE(SUM(amount), 0) FROM student_savings_transactions
@@ -1718,12 +1783,12 @@ func AdminGetFinanceDashboard(db *sql.DB) echo.HandlerFunc {
 			WHERE status IN ('unpaid','partial')`).Scan(&totalReceivables)
 
 		// Breakdown income by payment method (SARGable GROUP BY without LOWER())
-		byMethod := map[string]float64{"cash": 0, "transfer": 0, "qris": 0}
+		byMethod := map[string]int64{"cash": 0, "transfer": 0, "qris": 0}
 		if mRows, err := db.Query(`SELECT method, COALESCE(SUM(total_amount), 0) FROM payment_transactions
 			WHERE (voided_at IS NULL OR voided_at = '') AND paid_at >= ? AND paid_at < ? GROUP BY method`, rangeStart, rangeEndExcl); err == nil {
 			for mRows.Next() {
 				var m string
-				var amt float64
+				var amt int64
 				if mRows.Scan(&m, &amt) == nil {
 					byMethod[strings.ToLower(strings.TrimSpace(m))] += amt
 				}
@@ -1733,11 +1798,11 @@ func AdminGetFinanceDashboard(db *sql.DB) echo.HandlerFunc {
 
 		// Expenses list
 		var expenses []models.FinanceExpense
-		if eRows, err := db.Query(`SELECT id, expense_no, category, amount, method, COALESCE(description,''), expense_date, COALESCE(recorded_by,''), COALESCE(created_at,'')
+		if eRows, err := db.Query(`SELECT id, expense_no, category, COALESCE(account_code,'5101'), COALESCE(department,''), amount, method, COALESCE(description,''), expense_date, COALESCE(recorded_by,''), COALESCE(created_at,'')
 			FROM finance_expenses WHERE expense_date >= ? AND expense_date <= ? ORDER BY expense_date DESC, id DESC LIMIT 100`, startDate, endDate); err == nil {
 			for eRows.Next() {
 				var ex models.FinanceExpense
-				if eRows.Scan(&ex.ID, &ex.ExpenseNo, &ex.Category, &ex.Amount, &ex.Method, &ex.Description, &ex.ExpenseDate, &ex.RecordedBy, &ex.CreatedAt) == nil {
+				if eRows.Scan(&ex.ID, &ex.ExpenseNo, &ex.Category, &ex.AccountCode, &ex.Department, &ex.Amount, &ex.Method, &ex.Description, &ex.ExpenseDate, &ex.RecordedBy, &ex.CreatedAt) == nil {
 					expenses = append(expenses, ex)
 				}
 			}
@@ -1749,17 +1814,19 @@ func AdminGetFinanceDashboard(db *sql.DB) echo.HandlerFunc {
 
 		// Unified cashflow feed (payments + savings + expenses)
 		type cashflowItem struct {
-			Date      string  `json:"date"`
-			Ref       string  `json:"ref"`
-			Direction string  `json:"direction"` // in | out
-			Category  string  `json:"category"`
-			Label     string  `json:"label"`
-			Method    string  `json:"method"`
-			Amount    float64 `json:"amount"`
+			Date      string `json:"date"`
+			Ref       string `json:"ref"`
+			Direction string `json:"direction"` // in | out
+			Category  string `json:"category"`
+			Label     string `json:"label"`
+			Method    string `json:"method"`
+			Amount    int64  `json:"amount"`
 		}
 		var cashflow []cashflowItem
-		if pRows, err := db.Query(`SELECT COALESCE(pt.paid_at, ''), pt.receipt_no, COALESCE(s.name,''), pt.method, pt.total_amount
-			FROM payment_transactions pt JOIN students s ON s.id = pt.student_id
+		if pRows, err := db.Query(`SELECT COALESCE(pt.paid_at, ''), pt.receipt_no, COALESCE(s.name, pa.name, ''), pt.method, pt.total_amount
+			FROM payment_transactions pt
+			LEFT JOIN students s ON s.id = pt.student_id
+			LEFT JOIN ppdb_applicants pa ON pa.id = pt.ppdb_applicant_id
 			WHERE (pt.voided_at IS NULL OR pt.voided_at = '') AND pt.paid_at >= ? AND pt.paid_at < ?
 			ORDER BY pt.id DESC LIMIT 50`, rangeStart, rangeEndExcl); err == nil {
 			for pRows.Next() {
@@ -1859,14 +1926,17 @@ func AdminCreateExpense(db *sql.DB) echo.HandlerFunc {
 			req.RecordedBy = "Admin"
 		}
 
+		if strings.TrimSpace(req.AccountCode) == "" {
+			req.AccountCode = "5101"
+		}
 		tx, err := db.Begin()
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memulai transaksi"})
 		}
 		expNo := fmt.Sprintf("EXP-%s-%s", time.Now().Format("20060102"), randomHex(3))
-		res, err := tx.Exec(`INSERT INTO finance_expenses (expense_no, category, amount, method, description, expense_date, recorded_by)
-			VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			expNo, strings.TrimSpace(req.Category), req.Amount, req.Method, strings.TrimSpace(req.Description), req.ExpenseDate, req.RecordedBy)
+		res, err := tx.Exec(`INSERT INTO finance_expenses (expense_no, category, account_code, department, amount, method, description, expense_date, recorded_by)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			expNo, strings.TrimSpace(req.Category), strings.TrimSpace(req.AccountCode), strings.TrimSpace(req.Department), req.Amount, req.Method, strings.TrimSpace(req.Description), req.ExpenseDate, req.RecordedBy)
 		if err != nil {
 			tx.Rollback()
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal mencatat pengeluaran"})
@@ -1875,7 +1945,7 @@ func AdminCreateExpense(db *sql.DB) echo.HandlerFunc {
 
 		accCode, accName := cashAccountForMethod(req.Method)
 		desc := fmt.Sprintf("Pengeluaran %s: %s (%s)", req.Category, req.Description, expNo)
-		if err := recordJournalLineTx(tx, expNo, "5101", "Beban & Pengeluaran Sekolah", req.Amount, 0, desc, req.RecordedBy); err != nil {
+		if err := recordJournalLineTx(tx, expNo, strings.TrimSpace(req.AccountCode), "Beban & Pengeluaran Sekolah", req.Amount, 0, desc, req.RecordedBy); err != nil {
 			tx.Rollback()
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal mencatat jurnal debit beban"})
 		}
@@ -1888,7 +1958,7 @@ func AdminCreateExpense(db *sql.DB) echo.HandlerFunc {
 		}
 
 		recordFinanceActivity(db, c, "CREATE_EXPENSE", "finance_expenses", int(expID),
-			fmt.Sprintf("Catat pengeluaran %s (%s) Rp %.0f", expNo, req.Category, req.Amount), req)
+			fmt.Sprintf("Catat pengeluaran %s (%s) Rp %d", expNo, req.Category, req.Amount), req)
 
 		return c.JSON(http.StatusCreated, map[string]interface{}{
 			"status":     "success",

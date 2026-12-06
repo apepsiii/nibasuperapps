@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -221,7 +222,7 @@ func ExportAssetsExcel(db *sql.DB) echo.HandlerFunc {
 				borrowLabel = "Ya"
 			}
 
-			totalValue := a.PurchasePrice * float64(a.Quantity)
+			totalValue := a.PurchasePrice * int64(a.Quantity)
 
 			rowVals := []interface{}{
 				i + 1,
@@ -674,7 +675,8 @@ func ImportAssetsExcel(db *sql.DB) echo.HandlerFunc {
 			priceClean := strings.ReplaceAll(strings.ReplaceAll(priceStr, "Rp", ""), ".", "")
 			priceClean = strings.ReplaceAll(priceClean, ",", ".")
 			priceClean = strings.TrimSpace(priceClean)
-			price, _ := strconv.ParseFloat(priceClean, 64)
+			priceFloat, _ := strconv.ParseFloat(priceClean, 64)
+			price := int64(math.Round(priceFloat))
 
 			// Quantity
 			qty, _ := strconv.Atoi(qtyStr)

@@ -4,17 +4,32 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/labstack/echo/v4"
 
-	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/models"
+	"nibasuperapps/internal/modules/admissions"
+	"nibasuperapps/internal/modules/iam"
 )
+
+func ppdbActorFromCtx(c echo.Context) iam.ActorContext {
+	uid, _ := c.Get("user_id").(int)
+	uname, _ := c.Get("user").(string)
+	if uname == "" {
+		uname, _ = c.Get("admin_user").(string)
+	}
+	fullName, _ := c.Get("full_name").(string)
+	return iam.ActorContext{
+		UserID:    uid,
+		Username:  uname,
+		FullName:  fullName,
+		IPAddress: c.RealIP(),
+		UserAgent: c.Request().UserAgent(),
+	}
+}
 
 func randomHex(n int) string {
 	b := make([]byte, n)
@@ -40,29 +55,24 @@ func PublicGetActivePPDB(db *sql.DB) echo.HandlerFunc {
 
 func PublicSubmitPPDB(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		var req models.PPDBApplicant
-		if err := c.Bind(&req); err != nil || strings.TrimSpace(req.Name) == "" || req.MajorID <= 0 {
-			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Nama lengkap dan jurusan pilihan wajib diisi"})
+		var req admissions.PublicRegisterRequest
+		if err := c.Bind(&req); err != nil {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Payload pendaftaran tidak valid"})
 		}
-		if req.PeriodID <= 0 {
-			_ = db.QueryRow(`SELECT id FROM ppdb_periods WHERE is_active = 1 ORDER BY id DESC LIMIT 1`).Scan(&req.PeriodID)
-		}
-		if req.PeriodID <= 0 {
-			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Tidak ada periode PPDB yang aktif"})
-		}
-		regNum := fmt.Sprintf("PPDB-%s-%s", time.Now().Format("2006"), randomHex(3))
-		res, err := db.Exec(`INSERT INTO ppdb_applicants (period_id, reg_number, name, nisn, phone, origin_school, major_id, attachment_url, status)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
-			req.PeriodID, regNum, strings.TrimSpace(req.Name), strings.TrimSpace(req.NISN), strings.TrimSpace(req.Phone),
-			strings.TrimSpace(req.OriginSchool), req.MajorID, strings.TrimSpace(req.AttachmentURL))
+		app, err := admissions.NewService(db, nil).SubmitPublicRegistration(c.Request().Context(), req)
 		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan pendaftaran PPDB"})
+			code := http.StatusBadRequest
+			if strings.Contains(err.Error(), "penuh") || strings.Contains(err.Error(), "ditutup") {
+				code = http.StatusConflict
+			}
+			return c.JSON(code, map[string]string{"message": err.Error()})
 		}
-		id, _ := res.LastInsertId()
 		return c.JSON(http.StatusCreated, map[string]interface{}{
 			"status":     "success",
-			"id":         id,
-			"reg_number": regNum,
+			"id":         app.ID,
+			"reg_number": app.RegNumber,
+			"stage":      app.Stage,
+			"data":       app,
 			"message":    "Pendaftaran PPDB berhasil dikirim",
 		})
 	}
@@ -145,79 +155,54 @@ func AdminUpdatePPDBStatus(db *sql.DB) echo.HandlerFunc {
 		if err := c.Bind(&req); err != nil || id <= 0 {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Payload tidak valid"})
 		}
+		var targetStage string
 		switch req.Status {
-		case "pending", "verified", "accepted", "rejected":
+		case "pending":
+			targetStage = admissions.StageRegistered
+		case "verified":
+			targetStage = admissions.StageTested
+		case "accepted":
+			targetStage = admissions.StageAccepted
+		case "rejected":
+			targetStage = admissions.StageRejected
 		default:
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Status PPDB tidak valid"})
 		}
-		if _, err := db.Exec(`UPDATE ppdb_applicants SET status = ? WHERE id = ?`, req.Status, id); err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memperbarui status"})
+		detail, err := admissions.NewService(db, nil).AdvanceStage(c.Request().Context(), ppdbActorFromCtx(c), id, admissions.AdvanceStageRequest{
+			Stage: targetStage,
+		})
+		if err != nil {
+			code := http.StatusBadRequest
+			if strings.Contains(err.Error(), "penuh") || strings.Contains(err.Error(), "dikonversi") {
+				code = http.StatusConflict
+			} else if strings.Contains(err.Error(), "tidak ditemukan") {
+				code = http.StatusNotFound
+			}
+			return c.JSON(code, map[string]string{"message": err.Error()})
 		}
-		return c.JSON(http.StatusOK, map[string]string{"status": "success"})
+		return c.JSON(http.StatusOK, map[string]interface{}{"status": "success", "data": detail})
 	}
 }
 
-// AdminConvertPPDBToStudent converts an accepted PPDB applicant into an official student + enrollment once.
+// AdminConvertPPDBToStudent converts an accepted PPDB applicant into an official student + Buku Induk Dapodik + enrollment once.
 func AdminConvertPPDBToStudent(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		id, _ := strconv.Atoi(c.Param("id"))
-		var req struct {
-			ClassID int    `json:"class_id"`
-			NIS     string `json:"nis"`
-		}
+		var req admissions.ConvertApplicantRequest
 		if err := c.Bind(&req); err != nil || id <= 0 || req.ClassID <= 0 {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "ID pendaftar dan Kelas tujuan wajib diisi"})
 		}
-
-		year, sem := GetActiveAcademicPeriod(db)
-
-		tx, err := db.Begin()
+		studID, err := admissions.NewService(db, nil).ConvertApplicantTx(c.Request().Context(), ppdbActorFromCtx(c), id, req)
 		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memulai transaksi"})
-		}
-
-		var name, nisn, phone, status string
-		var conv sql.NullInt64
-		err = tx.QueryRow(`SELECT name, COALESCE(nisn,''), COALESCE(phone,''), status, converted_student_id FROM ppdb_applicants WHERE id = ?`, id).
-			Scan(&name, &nisn, &phone, &status, &conv)
-		if err != nil {
-			tx.Rollback()
-			return c.JSON(http.StatusNotFound, map[string]string{"message": "Pendaftar tidak ditemukan"})
-		}
-		if conv.Valid && conv.Int64 > 0 {
-			tx.Rollback()
-			return c.JSON(http.StatusConflict, map[string]string{"message": "Pendaftar sudah dikonversi menjadi siswa"})
-		}
-		if status != "accepted" {
-			tx.Rollback()
-			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Hanya pendaftar berstatus accepted yang dapat dikonversi"})
-		}
-		if strings.TrimSpace(req.NIS) == "" {
-			req.NIS = nisn
-		}
-
-		res, err := tx.Exec(`INSERT INTO students (nis, name, parent_phone, class_id, status) VALUES (?, ?, ?, ?, 'active')`,
-			req.NIS, name, phone, req.ClassID)
-		if err != nil {
-			tx.Rollback()
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal membuat data siswa"})
-		}
-		studID, _ := res.LastInsertId()
-
-		if config.IsMySQL() {
-			_, _ = tx.Exec(`INSERT IGNORE INTO student_enrollments (student_id, class_id, academic_year, semester, status) VALUES (?, ?, ?, ?, 'active')`,
-				studID, req.ClassID, year, sem)
-		} else {
-			_, _ = tx.Exec(`INSERT OR IGNORE INTO student_enrollments (student_id, class_id, academic_year, semester, status) VALUES (?, ?, ?, ?, 'active')`,
-				studID, req.ClassID, year, sem)
-		}
-
-		if _, err := tx.Exec(`UPDATE ppdb_applicants SET converted_student_id = ? WHERE id = ?`, studID, id); err != nil {
-			tx.Rollback()
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menautkan ID siswa ke PPDB"})
-		}
-		if err := tx.Commit(); err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal commit konversi"})
+			code := http.StatusBadRequest
+			msg := err.Error()
+			switch {
+			case strings.Contains(msg, "tidak ditemukan"):
+				code = http.StatusNotFound
+			case strings.Contains(msg, "sudah dikonversi"), strings.Contains(msg, "sudah terdaftar"):
+				code = http.StatusConflict
+			}
+			return c.JSON(code, map[string]string{"message": msg})
 		}
 
 		return c.JSON(http.StatusOK, map[string]interface{}{

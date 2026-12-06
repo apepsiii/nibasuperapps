@@ -217,25 +217,25 @@ type PKLJournal struct {
 
 // FeeType defines a school billing category (SPP, Praktik, Ujian, Gedung, Event).
 type FeeType struct {
-	ID             int     `json:"id"`
-	Name           string  `json:"name"`
-	DefaultAmount  float64 `json:"default_amount"`
-	IsMonthly      bool    `json:"is_monthly"`
-	BillingCycle   string  `json:"billing_cycle"` // monthly | semester | annual | event
-	AllowPartial   bool    `json:"allow_partial"`
-	MinInstallment float64 `json:"min_installment"`
+	ID             int    `json:"id"`
+	Name           string `json:"name"`
+	DefaultAmount  int64  `json:"default_amount"`
+	IsMonthly      bool   `json:"is_monthly"`
+	BillingCycle   string `json:"billing_cycle"` // monthly | semester | annual | event
+	AllowPartial   bool   `json:"allow_partial"`
+	MinInstallment int64  `json:"min_installment"`
 }
 
 // FeeTariff defines per-academic-year and per-grade/major fee amounts.
 type FeeTariff struct {
-	ID           int     `json:"id"`
-	FeeTypeID    int     `json:"fee_type_id"`
-	FeeTypeName  string  `json:"fee_type_name,omitempty"`
-	AcademicYear string  `json:"academic_year"`
-	GradeLevel   string  `json:"grade_level"` // X | XI | XII | ALL
-	MajorID      *int    `json:"major_id,omitempty"`
-	MajorName    string  `json:"major_name,omitempty"`
-	Amount       float64 `json:"amount"`
+	ID           int    `json:"id"`
+	FeeTypeID    int    `json:"fee_type_id"`
+	FeeTypeName  string `json:"fee_type_name,omitempty"`
+	AcademicYear string `json:"academic_year"`
+	GradeLevel   string `json:"grade_level"` // X | XI | XII | ALL
+	MajorID      *int   `json:"major_id,omitempty"`
+	MajorName    string `json:"major_name,omitempty"`
+	Amount       int64  `json:"amount"`
 }
 
 // StudentFeeDiscount stores a scholarship or fee reduction template for a student.
@@ -252,113 +252,118 @@ type StudentFeeDiscount struct {
 	IsActive      bool    `json:"is_active"`
 }
 
-// StudentInvoice represents a billing invoice bound to a student's academic_year and snapshot class_id.
+// StudentInvoice represents a billing invoice bound to a student's academic_year and snapshot class_id,
+// or pre-conversion PPDB applicant via ppdb_applicant_id.
 type StudentInvoice struct {
-	ID             int     `json:"id"`
-	InvoiceNo      string  `json:"invoice_no"`
-	StudentID      int     `json:"student_id"`
-	StudentNIS     string  `json:"student_nis,omitempty"`
-	StudentName    string  `json:"student_name,omitempty"`
-	ClassID        int     `json:"class_id"`
-	ClassName      string  `json:"class_name,omitempty"`
-	AcademicYear   string  `json:"academic_year"`
-	FeeTypeID      int     `json:"fee_type_id"`
-	FeeTypeName    string  `json:"fee_type_name,omitempty"`
-	AllowPartial   bool    `json:"allow_partial,omitempty"`
-	MinInstallment float64 `json:"min_installment,omitempty"`
-	Period         string  `json:"period"`
-	GrossAmount    float64 `json:"gross_amount"`
-	DiscountAmount float64 `json:"discount_amount"`
-	DiscountReason string  `json:"discount_reason"`
-	Amount         float64 `json:"amount"` // net_amount = gross_amount - discount_amount
-	PaidAmount     float64 `json:"paid_amount"`
-	Status         string  `json:"status"` // unpaid | partial | paid
-	DueDate        string  `json:"due_date"`
+	ID              int    `json:"id"`
+	InvoiceNo       string `json:"invoice_no"`
+	StudentID       int    `json:"student_id"`
+	PPDBApplicantID *int   `json:"ppdb_applicant_id,omitempty"`
+	StudentNIS      string `json:"student_nis,omitempty"`
+	StudentName     string `json:"student_name,omitempty"`
+	ClassID         int    `json:"class_id"`
+	ClassName       string `json:"class_name,omitempty"`
+	AcademicYear    string `json:"academic_year"`
+	FeeTypeID       int    `json:"fee_type_id"`
+	FeeTypeName     string `json:"fee_type_name,omitempty"`
+	AllowPartial    bool   `json:"allow_partial,omitempty"`
+	MinInstallment  int64  `json:"min_installment,omitempty"`
+	Period          string `json:"period"`
+	GrossAmount     int64  `json:"gross_amount"`
+	DiscountAmount  int64  `json:"discount_amount"`
+	DiscountReason  string `json:"discount_reason"`
+	Amount          int64  `json:"amount"` // net_amount = gross_amount - discount_amount
+	PaidAmount      int64  `json:"paid_amount"`
+	Status          string `json:"status"` // unpaid | partial | paid
+	DueDate         string `json:"due_date"`
 }
 
 // PaymentTransaction is the receipt header for 1 or more partial/full invoice payments.
 type PaymentTransaction struct {
-	ID          int     `json:"id"`
-	ReceiptNo   string  `json:"receipt_no"`
-	StudentID   int     `json:"student_id"`
-	StudentNIS  string  `json:"student_nis,omitempty"`
-	StudentName string  `json:"student_name,omitempty"`
-	ClassName   string  `json:"class_name,omitempty"`
-	TotalAmount float64 `json:"total_amount"`
-	Method      string  `json:"method"`
-	Note        string  `json:"note"`
-	RecordedBy  string  `json:"recorded_by"`
-	PaidAt      string  `json:"paid_at"`
-	VoidedAt    string  `json:"voided_at,omitempty"`
-	VoidReason  string  `json:"void_reason,omitempty"`
-	VoidedBy    string  `json:"voided_by,omitempty"`
+	ID              int    `json:"id"`
+	ReceiptNo       string `json:"receipt_no"`
+	StudentID       int    `json:"student_id"`
+	PPDBApplicantID *int   `json:"ppdb_applicant_id,omitempty"`
+	StudentNIS      string `json:"student_nis,omitempty"`
+	StudentName     string `json:"student_name,omitempty"`
+	ClassName       string `json:"class_name,omitempty"`
+	TotalAmount     int64  `json:"total_amount"`
+	Method          string `json:"method"`
+	Note            string `json:"note"`
+	RecordedBy      string `json:"recorded_by"`
+	PaidAt          string `json:"paid_at"`
+	VoidedAt        string `json:"voided_at,omitempty"`
+	VoidReason      string `json:"void_reason,omitempty"`
+	VoidedBy        string `json:"voided_by,omitempty"`
 }
 
 // FeePayment records a payment allocation against a StudentInvoice.
 type FeePayment struct {
-	ID            int     `json:"id"`
-	TransactionID int     `json:"transaction_id"`
-	InvoiceID     int     `json:"invoice_id"`
-	InvoiceNo     string  `json:"invoice_no,omitempty"`
-	FeeTypeName   string  `json:"fee_type_name,omitempty"`
-	Period        string  `json:"period,omitempty"`
-	InstallmentNo int     `json:"installment_no"`
-	Amount        float64 `json:"amount"`
-	Method        string  `json:"method"`
-	PaidAt        string  `json:"paid_at"`
-	RecordedBy    string  `json:"recorded_by"`
-	ReceiptNo     string  `json:"receipt_no"`
-	IsVoided      bool    `json:"is_voided"`
+	ID            int    `json:"id"`
+	TransactionID int    `json:"transaction_id"`
+	InvoiceID     int    `json:"invoice_id"`
+	InvoiceNo     string `json:"invoice_no,omitempty"`
+	FeeTypeName   string `json:"fee_type_name,omitempty"`
+	Period        string `json:"period,omitempty"`
+	InstallmentNo int    `json:"installment_no"`
+	Amount        int64  `json:"amount"`
+	Method        string `json:"method"`
+	PaidAt        string `json:"paid_at"`
+	RecordedBy    string `json:"recorded_by"`
+	ReceiptNo     string `json:"receipt_no"`
+	IsVoided      bool   `json:"is_voided"`
 }
 
 // StudentSavingsAccount stores a student's current school savings balance.
 type StudentSavingsAccount struct {
-	StudentID   int     `json:"student_id"`
-	StudentNIS  string  `json:"student_nis,omitempty"`
-	StudentName string  `json:"student_name,omitempty"`
-	ClassName   string  `json:"class_name,omitempty"`
-	Balance     float64 `json:"balance"`
-	UpdatedAt   string  `json:"updated_at"`
+	StudentID   int    `json:"student_id"`
+	StudentNIS  string `json:"student_nis,omitempty"`
+	StudentName string `json:"student_name,omitempty"`
+	ClassName   string `json:"class_name,omitempty"`
+	Balance     int64  `json:"balance"`
+	UpdatedAt   string `json:"updated_at"`
 }
 
 // StudentSavingsTransaction records a deposit, withdrawal, or invoice deduction on student savings.
 type StudentSavingsTransaction struct {
-	ID           int     `json:"id"`
-	TxNo         string  `json:"tx_no"`
-	StudentID    int     `json:"student_id"`
-	TxType       string  `json:"tx_type"` // deposit | withdraw | pay_invoice
-	Amount       float64 `json:"amount"`
-	BalanceAfter float64 `json:"balance_after"`
-	Note         string  `json:"note"`
-	RecordedBy   string  `json:"recorded_by"`
-	CreatedAt    string  `json:"created_at"`
+	ID           int    `json:"id"`
+	TxNo         string `json:"tx_no"`
+	StudentID    int    `json:"student_id"`
+	TxType       string `json:"tx_type"` // deposit | withdraw | pay_invoice
+	Amount       int64  `json:"amount"`
+	BalanceAfter int64  `json:"balance_after"`
+	Note         string `json:"note"`
+	RecordedBy   string `json:"recorded_by"`
+	CreatedAt    string `json:"created_at"`
 }
 
 // FinanceJournalEntry represents an immutable double-entry accounting ledger line.
 type FinanceJournalEntry struct {
-	ID          int     `json:"id"`
-	TxRef       string  `json:"tx_ref"`
-	EntryDate   string  `json:"entry_date"`
-	AccountCode string  `json:"account_code"`
-	AccountName string  `json:"account_name"`
-	Debit       float64 `json:"debit"`
-	Credit      float64 `json:"credit"`
-	Description string  `json:"description"`
-	CreatedBy   string  `json:"created_by"`
-	CreatedAt   string  `json:"created_at"`
+	ID          int    `json:"id"`
+	TxRef       string `json:"tx_ref"`
+	EntryDate   string `json:"entry_date"`
+	AccountCode string `json:"account_code"`
+	AccountName string `json:"account_name"`
+	Debit       int64  `json:"debit"`
+	Credit      int64  `json:"credit"`
+	Description string `json:"description"`
+	CreatedBy   string `json:"created_by"`
+	CreatedAt   string `json:"created_at"`
 }
 
 // FinanceExpense represents a school operational or activity cash outflow.
 type FinanceExpense struct {
-	ID          int     `json:"id"`
-	ExpenseNo   string  `json:"expense_no"`
-	Category    string  `json:"category"`
-	Amount      float64 `json:"amount"`
-	Method      string  `json:"method"`
-	Description string  `json:"description"`
-	ExpenseDate string  `json:"expense_date"`
-	RecordedBy  string  `json:"recorded_by"`
-	CreatedAt   string  `json:"created_at"`
+	ID          int    `json:"id"`
+	ExpenseNo   string `json:"expense_no"`
+	Category    string `json:"category"`
+	AccountCode string `json:"account_code"`
+	Department  string `json:"department"`
+	Amount      int64  `json:"amount"`
+	Method      string `json:"method"`
+	Description string `json:"description"`
+	ExpenseDate string `json:"expense_date"`
+	RecordedBy  string `json:"recorded_by"`
+	CreatedAt   string `json:"created_at"`
 }
 
 // PPDBPeriod represents an admissions registration wave.
@@ -399,7 +404,7 @@ type ExamPeriod struct {
 	EndDate                string  `json:"end_date"`
 	IsActive               bool    `json:"is_active"`
 	RequireFinanceClear    bool    `json:"require_finance_clear"`
-	MaxUnpaidAmount        float64 `json:"max_unpaid_amount"`
+	MaxUnpaidAmount        int64   `json:"max_unpaid_amount"`
 	RequireGradeClear      bool    `json:"require_grade_clear"`
 	MinTaskCompletionPct   float64 `json:"min_task_completion_pct"`
 }
@@ -432,7 +437,7 @@ type ExamCardOverride struct {
 type ExamEligibilityResult struct {
 	Eligible          bool       `json:"eligible"`
 	FinanceOK         bool       `json:"finance_ok"`
-	UnpaidAmount      float64    `json:"unpaid_amount"`
+	UnpaidAmount      int64      `json:"unpaid_amount"`
 	GradesOK          bool       `json:"grades_ok"`
 	TaskCompletionPct float64    `json:"task_completion_pct"`
 	MissingTasks      int        `json:"missing_tasks"`

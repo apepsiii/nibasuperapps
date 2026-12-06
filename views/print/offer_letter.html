@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Surat Diterima PPDB — {{.Applicant.OfferLetterNo}}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; }
+        }
+    </style>
+</head>
+<body class="bg-zinc-100 text-zinc-900 py-6 px-4 antialiased">
+    <div class="max-w-3xl mx-auto mb-4 flex justify-between items-center no-print">
+        <a href="/admin/ppdb" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs font-semibold hover:bg-zinc-50">← Kembali ke PPDB</a>
+        <button type="button" onclick="window.print()" class="px-4 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-semibold hover:bg-zinc-800">Cetak / Simpan PDF</button>
+    </div>
+
+    <article class="max-w-3xl mx-auto bg-white border border-zinc-200 rounded-xl p-8 shadow-xs space-y-6">
+        <header class="border-b-2 border-zinc-900 pb-4 flex items-start justify-between gap-4">
+            <div>
+                <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Panitia Penerimaan Peserta Didik Baru (PPDB)</p>
+                <h1 class="text-xl font-bold mt-1">{{.SchoolName}}</h1>
+                {{if .SchoolAddress}}<p class="text-xs text-zinc-600 mt-0.5">{{.SchoolAddress}}</p>{{end}}
+                {{if .SchoolPhone}}<p class="text-xs text-zinc-600">Telp/WA: {{.SchoolPhone}}</p>{{end}}
+            </div>
+            <div class="text-right">
+                <div class="text-[11px] font-mono uppercase text-zinc-500">Nomor Surat</div>
+                <div class="text-xs font-mono font-bold">{{.Applicant.OfferLetterNo}}</div>
+                <div class="text-[11px] text-zinc-500 mt-1">Tanggal: {{.IssuedDate}}</div>
+            </div>
+        </header>
+
+        <section class="space-y-2">
+            <h2 class="text-center text-base font-bold uppercase tracking-wide underline">Surat Keterangan Diterima (Offer Letter)</h2>
+            <p class="text-xs leading-relaxed text-zinc-700 pt-2">
+                Berdasarkan hasil verifikasi administrasi dan seleksi Penerimaan Peserta Didik Baru ({{.Applicant.PeriodTitle}} Tahun Ajaran {{.AcademicYear}}), Panitia PPDB menetapkan bahwa calon peserta didik di bawah ini dinyatakan <strong>DITERIMA</strong>:
+            </p>
+        </section>
+
+        <section class="bg-zinc-50 border border-zinc-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div><span class="text-zinc-500 block">Nomor Pendaftaran</span><span class="font-mono font-bold">{{.Applicant.RegNumber}}</span></div>
+            <div><span class="text-zinc-500 block">Nama Lengkap</span><span class="font-bold">{{.Applicant.Name}}</span></div>
+            <div><span class="text-zinc-500 block">NISN</span><span class="font-mono">{{if .Applicant.NISN}}{{.Applicant.NISN}}{{else}}-{{end}}</span></div>
+            <div><span class="text-zinc-500 block">Asal Sekolah</span><span>{{if .Applicant.OriginSchool}}{{.Applicant.OriginSchool}}{{else}}-{{end}}</span></div>
+            <div><span class="text-zinc-500 block">Kompetensi Keahlian / Jurusan</span><span class="font-bold">{{.Applicant.MajorName}} (Gelombang {{.Applicant.WaveNumber}})</span></div>
+            <div><span class="text-zinc-500 block">Status Pipeline</span><span class="font-mono uppercase font-semibold">{{.Applicant.Stage}}</span></div>
+            {{if .Applicant.DetectedSibling}}
+            <div class="sm:col-span-2 pt-2 border-t border-zinc-200">
+                <span class="text-emerald-700 font-semibold">Terverifikasi Saudara Kandung Aktif:</span>
+                <span>{{.Applicant.DetectedSibling.Name}} (NIS {{.Applicant.DetectedSibling.NIS}}{{if .Applicant.DetectedSibling.ClassName}} · {{.Applicant.DetectedSibling.ClassName}}{{end}})</span>
+            </div>
+            {{end}}
+        </section>
+
+        <section class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-700">Rincian Tagihan Daftar Ulang / Administrasi</h3>
+            {{if .Applicant.Invoices}}
+            <div class="overflow-x-auto border border-zinc-200 rounded-lg">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-zinc-50 border-b border-zinc-200 text-zinc-600">
+                        <tr>
+                            <th class="px-3 py-2">No. Tagihan</th>
+                            <th class="px-3 py-2">Komponen Biaya</th>
+                            <th class="px-3 py-2 text-right">Bruto (Rp)</th>
+                            <th class="px-3 py-2 text-right">Potongan / Diskon</th>
+                            <th class="px-3 py-2 text-right">Total Tagihan (Rp)</th>
+                            <th class="px-3 py-2 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-200">
+                        {{range .Applicant.Invoices}}
+                        <tr>
+                            <td class="px-3 py-2 font-mono">{{.InvoiceNo}}</td>
+                            <td class="px-3 py-2">{{.FeeTypeName}} <span class="text-zinc-400">({{.Period}})</span></td>
+                            <td class="px-3 py-2 text-right font-mono">{{.GrossAmount}}</td>
+                            <td class="px-3 py-2 text-right text-emerald-700">{{.DiscountAmount}}{{if .DiscountReason}} <span class="block text-[10px]">{{.DiscountReason}}</span>{{end}}</td>
+                            <td class="px-3 py-2 text-right font-mono font-bold">{{.Amount}}</td>
+                            <td class="px-3 py-2 text-center uppercase font-semibold">{{.Status}}</td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{else}}
+            <p class="text-xs text-zinc-500 italic">Belum ada tagihan daftar ulang yang diterbitkan.</p>
+            {{end}}
+        </section>
+
+        <footer class="pt-6 flex justify-between items-end text-xs">
+            <div class="text-zinc-500 max-w-sm">
+                Harap menyelesaikan daftar ulang dan melengkapi berkas fisik (KK, Akta Kelahiran, SKL/Ijazah) sebelum batas jatuh tempo.
+            </div>
+            <div class="text-center min-w-[180px]">
+                <p>Ketua Panitia PPDB,</p>
+                <div class="h-14"></div>
+                <p class="font-bold border-t border-zinc-400 pt-1">{{.SchoolName}}</p>
+            </div>
+        </footer>
+    </article>
+</body>
+</html>

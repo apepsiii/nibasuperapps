@@ -1,6 +1,7 @@
 package shared
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
@@ -172,4 +173,28 @@ func HalfOpenMonthRange(year int, month time.Month) (startStr, endExclusiveStr s
 	s := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC)
 	e := s.AddDate(0, 1, 0)
 	return s.Format("2006-01-02 15:04:05"), e.Format("2006-01-02 15:04:05")
+}
+
+// TableExists checks whether a table exists in SQLite or MySQL 8+ so cross-module
+// hooks can degrade gracefully when optional domain tables are not yet migrated.
+func TableExists(ctx context.Context, exec SQLExecutor, dialect Dialect, tableName string) (bool, error) {
+	tableName = strings.TrimSpace(tableName)
+	if tableName == "" {
+		return false, nil
+	}
+	var count int
+	if dialect.IsMySQL() {
+		err := exec.QueryRowContext(
+			ctx,
+			`SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?`,
+			tableName,
+		).Scan(&count)
+		return count > 0, err
+	}
+	err := exec.QueryRowContext(
+		ctx,
+		`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`,
+		tableName,
+	).Scan(&count)
+	return count > 0, err
 }
