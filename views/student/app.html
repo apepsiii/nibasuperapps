@@ -1231,6 +1231,27 @@
             <!-- Content Cards -->
             <div class="px-5 -mt-5 pb-28 space-y-4 relative z-20">
 
+                <!-- Card Spesial: Tahfidz & Mutabaah Yaumiyah -->
+                <div onclick="switchTab('tahfidz')"
+                    class="bg-gradient-to-br from-violet-500/10 via-purple-500/5 to-emerald-500/10 border border-purple-200/80 rounded-3xl p-4 shadow-sm hover:shadow-md cursor-pointer transition-all active:scale-[0.99] group bg-white">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#2E1065] to-[#6D28D9] text-white flex items-center justify-center shadow-md shadow-purple-500/20 flex-shrink-0 group-hover:scale-105 transition-transform text-2xl">
+                            📖
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-bold text-slate-900 text-sm leading-tight">Tahfidz &amp; Mutabaah</h3>
+                                <span class="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">Al-Qur'an</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5 truncate">Progres ziyadah, murajaah, tasmi' &amp; mutabaah</p>
+                            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-purple-700 mt-1">
+                                <span>Lihat Capaian Hafalan</span>
+                                <i class="ph-bold ph-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Card Spesial: Menu Doa Harian & Dzikir -->
                 <div onclick="openDoaModal()"
                     class="bg-gradient-to-br from-emerald-500/10 via-purple-500/5 to-purple-600/10 border border-emerald-200/80 rounded-3xl p-4 shadow-sm hover:shadow-md cursor-pointer transition-all active:scale-[0.99] group bg-white">
@@ -2017,6 +2038,48 @@
                 </div>
             </div>
         </div>
+        <!-- View: Tahfidz & Mutabaah Yaumiyah (inside main#main-content) -->
+        <div id="view-tahfidz" class="view-section">
+            <div class="top-header-small pt-10 px-5 pb-10 text-white"
+                style="background: linear-gradient(135deg, #1A0B2E 0%, #2E1065 60%, #4C1D95 100%);">
+                <div class="flex items-center justify-between mb-4">
+                    <button type="button" onclick="switchTab('profil')" class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center text-white">
+                        <i class="ph-bold ph-arrow-left text-base"></i>
+                    </button>
+                    <h2 class="text-sm font-bold text-white">Tahfidz &amp; Mutabaah</h2>
+                    <span class="text-[10px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-500/30">Al-Qur'an</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center bg-white/10 rounded-2xl p-3 border border-white/15">
+                    <div>
+                        <p class="text-[10px] text-purple-200">Total Setoran</p>
+                        <p id="stuTahfidzEntries" class="text-xl font-black text-white font-mono">0</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-purple-200">Total Ayat</p>
+                        <p id="stuTahfidzAyat" class="text-xl font-black text-white font-mono">0</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-purple-200">Juz Terakhir</p>
+                        <p id="stuTahfidzJuz" class="text-xl font-black text-emerald-300 font-mono">-</p>
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 -mt-4 pb-24 space-y-3 relative z-20">
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-purple-100/70 grid grid-cols-4 gap-2 text-center text-[11px]">
+                    <div class="p-2 rounded-xl bg-purple-50"><div class="font-black text-purple-700 font-mono" id="stuThZiyadah">0</div><div class="text-slate-500 text-[10px]">Ziyadah</div></div>
+                    <div class="p-2 rounded-xl bg-sky-50"><div class="font-black text-sky-700 font-mono" id="stuThMurajaah">0</div><div class="text-slate-500 text-[10px]">Murajaah</div></div>
+                    <div class="p-2 rounded-xl bg-amber-50"><div class="font-black text-amber-700 font-mono" id="stuThTasmi">0</div><div class="text-slate-500 text-[10px]">Tasmi'</div></div>
+                    <div class="p-2 rounded-xl bg-emerald-50"><div class="font-black text-emerald-700 font-mono" id="stuThMutabaah">0</div><div class="text-slate-500 text-[10px]">Mutabaah</div></div>
+                </div>
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                    <h3 class="text-xs font-bold text-slate-800">Riwayat Setoran &amp; Mutabaah</h3>
+                    <div id="stuTahfidzLogsList" class="space-y-2">
+                        <p class="text-xs text-slate-400 text-center py-4">Memuat progres tahfidz...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         </main>
 
         <nav
@@ -2281,10 +2344,53 @@
                 }
                 if (tabName === 'english') loadEnglishTab();
                 if (tabName === 'poin') loadPoinPage();
+                if (tabName === 'tahfidz') loadStudentTahfidz();
                 if (tabName === 'belajar') {
                     loadStudentCourses();
                     loadStudentTimetable();
                     loadStudentGrades();
+                }
+            }
+
+            async function loadStudentTahfidz() {
+                const listEl = document.getElementById('stuTahfidzLogsList');
+                if (!listEl) return;
+                const esc = (s) => !s ? '' : String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+                try {
+                    const res = await fetch('/api/student/tahfidz');
+                    if (!res.ok) {
+                        listEl.innerHTML = '<p class="text-xs text-rose-500 text-center py-4">Gagal memuat progres tahfidz.</p>';
+                        return;
+                    }
+                    const json = await res.json();
+                    const d = json.data || {};
+                    document.getElementById('stuTahfidzEntries').textContent = d.total_entries || 0;
+                    document.getElementById('stuTahfidzAyat').textContent = d.total_ayat || 0;
+                    document.getElementById('stuTahfidzJuz').textContent = d.latest_juz ? ('Juz ' + d.latest_juz) : '-';
+                    document.getElementById('stuThZiyadah').textContent = d.ziyadah_count || 0;
+                    document.getElementById('stuThMurajaah').textContent = d.murajaah_count || 0;
+                    document.getElementById('stuThTasmi').textContent = d.tasmi_count || 0;
+                    document.getElementById('stuThMutabaah').textContent = d.mutabaah_count || 0;
+                    const logs = d.recent_logs || [];
+                    if (!logs.length) {
+                        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Belum ada setoran tahfidz atau mutabaah tercatat.</p>';
+                        return;
+                    }
+                    listEl.innerHTML = logs.map(item => `
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-purple-100 text-purple-700">${esc(item.submission_type)}</span>
+                                    <span class="text-[10px] font-mono text-slate-400">Juz ${item.juz}</span>
+                                </div>
+                                <p class="text-xs font-bold text-slate-900 mt-1 truncate">${esc(item.surah_name)} <span class="font-normal text-slate-500">(Ayat ${item.ayat_start}-${item.ayat_end})</span></p>
+                                <p class="text-[10px] text-slate-500">${esc(item.recorded_date)}${item.mentor_name ? ' · ' + esc(item.mentor_name) : ''}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">${esc(item.quality_grade)}</span>
+                        </div>
+                    `).join('');
+                } catch (e) {
+                    listEl.innerHTML = '<p class="text-xs text-rose-500 text-center py-4">Terjadi gangguan jaringan.</p>';
                 }
             }
 
