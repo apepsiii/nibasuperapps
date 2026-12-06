@@ -27,8 +27,10 @@ rm -rf "${DIST_DIR}" "${APP_NAME}-vps-"*.zip
 mkdir -p "${DIST_DIR}"
 mkdir -p "${DIST_DIR}/logs"
 mkdir -p "${DIST_DIR}/public/assets/audio"
+mkdir -p "${DIST_DIR}/public/assets/banners"
 mkdir -p "${DIST_DIR}/public/assets/photos"
 mkdir -p "${DIST_DIR}/public/assets/signage"
+mkdir -p "${DIST_DIR}/public/uploads"
 
 TARGET_ARCH="${1:-${GOARCH:-amd64}}"
 VERSION=$(git describe --tags --match "v[0-9]*" --abbrev=0 2>/dev/null || grep -E '^\s*Version\s*=' internal/version/version.go | sed -E 's/.*"([^"]+)".*/\1/')
@@ -50,10 +52,23 @@ go build -ldflags="-s -w -X main.Version=${VERSION} -X main.BuildDate=${TIMESTAM
 chmod +x "${DIST_DIR}/${APP_NAME}" 2>/dev/null || true
 echo -e "${GREEN}✓ Kompilasi sukses: ${DIST_DIR}/${APP_NAME} (${TARGET_ARCH})${NC}"
 
+GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o "${DIST_DIR}/erapor-agent.exe" ./cmd/erapor-agent
+echo -e "${GREEN}✓ Kompilasi agent e-Rapor Windows sukses: ${DIST_DIR}/erapor-agent.exe${NC}"
+
 echo -e "\n${BLUE}[3/6] Menyalin aset dan konfigurasi...${NC}"
+if [ -f "config.example.yaml" ]; then
+    cp config.example.yaml "${DIST_DIR}/config.example.yaml"
+    echo -e "    ✓ config.example.yaml disalin"
+fi
+
 if [ -f "config.yaml" ]; then
     cp config.yaml "${DIST_DIR}/config.yaml"
     echo -e "    ✓ config.yaml disalin"
+fi
+
+if [ -d "public/assets/banners" ]; then
+    cp -r public/assets/banners/* "${DIST_DIR}/public/assets/banners/" 2>/dev/null || true
+    echo -e "    ✓ Banner SVG LMS disalin"
 fi
 
 if [ -d "public/assets/audio" ]; then
@@ -64,6 +79,7 @@ fi
 touch "${DIST_DIR}/logs/.gitkeep"
 touch "${DIST_DIR}/public/assets/photos/.gitkeep"
 touch "${DIST_DIR}/public/assets/signage/.gitkeep"
+touch "${DIST_DIR}/public/uploads/.gitkeep"
 
 echo -e "\n${BLUE}[4/6] Membuat template Systemd Service...${NC}"
 cat << 'EOF' > "${DIST_DIR}/${APP_NAME}.service"
@@ -101,8 +117,10 @@ echo "=== Memulai Instalasi ${SERVICE_NAME} di VPS ==="
 mkdir -p "${INSTALL_DIR}"
 mkdir -p "${INSTALL_DIR}/logs"
 mkdir -p "${INSTALL_DIR}/public/assets/audio"
+mkdir -p "${INSTALL_DIR}/public/assets/banners"
 mkdir -p "${INSTALL_DIR}/public/assets/photos"
 mkdir -p "${INSTALL_DIR}/public/assets/signage"
+mkdir -p "${INSTALL_DIR}/public/uploads"
 
 # 2. Salin binary & file pendukung jika dijalankan dari luar INSTALL_DIR
 if [ "$(pwd)" != "${INSTALL_DIR}" ]; then

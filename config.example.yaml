@@ -3,7 +3,7 @@ server:
     host: 0.0.0.0
     domain: ""
 database:
-    driver: sqlite
+    driver: sqlite         # "sqlite" atau "mysql"
     host: ""
     port: ""
     user: ""
@@ -17,13 +17,18 @@ paths:
     audio: public/assets/audio
 auth:
     admin_user: admin
-    admin_password: change-this-password
+    # WAJIB diganti (plaintext factory default/placeholder ditolak saat login).
+    # Di produksi disarankan memakai hash bcrypt ($2a$/$2b$...) atau ubah lewat UI Pengaturan.
+    admin_password: "GantiPasswordKuatAnda!"
     cookie_name: session_token
-    secret_key: change-this-secret-key
+    secret_key: "ganti-dengan-secret-key-acak-panjang"
+    webhook_secret: "ganti-dengan-hmac-secret-payment-gateway"
+    # Kunci AES-256-GCM 32-byte (64 hex chars / base64) untuk enkripsi catatan Wellbeing BK Tier 3.
+    # Dapat juga diset via environment variable WELLBEING_ENCRYPTION_KEY.
+    wellbeing_encryption_key: ""
 log:
     dir: logs
 weather:
     openweather_api_key: ""
     city: Bogor
     country: ID
-

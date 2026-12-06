@@ -4,6 +4,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ---
 
+## [3.0.1] — 2026-12-06 (Documentation & Deployment Hardening)
+### Changed & Added
+- Pembaruan menyeluruh dokumentasi [README.md](../README.md) untuk rilis penuh `v3.0.0` (Epic 1–7, `cmd/erapor-agent`, Dual-Engine SQLite/MySQL 8+, dan rute portal/API).
+- Penyempurnaan [config.example.yaml](../config.example.yaml) dengan `webhook_secret`, `wellbeing_encryption_key`, dan panduan hardening password produksi.
+- Pembaruan [build.sh](../build.sh) untuk menyertakan `public/assets/banners`, `public/uploads/.gitkeep`, `config.example.yaml`, serta kompilasi `erapor-agent.exe` (`./cmd/erapor-agent`).
+
+---
+
 ## [3.0.0] — 2026-12-06 (360° School MIS, IAM RBAC, BIGINT Finance, PPDB, Payment Gateway, Parent Portal, e-Rapor SMK & NIBA Central BI)
 
 ### Added (`v2.2.0` — Epic 1 Foundation on `feat/v2-foundation-migrator`)
