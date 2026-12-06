@@ -64,6 +64,7 @@ func isCSRFExempt(path string) bool {
 		"/api/auth/magic-request",
 		"/api/webhook/whatsapp",
 		"/api/webhook/onesender",
+		"/api/webhook/payment",
 		"/api/virtual-school",
 	}
 

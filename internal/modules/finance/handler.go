@@ -43,6 +43,10 @@ func mapServiceError(c echo.Context, err error) error {
 	switch {
 	case errors.Is(err, ErrValidation):
 		return shared.Fail(c, http.StatusBadRequest, "validation_error", err.Error())
+	case errors.Is(err, ErrUnauthorized):
+		return shared.Fail(c, http.StatusUnauthorized, "unauthorized", err.Error())
+	case errors.Is(err, ErrForbidden):
+		return shared.Fail(c, http.StatusForbidden, "forbidden", err.Error())
 	case errors.Is(err, ErrNotFound):
 		return shared.Fail(c, http.StatusNotFound, "not_found", err.Error())
 	case errors.Is(err, ErrConflict):

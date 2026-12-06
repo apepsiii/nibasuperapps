@@ -16,6 +16,7 @@
             <button type="button" onclick="switchFinanceTab('spp-card')" id="fin-tab-spp-card" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Kartu SPP</button>
             <button type="button" onclick="switchFinanceTab('savings')" id="fin-tab-savings" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Tabungan Siswa</button>
             <button type="button" onclick="switchFinanceTab('coa-rab')" id="fin-tab-coa-rab" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">COA &amp; RAB</button>
+            <button type="button" onclick="switchFinanceTab('gateway')" id="fin-tab-gateway" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Payment Gateway</button>
             <button type="button" onclick="switchFinanceTab('reports')" id="fin-tab-reports" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Rekap &amp; Excel</button>
         </div>
     </div>
@@ -626,6 +627,43 @@
         </div>
     </section>
 
+    <!-- TAB: PAYMENT GATEWAY (VA / QRIS) -->
+    <section id="fin-sec-gateway" class="fin-sec hidden space-y-5">
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Transaksi Payment Gateway (VA &amp; QRIS)</h2>
+                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Monitoring checkout online SPP &amp; PPDB beserta auto-reconcile ke jurnal akuntansi</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <select id="pg-filter-status" onchange="loadGatewayOrders()" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5">
+                        <option value="">Semua Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="paid">Paid</option>
+                        <option value="expired">Expired</option>
+                        <option value="failed">Failed</option>
+                    </select>
+                    <button type="button" onclick="loadGatewayOrders()" class="px-3 py-1.5 border border-zinc-200 dark:border-zinc-700 rounded-lg font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800">Muat Ulang</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto border border-zinc-200/80 dark:border-zinc-800 rounded-lg">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                        <tr>
+                            <th class="px-3 py-2.5">Order Ref</th>
+                            <th class="px-3 py-2.5">Pembayar</th>
+                            <th class="px-3 py-2.5">Channel / VA</th>
+                            <th class="px-3 py-2.5 text-right">Total (+ Admin)</th>
+                            <th class="px-3 py-2.5">Status</th>
+                            <th class="px-3 py-2.5 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pgOrdersTableBody" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
     <!-- TAB 5: REKAP & EXCEL -->
     <section id="fin-sec-reports" class="fin-sec hidden space-y-5">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -664,6 +702,7 @@
         if (tab === 'tariffs') { loadFeeTariffs(); loadStudentDiscounts(); }
         if (tab === 'savings') loadSavingsAccounts();
         if (tab === 'coa-rab') { loadCOAAccounts(); loadDepartmentBudgets(); }
+        if (tab === 'gateway') loadGatewayOrders();
     }
 
     function formatRupiahStr(val) {
@@ -1401,6 +1440,39 @@
     async function approveDepartmentBudget(id) {
         const res = await fetch(`/admin/finance/budgets/${id}/approve`, { method: 'POST' });
         if (res.ok) loadDepartmentBudgets();
+    }
+
+    async function loadGatewayOrders() {
+        const st = document.getElementById('pg-filter-status')?.value || '';
+        const res = await fetch('/admin/finance/gateway/orders?status=' + encodeURIComponent(st));
+        const json = await res.json();
+        const rows = (json.data && json.data.items) ? json.data.items : [];
+        const tbody = document.getElementById('pgOrdersTableBody');
+        if (!tbody) return;
+        const rpFmt = v => 'Rp ' + Number(v || 0).toLocaleString('id-ID');
+        const stClass = s => s === 'paid'
+            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+            : (s === 'pending' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400');
+        tbody.innerHTML = rows.length ? rows.map(o => `
+            <tr>
+                <td class="px-3 py-2.5 font-mono font-semibold">${o.order_ref}<div class="text-[10px] text-zinc-400">${o.provider} · ${o.created_at || ''}</div></td>
+                <td class="px-3 py-2.5"><div class="font-semibold">${o.payer_name || ('#' + o.payer_id)}</div><div class="text-[10px] text-zinc-400 uppercase">${o.payer_type}</div></td>
+                <td class="px-3 py-2.5 font-mono">${o.channel}${o.va_number ? `<div class="text-[10px] text-zinc-500">VA: ${o.va_number}</div>` : ''}</td>
+                <td class="px-3 py-2.5 text-right font-mono font-bold">${rpFmt(o.total_amount)}<div class="text-[10px] font-normal text-zinc-400">Pokok ${rpFmt(o.gross_amount)}</div></td>
+                <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${stClass(o.status)}">${o.status}</span></td>
+                <td class="px-3 py-2.5 text-right">${o.status === 'pending' && o.provider === 'local_sandbox' ? `<button type="button" onclick="simulatePGPay('${o.order_ref}')" class="px-2.5 py-1 rounded bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-[11px] font-semibold">Simulasi Lunas</button>` : '-'}</td>
+            </tr>`).join('') : '<tr><td colspan="6" class="px-3 py-6 text-center text-zinc-400">Belum ada order payment gateway.</td></tr>';
+    }
+
+    async function simulatePGPay(orderRef) {
+        const res = await fetch('/admin/finance/gateway/orders/' + encodeURIComponent(orderRef) + '/simulate-pay', { method: 'POST' });
+        const json = await res.json();
+        if (res.ok) {
+            loadGatewayOrders();
+            Swal.fire('Lunas', 'Order ' + orderRef + ' berhasil direkonsiliasi. Kwitansi: ' + (json.data?.receipt_no || '-'), 'success');
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal memproses simulasi pembayaran', 'error');
+        }
     }
 
     document.addEventListener('DOMContentLoaded', initFinancePage);

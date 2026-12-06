@@ -246,9 +246,13 @@
             const json = await res.json();
             if (res.ok && json.data) {
                 const d = json.data;
+                const unpaidCount = (d.invoices || []).filter(i => i.status !== 'paid').length;
                 const invHtml = (d.invoices || []).length ? `
-                    <div class="mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-1">
-                        <div class="font-semibold">Tagihan PPDB:</div>
+                    <div class="mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold">Tagihan PPDB:</span>
+                            ${unpaidCount > 0 ? `<button type="button" onclick="createPPDBPayment('${escHtml(d.reg_number)}')" class="px-2.5 py-1 rounded-md bg-zinc-900 dark:bg-zinc-50 text-white dark:text-zinc-900 text-[10px] font-semibold">Bayar Online (VA / QRIS)</button>` : ''}
+                        </div>
                         ${d.invoices.map(i => `<div class="flex justify-between font-mono text-[11px]"><span>${escHtml(i.invoice_no)} (${escHtml(i.fee_type_name)})</span><span>${formatRp(i.amount)} · <b>${escHtml(i.status)}</b></span></div>`).join('')}
                     </div>` : '';
                 const docHtml = (d.documents || []).length ? `
@@ -293,6 +297,59 @@
                 }
             } finally {
                 btn.disabled = false;
+            }
+        }
+
+        async function createPPDBPayment(regNumber) {
+            const phoneEl = document.getElementById('doc-phone');
+            let phone = phoneEl ? phoneEl.value.trim() : '';
+            const { value: formVals } = await Swal.fire({
+                title: 'Checkout Pembayaran PPDB',
+                html: `<div class="text-left space-y-2 text-xs">
+                    <div><label class="font-semibold">No. HP / WhatsApp Pendaftar</label>
+                    <input id="sw-pg-phone" value="${escHtml(phone)}" placeholder="08..." class="swal2-input !m-0 !mt-1 !w-full !text-xs"></div>
+                    <div><label class="font-semibold">Channel Pembayaran</label>
+                    <select id="sw-pg-channel" class="swal2-select !m-0 !mt-1 !w-full !text-xs">
+                        <option value="qris">QRIS (Gratis Admin)</option>
+                        <option value="va_bri">BRI Virtual Account</option>
+                        <option value="va_bca">BCA Virtual Account</option>
+                        <option value="va_mandiri">Mandiri Virtual Account</option>
+                    </select></div>
+                </div>`,
+                showCancelButton: true,
+                confirmButtonText: 'Buat Kode Bayar',
+                preConfirm: () => ({
+                    phone: document.getElementById('sw-pg-phone').value.trim(),
+                    channel: document.getElementById('sw-pg-channel').value
+                })
+            });
+            if (!formVals || !formVals.phone) return;
+            if (phoneEl) phoneEl.value = formVals.phone;
+            const res = await fetch('/api/ppdb/gateway/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    reg_number: regNumber,
+                    phone: formVals.phone,
+                    provider: 'local_sandbox',
+                    channel: formVals.channel
+                })
+            });
+            const json = await res.json();
+            if (res.ok && json.data) {
+                const o = json.data;
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Tagihan Online Dibuat',
+                    html: `<div class="text-left text-xs space-y-1">
+                        <div>Order Ref: <b class="font-mono">${escHtml(o.order_ref)}</b></div>
+                        <div>Channel: <b class="uppercase">${escHtml(o.channel)}</b></div>
+                        ${o.va_number ? `<div>No. VA: <b class="font-mono text-sm">${escHtml(o.va_number)}</b></div>` : ''}
+                        <div>Total Bayar: <b class="font-mono">${formatRp(o.total_amount)}</b></div>
+                    </div>`
+                });
+            } else {
+                Swal.fire('Gagal', json.message || 'Gagal membuat checkout pembayaran', 'error');
             }
         }
 

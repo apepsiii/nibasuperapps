@@ -3,9 +3,11 @@ package finance
 import "errors"
 
 var (
-	ErrValidation = errors.New("validasi keuangan gagal")
-	ErrNotFound   = errors.New("data keuangan tidak ditemukan")
-	ErrConflict   = errors.New("konflik data keuangan")
+	ErrValidation   = errors.New("validasi keuangan gagal")
+	ErrNotFound     = errors.New("data keuangan tidak ditemukan")
+	ErrConflict     = errors.New("konflik data keuangan")
+	ErrForbidden    = errors.New("akses transaksi ditolak")
+	ErrUnauthorized = errors.New("otorisasi webhook tidak valid")
 )
 
 type COAAccount struct {
@@ -106,4 +108,22 @@ type WebhookSettlementResult struct {
 	TransactionID int64  `json:"transaction_id,omitempty"`
 	ReceiptNo     string `json:"receipt_no,omitempty"`
 	PPDBStage     string `json:"ppdb_stage,omitempty"`
+}
+
+// ListGatewayOrdersFilter filters payment gateway orders with keyset pagination.
+type ListGatewayOrdersFilter struct {
+	PayerType string
+	PayerID   int
+	Status    string
+	Cursor    int
+	Limit     int
+}
+
+// PublicPPDBGatewayOrderRequest creates a VA/QRIS checkout for unpaid PPDB applicant invoices.
+type PublicPPDBGatewayOrderRequest struct {
+	RegNumber string `json:"reg_number"`
+	Phone     string `json:"phone"`
+	Provider  string `json:"provider"`
+	Channel   string `json:"channel"`
+	InvoiceID int    `json:"invoice_id,omitempty"`
 }

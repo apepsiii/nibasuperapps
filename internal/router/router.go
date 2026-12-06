@@ -509,6 +509,9 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.PUT("/finance/budgets/:id", financeHandler.UpdateBudget, requirePerm("finance.budget.manage"))
 	admin.POST("/finance/budgets/:id/approve", financeHandler.ApproveBudget, requirePerm("finance.budget.manage"))
 	admin.DELETE("/finance/budgets/:id", financeHandler.DeleteBudget, requirePerm("finance.budget.manage"))
+	admin.GET("/finance/gateway/orders", financeHandler.ListGatewayOrders, requirePerm("finance.invoices.read"))
+	admin.POST("/finance/gateway/orders", financeHandler.CreateGatewayOrder, requirePerm("finance.invoices.write"))
+	admin.POST("/finance/gateway/orders/:order_ref/simulate-pay", financeHandler.SimulateSandboxPay, requirePerm("finance.payments.write"))
 
 	admin.GET("/ppdb", func(c echo.Context) error {
 		return c.Render(http.StatusOK, "ppdb_admin.html", map[string]interface{}{"PageTitle": "PPDB Online & Auto-Billing"})
@@ -909,6 +912,8 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	e.POST("/api/ppdb/register", handler.PublicSubmitPPDB(db))
 	e.GET("/api/ppdb/status", admissionsHandler.PublicCheckStatus)
 	e.POST("/api/ppdb/documents", admissionsHandler.PublicUploadDocument)
+	e.GET("/api/ppdb/gateway/orders", financeHandler.PublicListPPDBGatewayOrders)
+	e.POST("/api/ppdb/gateway/orders", financeHandler.PublicCreatePPDBGatewayOrder)
 	e.GET("/ppdb", func(c echo.Context) error {
 		type majorOpt struct {
 			ID   int
@@ -935,6 +940,8 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	e.GET("/auth/magic", handler.ConsumeMagicLink(db), appMiddleware.AuthRateLimiter())
 	e.POST("/api/webhook/whatsapp", handler.HandleWhatsAppWebhook(db), appMiddleware.AuthRateLimiter())
 	e.POST("/api/webhook/onesender", handler.HandleWhatsAppWebhook(db), appMiddleware.AuthRateLimiter())
+	e.POST("/api/webhook/payment", financeHandler.HandlePaymentWebhook)
+	e.POST("/api/webhook/payment/:provider", financeHandler.HandlePaymentWebhook)
 
 	// Parent Portal APIs
 	e.GET("/api/parent/info", handler.GetParentInfo(db))
@@ -965,6 +972,8 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	studentAPI.GET("/pkl", handler.GetStudentPKL(db))
 	studentAPI.POST("/pkl/journals", handler.CreateStudentPKLJournal(db))
 	studentAPI.GET("/invoices", handler.GetStudentInvoices(db))
+	studentAPI.GET("/finance/gateway/orders", financeHandler.StudentListGatewayOrders)
+	studentAPI.POST("/finance/gateway/orders", financeHandler.StudentCreateGatewayOrder)
 	studentAPI.GET("/savings", handler.GetStudentSavings(db))
 	studentAPI.GET("/exam-card/status", handler.GetStudentExamCardStatus(db))
 	studentAPI.GET("/profile", handler.GetStudentPortalProfile(db))
