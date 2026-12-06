@@ -19,7 +19,7 @@
 | **Epic 3: Perbaikan Anti-Pattern Query & Legacy Cleanup** | `v2.3.0` | 3 | 3 | ✅ Selesai |
 | **Epic 4: HR Staf, Cover Manager & Student Profile 360°** | `v2.4.0` | 3 | 3 | ✅ Selesai |
 | **Epic 5: Pastoral (BK 3-Tier, UKS, Ekskul, Kohort, Tahfidz)** | `v2.5.0` | 5 | 5 | ✅ Selesai |
-| **Epic 6: PPDB Auto-Billing, Payment Gateway & Parent Portal** | `v3.0.0` | 4 | 1 | 🚧 In Progress |
+| **Epic 6: PPDB Auto-Billing, Payment Gateway & Parent Portal** | `v3.0.0` | 4 | 2 | 🚧 In Progress |
 | **Epic 7: Standar e-Rapor SMK, Local Agent & NIBA Central BI** | `v3.0.0` | 4 | 0 | 🧊 Backlog |
 
 ---
@@ -51,6 +51,7 @@
 | `V2-021` | Epic 5 | Ekskul Berkuota Anti-Overbook (atomik konkurensi + presensi), Kohort Khusus (`custom_registers`), & Sanksi Formal (`student_disciplinary_actions` SP1–SP3/Skorsing) + UI `/admin/pastoral` | [../internal/modules/pastoral/student_affairs_repo.go](../internal/modules/pastoral/student_affairs_repo.go), [../internal/modules/pastoral/student_affairs_service.go](../internal/modules/pastoral/student_affairs_service.go), [../internal/modules/pastoral/handler_affairs.go](../internal/modules/pastoral/handler_affairs.go), [../views/admin/pastoral_affairs.html](../views/admin/pastoral_affairs.html), [../tests/v2_medical_affairs_tahfidz_test.go](../tests/v2_medical_affairs_tahfidz_test.go) | 2026-12-06 |
 | `V2-022` | Epic 5 | Modul Tahfidz & Mutabaah Yaumiyah (`student_tahfidz_logs`: ziyadah/murajaah/tasmi/mutabaah) + Portal Guru (`/api/guru/tahfidz/*`), Portal Siswa (`/api/student/tahfidz` + `view-tahfidz`), & Integrasi Student Profile 360° RBAC-Projected | [../internal/modules/pastoral/tahfidz_repo.go](../internal/modules/pastoral/tahfidz_repo.go), [../internal/modules/pastoral/tahfidz_service.go](../internal/modules/pastoral/tahfidz_service.go), [../internal/modules/students/profile360.go](../internal/modules/students/profile360.go), [../views/student/app.html](../views/student/app.html), [../views/admin/student_detail.html](../views/admin/student_detail.html), [../tests/v2_medical_affairs_tahfidz_test.go](../tests/v2_medical_affairs_tahfidz_test.go) | 2026-12-06 |
 | `V2-023` | Epic 6 | Migrasi `004_v2_finance_bigint_ppdb_parent` & `004b` Seed (Dual-Engine SQLite rebuild + MySQL ALTER: konversi `REAL`/`DOUBLE` $\rightarrow$ `BIGINT` Rupiah & `DATE` di Keuangan & Sarpras, `finance_expense_id` cost link otomatis aset/perawatan ke `finance_expenses` + jurnal akuntansi, `coa_accounts` & `department_budgets`, serta UI COA/RAB shadcn Dark Mode) | [../internal/database/migration_004.go](../internal/database/migration_004.go), [../internal/database/migration_004_test.go](../internal/database/migration_004_test.go), [../internal/modules/finance/](../internal/modules/finance/), [../internal/handler/siakad_finance_pro.go](../internal/handler/siakad_finance_pro.go), [../internal/handler/asset_management.go](../internal/handler/asset_management.go), [../internal/handler/asset_borrowing.go](../internal/handler/asset_borrowing.go), [../views/admin/finance.html](../views/admin/finance.html), [../tests/v2_finance_coa_sarpras_test.go](../tests/v2_finance_coa_sarpras_test.go) | 2026-12-06 |
+| `V2-024` | Epic 6 | PPDB Pipeline, Kuota Jurusan/Gelombang (`ppdb_major_quotas`), Dokumen & Verifikasi Anti-IDOR (`ppdb_documents`), Auto-Billing Uang Formulir & Daftar Ulang (`BIGINT` + `ppdb_applicant_id`), Diskon Saudara Kandung via `student_guardians`, *Offer Letter*, Pelunasan Kasir Sebelum Konversi, & Konversi Atomik ke Buku Induk Dapodik + UKS + Kohort KIP + Tabungan | [../internal/modules/admissions/](../internal/modules/admissions/), [../internal/handler/siakad_phase5.go](../internal/handler/siakad_phase5.go), [../internal/handler/siakad_finance_pro.go](../internal/handler/siakad_finance_pro.go), [../internal/router/router.go](../internal/router/router.go), [../views/ppdb.html](../views/ppdb.html), [../views/admin/ppdb_admin.html](../views/admin/ppdb_admin.html), [../views/print/offer_letter.html](../views/print/offer_letter.html), [../tests/v2_ppdb_admissions_test.go](../tests/v2_ppdb_admissions_test.go) | 2026-12-06 |
 
 ---
 
@@ -62,7 +63,7 @@
 
 ## 🚧 In Progress *(WIP Limit: Maks 2)*
 
-*(Belum ada tugas aktif — `V2-023` selesai; `V2-024` s.d. `V2-026` di-pending sesuai arahan)*
+*(Tidak ada tugas aktif — siap melanjutkan ke `V2-025` Payment Gateway Lokal)*
 
 ---
 
@@ -77,7 +78,6 @@
 ### Epic 6 — PPDB Auto-Billing, Payment Gateway & Parent Portal (`v3.0.0`)
 | ID | Tugas | Dependensi |
 | :--- | :--- | :---: |
-| `V2-024` | **PPDB Pipeline, Kuota, Dokumen & Auto-Billing:** Tambah `ppdb_major_quotas`, `ppdb_documents` (verifikasi KK/Akta/SKL), *offer letter*, auto-invoice uang pangkal (`ppdb_applicant_id`), konversi atomik ke Buku Induk Dapodik, & diskon saudara kandung berbasis `student_guardians`. | `V2-011`, `V2-023` |
 | `V2-025` | **Payment Gateway Lokal (`payment_gateway_orders` + `order_items`):** Checkout VA/QRIS untuk tagihan SPP & PPDB dengan webhook auto-reconcile ke jurnal akuntansi. | `V2-023` |
 | `V2-026` | **Parent Portal Terpisah + *Parents' Evening Booking* + Broadcast Wizard:** UI khusus wali murid (multi-anak, bayar tagihan, pesan jadwal konsultasi rapor) + broadcast WA/Email terfilter. | `V2-010`, `V2-025` |
 
