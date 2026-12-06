@@ -18,7 +18,7 @@
 | **Epic 2: Multi-User RBAC, Audit UU PDP & Buku Induk Dapodik** | `v2.2.0` | 4 | 4 | ✅ Selesai |
 | **Epic 3: Perbaikan Anti-Pattern Query & Legacy Cleanup** | `v2.3.0` | 3 | 3 | ✅ Selesai |
 | **Epic 4: HR Staf, Cover Manager & Student Profile 360°** | `v2.4.0` | 3 | 3 | ✅ Selesai |
-| **Epic 5: Pastoral (BK 3-Tier, UKS, Ekskul, Kohort, Tahfidz)** | `v2.5.0` | 5 | 0 | 🧊 Backlog |
+| **Epic 5: Pastoral (BK 3-Tier, UKS, Ekskul, Kohort, Tahfidz)** | `v2.5.0` | 5 | 5 | ✅ Selesai |
 | **Epic 6: PPDB Auto-Billing, Payment Gateway & Parent Portal** | `v3.0.0` | 4 | 0 | 🧊 Backlog |
 | **Epic 7: Standar e-Rapor SMK, Local Agent & NIBA Central BI** | `v3.0.0` | 4 | 0 | 🧊 Backlog |
 
@@ -45,6 +45,11 @@
 | `V2-015` | Epic 4 | Migrasi `002_v2_hr_rooms_cover` & `002b` Backfill (Dual-Engine SQLite & MySQL: `staff_hr_profiles`, `staff_documents`, `staff_leave_requests`, `rooms` sinkron `asset_locations`, `subject_departments`, `teacher_cover_assignments`, standarisasi `majors`, `classes`, `subjects`, `teacher_assignments`, `class_timetables`, serta seed permission HR/Cover) | [../internal/database/migration_002.go](../internal/database/migration_002.go), [../internal/database/migrations.go](../internal/database/migrations.go), [../internal/database/migration_002_test.go](../internal/database/migration_002_test.go) | 2026-12-06 |
 | `V2-016` | Epic 4 | Modul HR Staf & Cover Manager (Guru Pengganti): profil HR GTK/NIY/NRG, dokumen staf, pengajuan & persetujuan izin/cuti, deteksi slot terdampak otomatis, filter guru kosong serumpun, penugasan inval anti-bentrok, UI `/admin/hr` + `/admin/staff/:id` + Portal Guru (izin & akses sementara isi jurnal/presensi kelas inval tercatat di `unified_audit_logs` + RBAC) | [../internal/modules/hr/](../internal/modules/hr/), [../internal/handler/teacher_portal.go](../internal/handler/teacher_portal.go), [../internal/handler/teacher_kbm.go](../internal/handler/teacher_kbm.go), [../internal/handler/teacher_journal.go](../internal/handler/teacher_journal.go), [../views/admin/hr_cover.html](../views/admin/hr_cover.html), [../views/admin/staff_detail.html](../views/admin/staff_detail.html), [../views/teacher/dashboard.html](../views/teacher/dashboard.html), [../views/teacher/class_detail.html](../views/teacher/class_detail.html), [../tests/v2_hr_cover_test.go](../tests/v2_hr_cover_test.go) | 2026-12-06 |
 | `V2-017` | Epic 4 | Student Profile 360° + *7-Day Feed* dengan *Server-Side Data Projection* (proyeksi ketat berdasarkan matriks RBAC sebelum query/serialisasi JSON & HTML, pemisahan domain Keuangan/Pastoral/Wellbeing/Medical, pencatatan `VIEW_SENSITIVE` di `unified_audit_logs`, serta redesain UI `/admin/student/:id` & endpoint `/api/v2/students/:id/profile360`) | [../internal/modules/students/profile360.go](../internal/modules/students/profile360.go), [../internal/modules/students/handler.go](../internal/modules/students/handler.go), [../views/admin/student_detail.html](../views/admin/student_detail.html), [../tests/v2_profile360_test.go](../tests/v2_profile360_test.go) | 2026-12-06 |
+| `V2-018` | Epic 5 | Migrasi `003_v2_pastoral_wellbeing_medical` & Backfill `003b` (Dual-Engine SQLite & MySQL: 12 tabel Domain D, ekspansi kuota `extracurriculars`, indeks SARGable, seed 10 permission pastoral/medis/tahfidz sambil menjaga 0-akses Superadmin/Bendahara, & 4 kohort dasar) | [../internal/database/migration_003.go](../internal/database/migration_003.go), [../internal/database/migrations.go](../internal/database/migrations.go), [../internal/database/migration_003_test.go](../internal/database/migration_003_test.go) | 2026-12-06 |
+| `V2-019` | Epic 5 | Wellbeing Manager (BK 3-Tier + Enkripsi AES-256-GCM Tier 3 fail-closed + `CheckWellbeingCaseAccess` Case ACL + Audit `VIEW_SENSITIVE`/`ACCESS_DENIED` + UI `/admin/wellbeing`) | [../internal/modules/pastoral/crypto.go](../internal/modules/pastoral/crypto.go), [../internal/modules/pastoral/wellbeing_repo.go](../internal/modules/pastoral/wellbeing_repo.go), [../internal/modules/pastoral/wellbeing_service.go](../internal/modules/pastoral/wellbeing_service.go), [../views/admin/wellbeing.html](../views/admin/wellbeing.html), [../tests/v2_pastoral_wellbeing_test.go](../tests/v2_pastoral_wellbeing_test.go) | 2026-12-06 |
+| `V2-020` | Epic 5 | Medical Centre (UKS) & Izin PJOK/Bengkel (`student_medical_profiles`, `uks_visit_logs` + notif WA ortu, `student_activity_exemptions`, audit `VIEW_SENSITIVE`, & UI `/admin/medical`) | [../internal/modules/pastoral/medical_repo.go](../internal/modules/pastoral/medical_repo.go), [../internal/modules/pastoral/medical_service.go](../internal/modules/pastoral/medical_service.go), [../internal/modules/pastoral/handler_medical.go](../internal/modules/pastoral/handler_medical.go), [../views/admin/medical.html](../views/admin/medical.html), [../tests/v2_medical_affairs_tahfidz_test.go](../tests/v2_medical_affairs_tahfidz_test.go) | 2026-12-06 |
+| `V2-021` | Epic 5 | Ekskul Berkuota Anti-Overbook (atomik konkurensi + presensi), Kohort Khusus (`custom_registers`), & Sanksi Formal (`student_disciplinary_actions` SP1–SP3/Skorsing) + UI `/admin/pastoral` | [../internal/modules/pastoral/student_affairs_repo.go](../internal/modules/pastoral/student_affairs_repo.go), [../internal/modules/pastoral/student_affairs_service.go](../internal/modules/pastoral/student_affairs_service.go), [../internal/modules/pastoral/handler_affairs.go](../internal/modules/pastoral/handler_affairs.go), [../views/admin/pastoral_affairs.html](../views/admin/pastoral_affairs.html), [../tests/v2_medical_affairs_tahfidz_test.go](../tests/v2_medical_affairs_tahfidz_test.go) | 2026-12-06 |
+| `V2-022` | Epic 5 | Modul Tahfidz & Mutabaah Yaumiyah (`student_tahfidz_logs`: ziyadah/murajaah/tasmi/mutabaah) + Portal Guru (`/api/guru/tahfidz/*`), Portal Siswa (`/api/student/tahfidz` + `view-tahfidz`), & Integrasi Student Profile 360° RBAC-Projected | [../internal/modules/pastoral/tahfidz_repo.go](../internal/modules/pastoral/tahfidz_repo.go), [../internal/modules/pastoral/tahfidz_service.go](../internal/modules/pastoral/tahfidz_service.go), [../internal/modules/students/profile360.go](../internal/modules/students/profile360.go), [../views/student/app.html](../views/student/app.html), [../views/admin/student_detail.html](../views/admin/student_detail.html), [../tests/v2_medical_affairs_tahfidz_test.go](../tests/v2_medical_affairs_tahfidz_test.go) | 2026-12-06 |
 
 ---
 
@@ -56,26 +61,17 @@
 
 ## 🚧 In Progress *(WIP Limit: Maks 2)*
 
-*(Belum ada tugas aktif — Epic 4 telah selesai penuh)*
+*(Belum ada tugas aktif — Epic 5 telah selesai penuh)*
 
 ---
 
 ## 📋 Ready / Planned *(Sudah Siap Dikerjakan)*
 
-*(Epic 5 akan dijadwalkan pada siklus pengerjaan berikutnya)*
+*(Epic 6 akan dijadwalkan pada siklus pengerjaan berikutnya)*
 
 ---
 
 ## 🧊 Backlog
-
-### Epic 5 — Pastoral, Wellbeing 3-Tier, UKS, Ekskul & Islam Terpadu (`v2.5.0`)
-| ID | Tugas | Dependensi |
-| :--- | :--- | :---: |
-| `V2-018` | **Migrasi `003_v2_pastoral_wellbeing_medical`:** Buat seluruh tabel Domain D (Wellbeing, Medical/UKS, Exemptions, Disciplinary Actions, Custom Registers, Ekskul Enrollments/Attendances, Tahfidz). | `V2-010` |
-| `V2-019` | **Wellbeing Manager (BK 3-Tier + Enkripsi Tier 3 + ACL + Read Audit):** Workspace khusus Konselor BK dengan enkripsi AES-256-GCM dan `unified_audit_logs` setiap akses baca. | `V2-018` |
-| `V2-020` | **Medical Centre (UKS) & Izin PJOK/Bengkel:** Rekam medis alergi/kronis, log kunjungan UKS + notif WA ortu, serta `student_activity_exemptions`. | `V2-018` |
-| `V2-021` | **Ekskul Penuh, Kohort Khusus & Sanksi Formal:** Pendaftaran ekskul berkuota, absensi kegiatan ekskul, `custom_registers` (PIP/KIP/LKS), & SP1/SP2/SP3/Skorsing. | `V2-018` |
-| `V2-022` | **Modul Tahfidz & Mutabaah Yaumiyah:** Input setoran ziyadah/murajaah/tasmi guru pembimbing & integrasi tampilan ke Portal Siswa/Ortu + Student Profile 360°. | `V2-018` |
 
 ### Epic 6 — PPDB Auto-Billing, Payment Gateway & Parent Portal (`v3.0.0`)
 | ID | Tugas | Dependensi |

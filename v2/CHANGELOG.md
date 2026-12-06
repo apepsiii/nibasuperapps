@@ -49,8 +49,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
   - Endpoint `GET /api/v2/students/:id/profile360` dan perombakan `/admin/student/:id` dengan proyeksi data ketat di sisi server sebelum query/serialisasi JSON maupun HTML (memisahkan domain Keuangan, Pastoral, Akademik, Buku Induk, Wellbeing BK, dan Medis UKS sesuai matriks RBAC, termasuk *7-Day Activity Feed* yang ikut terfilter per peran).
   - Pencatatan otomatis `VIEW_SENSITIVE` pada `unified_audit_logs` untuk akses profil sensitif, terverifikasi melalui `tests/v2_profile360_test.go` dan `tests/v2_hr_cover_test.go`.
 
-### Planned (`v2.5.0` — Minor Release)
-- Modul Pastoral: *Wellbeing/BK* (3-Tier + enkripsi Tier 3), *UKS/Medical Centre*, Izin PJOK/Bengkel, Ekskul berkuota, *Custom Registers*, & *Tahfidz/Mutabaah*.
+### Added (`v2.5.0` — Epic 5: Pastoral, Wellbeing 3-Tier, UKS, Ekskul & Islam Terpadu on `feat/v2-pastoral-wellbeing-tahfidz`)
+- **Migrasi `003_v2_pastoral_wellbeing_medical` & Backfill `003b` (`V2-018`, `internal/database/migration_003.go`):**
+  - 12 tabel baru Dual-Engine (SQLite & MySQL 8+): `wellbeing_cases`, `wellbeing_notes`, `wellbeing_case_acl`, `student_medical_profiles`, `uks_visit_logs`, `student_activity_exemptions`, `student_disciplinary_actions`, `custom_registers`, `custom_register_members`, `extracurricular_enrollments`, `extracurricular_attendances`, dan `student_tahfidz_logs`, serta ekspansi kuota/jadwal `extracurriculars` dan indeks SARGable.
+  - Seed otomatis 10 permission baru (`medical.exemption.*`, `pastoral.disciplinary.*`, `pastoral.register.*`, `pastoral.extracurricular.*`, `pastoral.tahfidz.*`) dengan tetap menjaga **0-akses** Superadmin IT & Bendahara pada `wellbeing.*` dan `medical.*`, plus 4 kohort bawaan (`KIP_PIP`, `BEASISWA`, `LKS`, `TAHFIDZ`).
+- **Wellbeing Manager 3-Tier + AES-256-GCM + Case ACL (`V2-019`, `internal/modules/pastoral/`, `views/admin/wellbeing.html`):**
+  - Enkripsi *at-rest* AES-256-GCM (`WELLBEING_ENCRYPTION_KEY` / `auth.wellbeing_encryption_key`) dengan perilaku *fail-closed* untuk seluruh catatan Tier 3 (Safeguarding).
+  - Isolasi `CheckWellbeingCaseAccess` ketat per Tier & ACL kasus, penolakan `403` + pencatatan otomatis `VIEW_SENSITIVE`, `ACCESS_DENIED`, `GRANT_ACL`, dan `REVOKE_ACL` ke `unified_audit_logs`.
+- **Medical Centre (UKS) & Izin PJOK/Bengkel (`V2-020`, `views/admin/medical.html`):**
+  - Rekam medis golongan darah/alergi/kondisi kronis, log kunjungan UKS dengan opsi notifikasi WhatsApp otomatis ke orang tua/wali, serta manajemen dispensasi aktivitas fisik (`pjok`, `praktik_bengkel`, `upacara`, `all_physical`).
+- **Ekskul Berkuota Anti-Overbook, Kohort Khusus & Sanksi Formal (`V2-021`, `views/admin/pastoral_affairs.html`):**
+  - Pendaftaran ekstrakurikuler berkuota menggunakan penguncian baris transaksi atomik (`EnrollExtracurricular`), presensi kegiatan ekskul batch, manajemen kohort khusus, serta pencatatan sanksi formal SP1/SP2/SP3/Skorsing.
+- **Modul Tahfidz & Mutabaah Yaumiyah + Integrasi Portal & Profile 360° (`V2-022`, `views/admin/tahfidz.html`, `views/student/app.html`, `internal/modules/students/profile360.go`, `views/admin/student_detail.html`):**
+  - Pencatatan setoran `ziyadah`, `murajaah`, `tasmi`, dan `mutabaah` dari Admin maupun Portal Guru (`/api/guru/tahfidz/*`), tampilan progres pada Portal Siswa (`/api/student/tahfidz` & `#view-tahfidz`), serta proyeksi RBAC ketat seluruh domain baru pada Student Profile 360°.
 
 ### Planned (`v3.0.0` — Major Architectural Release)
 - **Breaking:** Pemberlakuan penuh multi-user RBAC wajib (menggantikan login admin tunggal) & penghapusan endpoint/tabel legacy v1 (`PromoteStudents`, `student_points` lama).
