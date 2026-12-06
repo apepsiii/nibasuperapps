@@ -4,10 +4,13 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
 	qrcode "github.com/skip2/go-qrcode"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 type PrayerLog struct {
@@ -495,6 +498,12 @@ func PrayerReport(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Parameter tidak lengkap"})
 		}
 
+		monthTime, parseErr := time.Parse("2006-01", strings.TrimSpace(month))
+		if parseErr != nil {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Format bulan harus YYYY-MM"})
+		}
+		mStart, mEnd := shared.HalfOpenMonthRange(monthTime.Year(), monthTime.Month())
+
 		type DailyLog map[string][]string
 
 		type StudentPrayerReport struct {
@@ -532,12 +541,12 @@ func PrayerReport(db *sql.DB) echo.HandlerFunc {
 		}
 
 		query := `
-			SELECT rfid_uid, prayer_type, status, strftime('%Y-%m-%d', date) 
+			SELECT rfid_uid, prayer_type, status, COALESCE(date, '') 
 			FROM prayer_logs 
-			WHERE strftime('%Y-%m', date) = ? 
+			WHERE date >= ? AND date < ? 
 			  AND rfid_uid IN (SELECT rfid_uid FROM students WHERE class_id = ?)
 		`
-		logRows, err := db.Query(query, month, classID)
+		logRows, err := db.Query(query, mStart[:10], mEnd[:10], classID)
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
 		}
@@ -548,6 +557,9 @@ func PrayerReport(db *sql.DB) echo.HandlerFunc {
 			var statusNull sql.NullString
 			if err := logRows.Scan(&rfid, &pType, &statusNull, &date); err != nil {
 				continue
+			}
+			if len(date) >= 10 {
+				date = date[:10]
 			}
 			status = statusNull.String
 			if status == "" {

@@ -1,7 +1,9 @@
 package handler
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -9,7 +11,9 @@ import (
 	"github.com/labstack/echo/v4"
 
 	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/database"
 	"nibasuperapps/internal/models"
+	"nibasuperapps/internal/modules/shared"
 )
 
 // GetActiveAcademicPeriod returns the currently active (academic_year, semester) or falls back to 2026/2027 sem 1.
@@ -90,29 +94,28 @@ func AdminCreateAcademicYear(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Nama tahun ajaran dan semester (1/2) wajib diisi"})
 		}
 
-		tx, err := db.Begin()
-		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memulai transaksi"})
-		}
-		if req.IsActive {
-			if _, err := tx.Exec("UPDATE academic_years SET is_active = 0"); err != nil {
-				tx.Rollback()
-				return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menonaktifkan periode sebelumnya"})
+		var id int64
+		dialect := shared.DetectDialect(db)
+		err := shared.WithTx(c.Request().Context(), db, func(ctx context.Context, tx *sql.Tx) error {
+			if req.IsActive {
+				if _, err := tx.ExecContext(ctx, "UPDATE academic_years SET is_active = 0"); err != nil {
+					return err
+				}
 			}
-		}
-		activeVal := 0
-		if req.IsActive {
-			activeVal = 1
-		}
-		res, err := tx.Exec(`INSERT INTO academic_years (name, semester, is_active, start_date, end_date, grading_locked) VALUES (?, ?, ?, ?, ?, 0)`,
-			req.Name, req.Semester, activeVal, strings.TrimSpace(req.StartDate), strings.TrimSpace(req.EndDate))
+			activeVal := 0
+			if req.IsActive {
+				activeVal = 1
+			}
+			res, err := tx.ExecContext(ctx, `INSERT INTO academic_years (name, semester, is_active, start_date, end_date, grading_locked) VALUES (?, ?, ?, ?, ?, 0)`,
+				req.Name, req.Semester, activeVal, strings.TrimSpace(req.StartDate), strings.TrimSpace(req.EndDate))
+			if err != nil {
+				return err
+			}
+			id, _ = res.LastInsertId()
+			return database.SyncPeriods(ctx, tx, dialect)
+		})
 		if err != nil {
-			tx.Rollback()
-			return c.JSON(http.StatusConflict, map[string]string{"message": "Tahun ajaran & semester tersebut sudah ada"})
-		}
-		id, _ := res.LastInsertId()
-		if err := tx.Commit(); err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan tahun ajaran"})
+			return c.JSON(http.StatusConflict, map[string]string{"message": "Tahun ajaran & semester tersebut sudah ada atau gagal disimpan"})
 		}
 		return c.JSON(http.StatusCreated, map[string]interface{}{"status": "success", "id": id, "message": "Tahun ajaran berhasil ditambahkan"})
 	}
@@ -125,24 +128,25 @@ func AdminActivateAcademicYear(db *sql.DB) echo.HandlerFunc {
 		if err != nil || id <= 0 {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "ID tidak valid"})
 		}
-		tx, err := db.Begin()
-		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memulai transaksi"})
-		}
-		if _, err := tx.Exec("UPDATE academic_years SET is_active = 0"); err != nil {
-			tx.Rollback()
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memperbarui status"})
-		}
-		res, err := tx.Exec("UPDATE academic_years SET is_active = 1 WHERE id = ?", id)
-		if err != nil {
-			tx.Rollback()
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal mengaktifkan tahun ajaran"})
-		}
-		if rows, _ := res.RowsAffected(); rows == 0 {
-			tx.Rollback()
+		errNotFound := errors.New("not_found")
+		dialect := shared.DetectDialect(db)
+		err = shared.WithTx(c.Request().Context(), db, func(ctx context.Context, tx *sql.Tx) error {
+			if _, err := tx.ExecContext(ctx, "UPDATE academic_years SET is_active = 0"); err != nil {
+				return err
+			}
+			res, err := tx.ExecContext(ctx, "UPDATE academic_years SET is_active = 1 WHERE id = ?", id)
+			if err != nil {
+				return err
+			}
+			if rows, _ := res.RowsAffected(); rows == 0 {
+				return errNotFound
+			}
+			return database.SyncPeriods(ctx, tx, dialect)
+		})
+		if errors.Is(err, errNotFound) {
 			return c.JSON(http.StatusNotFound, map[string]string{"message": "Tahun ajaran tidak ditemukan"})
 		}
-		if err := tx.Commit(); err != nil {
+		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan perubahan"})
 		}
 		return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Tahun ajaran aktif berhasil diperbarui"})
@@ -365,51 +369,55 @@ func AdminListEnrollments(db *sql.DB) echo.HandlerFunc {
 	}
 }
 
-// AdminProcessPromotion processes bulk promotion, retention, graduation, or transfer while preserving enrollment history.
-func AdminProcessPromotion(db *sql.DB) echo.HandlerFunc {
-	return func(c echo.Context) error {
-		var req struct {
-			StudentIDs         []int  `json:"student_ids"`
-			Action             string `json:"action"` // promoted | retained | graduated | transferred
-			TargetClassID      int    `json:"target_class_id"`
-			TargetAcademicYear string `json:"target_academic_year"`
-			TargetSemester     int    `json:"target_semester"`
-		}
-		if err := c.Bind(&req); err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Payload tidak valid"})
-		}
-		if len(req.StudentIDs) == 0 {
-			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Pilih minimal satu siswa"})
-		}
-		switch req.Action {
-		case "promoted", "retained":
-			if req.TargetClassID <= 0 {
-				return c.JSON(http.StatusBadRequest, map[string]string{"message": "Kelas tujuan wajib dipilih"})
-			}
-		case "graduated", "transferred":
-		default:
-			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Aksi harus promoted, retained, graduated, atau transferred"})
-		}
+// PromotionRequest carries parameters for atomic class/enrollment mutation.
+type PromotionRequest struct {
+	StudentIDs         []int  `json:"student_ids"`
+	Action             string `json:"action"` // promoted | retained | graduated | transferred
+	TargetClassID      int    `json:"target_class_id"`
+	TargetAcademicYear string `json:"target_academic_year"`
+	TargetSemester     int    `json:"target_semester"`
+}
 
-		activeYear, activeSem := GetActiveAcademicPeriod(db)
-		if strings.TrimSpace(req.TargetAcademicYear) == "" {
-			req.TargetAcademicYear = activeYear
+// ProcessStudentPromotionTx atomically updates students.class_id/status and
+// synchronizes student_enrollments history across both legacy and V2 endpoints.
+func ProcessStudentPromotionTx(ctx context.Context, db *sql.DB, req PromotionRequest) (int, error) {
+	if len(req.StudentIDs) == 0 {
+		return 0, errors.New("Pilih minimal satu siswa")
+	}
+	switch req.Action {
+	case "promoted", "retained":
+		if req.TargetClassID <= 0 {
+			return 0, errors.New("Kelas tujuan wajib dipilih")
 		}
-		if req.TargetSemester != 1 && req.TargetSemester != 2 {
-			req.TargetSemester = activeSem
-		}
+	case "graduated", "transferred":
+	default:
+		return 0, errors.New("Aksi harus promoted, retained, graduated, atau transferred")
+	}
 
-		tx, err := db.Begin()
-		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memulai transaksi"})
-		}
+	activeYear, activeSem := GetActiveAcademicPeriod(db)
+	if strings.TrimSpace(req.TargetAcademicYear) == "" {
+		req.TargetAcademicYear = activeYear
+	}
+	if req.TargetSemester != 1 && req.TargetSemester != 2 {
+		req.TargetSemester = activeSem
+	}
 
+	upsertEnrollmentSQL := `INSERT INTO student_enrollments (student_id, class_id, academic_year, semester, status)
+		VALUES (?, ?, ?, ?, 'active')
+		ON CONFLICT(student_id, academic_year, semester) DO UPDATE SET class_id = excluded.class_id, status = 'active'`
+	if shared.DetectDialect(db).IsMySQL() {
+		upsertEnrollmentSQL = `INSERT INTO student_enrollments (student_id, class_id, academic_year, semester, status)
+			VALUES (?, ?, ?, ?, 'active')
+			ON DUPLICATE KEY UPDATE class_id = VALUES(class_id), status = 'active'`
+	}
+
+	processed := 0
+	err := shared.WithTx(ctx, db, func(txCtx context.Context, tx *sql.Tx) error {
 		for _, sid := range req.StudentIDs {
 			if sid <= 0 {
 				continue
 			}
-			// Mark previous active enrollment status in current active period
-			_, _ = tx.Exec(`UPDATE student_enrollments SET status = ? WHERE student_id = ? AND academic_year = ? AND semester = ?`,
+			_, _ = tx.ExecContext(txCtx, `UPDATE student_enrollments SET status = ? WHERE student_id = ? AND academic_year = ? AND semester = ?`,
 				req.Action, sid, activeYear, activeSem)
 
 			if req.Action == "graduated" || req.Action == "transferred" {
@@ -417,42 +425,44 @@ func AdminProcessPromotion(db *sql.DB) echo.HandlerFunc {
 				if req.Action == "transferred" {
 					newStudentStatus = "inactive"
 				}
-				if _, err := tx.Exec(`UPDATE students SET status = ? WHERE id = ?`, newStudentStatus, sid); err != nil {
-					tx.Rollback()
-					return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memperbarui status siswa"})
+				if _, err := tx.ExecContext(txCtx, `UPDATE students SET status = ? WHERE id = ?`, newStudentStatus, sid); err != nil {
+					return err
 				}
+				processed++
 				continue
 			}
 
-			// Promoted or retained: update student's current class_id and insert/update target enrollment
-			if _, err := tx.Exec(`UPDATE students SET class_id = ?, status = 'active' WHERE id = ?`, req.TargetClassID, sid); err != nil {
-				tx.Rollback()
-				return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memindahkan kelas siswa"})
+			if _, err := tx.ExecContext(txCtx, `UPDATE students SET class_id = ?, status = 'active' WHERE id = ?`, req.TargetClassID, sid); err != nil {
+				return err
 			}
-			if config.IsMySQL() {
-				_, err = tx.Exec(`INSERT INTO student_enrollments (student_id, class_id, academic_year, semester, status)
-					VALUES (?, ?, ?, ?, 'active')
-					ON DUPLICATE KEY UPDATE class_id = VALUES(class_id), status = 'active'`,
-					sid, req.TargetClassID, req.TargetAcademicYear, req.TargetSemester)
-			} else {
-				_, err = tx.Exec(`INSERT INTO student_enrollments (student_id, class_id, academic_year, semester, status)
-					VALUES (?, ?, ?, ?, 'active')
-					ON CONFLICT(student_id, academic_year, semester) DO UPDATE SET class_id = excluded.class_id, status = 'active'`,
-					sid, req.TargetClassID, req.TargetAcademicYear, req.TargetSemester)
+			if _, err := tx.ExecContext(txCtx, upsertEnrollmentSQL, sid, req.TargetClassID, req.TargetAcademicYear, req.TargetSemester); err != nil {
+				return err
 			}
-			if err != nil {
-				tx.Rollback()
-				return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal mencatat riwayat rombel"})
-			}
+			processed++
 		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return processed, nil
+}
 
-		if err := tx.Commit(); err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan proses kenaikan kelas"})
+// AdminProcessPromotion processes bulk promotion, retention, graduation, or transfer while preserving enrollment history.
+func AdminProcessPromotion(db *sql.DB) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		var req PromotionRequest
+		if err := c.Bind(&req); err != nil {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Payload tidak valid"})
+		}
+		count, err := ProcessStudentPromotionTx(c.Request().Context(), db, req)
+		if err != nil {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": err.Error()})
 		}
 		return c.JSON(http.StatusOK, map[string]interface{}{
 			"status":  "success",
 			"message": "Proses rombel siswa berhasil dijalankan",
-			"count":   len(req.StudentIDs),
+			"count":   count,
 		})
 	}
 }

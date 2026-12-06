@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 // AttendanceIndexCalculator calculates attendance index for composite scoring
@@ -52,6 +54,12 @@ func CalculateAttendanceIndex(db *sql.DB) echo.HandlerFunc {
 		err := db.QueryRow("SELECT start_date, end_date FROM semesters WHERE id = ?", semesterID).Scan(&startDate, &endDate)
 		if err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"error": "Semester tidak ditemukan"})
+		}
+		if len(startDate) > 10 {
+			startDate = startDate[:10]
+		}
+		if len(endDate) > 10 {
+			endDate = endDate[:10]
 		}
 
 		var results []AttendanceIndexResult
@@ -102,7 +110,11 @@ func (calc *AttendanceIndexCalculator) calculateForStudent(studentID, semesterID
 	// Count working days in semester (exclude holidays and weekends)
 	result.TotalWorkingDays = calc.countWorkingDays(startDate, endDate)
 
-	// Get attendance statistics
+	// Get attendance statistics using SARGable half-open datetime range
+	rangeStart, rangeEndExcl, err := shared.DateRangeStrings(startDate, endDate)
+	if err != nil {
+		return result, err
+	}
 	query := `
 		SELECT 
 			COUNT(CASE WHEN al.status IN ('Hadir', 'Datang') THEN 1 END) as hadir,
@@ -110,11 +122,11 @@ func (calc *AttendanceIndexCalculator) calculateForStudent(studentID, semesterID
 			COUNT(CASE WHEN al.status IN ('Alpha', 'Sakit', 'Sakit (Dengan Surat)', 'Sakit (Tanpa Surat)', 'Dispensasi') THEN 1 END) as absent
 		FROM attendance_logs al
 		JOIN students s ON (al.student_id > 0 AND al.student_id = s.id) OR (al.rfid_uid != '' AND al.rfid_uid = s.rfid_uid)
-		WHERE s.id = ? AND DATE(al.timestamp) BETWEEN ? AND ?
+		WHERE s.id = ? AND al.timestamp >= ? AND al.timestamp < ?
 		  AND al.status != 'Pulang'
 	`
 	var hadir, terlambat, absent int
-	err := calc.db.QueryRow(query, studentID, startDate, endDate).Scan(&hadir, &terlambat, &absent)
+	err = calc.db.QueryRow(query, studentID, rangeStart, rangeEndExcl).Scan(&hadir, &terlambat, &absent)
 	if err != nil && err != sql.ErrNoRows {
 		return result, err
 	}
@@ -203,27 +215,40 @@ func (calc *AttendanceIndexCalculator) hasMissedWorkingDay(prevDate, currDate ti
 }
 
 func (calc *AttendanceIndexCalculator) calculateStreak(studentID, startDate, endDate string) (int, int) {
-	// Get all attendance dates for this student in the period
+	rangeStart, rangeEndExcl, err := shared.DateRangeStrings(startDate, endDate)
+	if err != nil {
+		return 0, 0
+	}
+	// Get all attendance dates for this student in the period using SARGable range
 	query := `
-		SELECT DISTINCT DATE(al.timestamp) as date
+		SELECT al.timestamp
 		FROM attendance_logs al
 		JOIN students s ON (al.student_id > 0 AND al.student_id = s.id) OR (al.rfid_uid != '' AND al.rfid_uid = s.rfid_uid)
-		WHERE s.id = ? AND DATE(al.timestamp) BETWEEN ? AND ?
+		WHERE s.id = ? AND al.timestamp >= ? AND al.timestamp < ?
 		  AND al.status IN ('Hadir', 'Datang', 'Terlambat')
-		ORDER BY date ASC
+		ORDER BY al.timestamp ASC
 	`
-	rows, err := calc.db.Query(query, studentID, startDate, endDate)
+	rows, err := calc.db.Query(query, studentID, rangeStart, rangeEndExcl)
 	if err != nil {
 		return 0, 0
 	}
 	defer rows.Close()
 
 	var dates []time.Time
+	seen := make(map[string]struct{})
 	for rows.Next() {
-		var dateStr string
-		rows.Scan(&dateStr)
-		date, _ := time.Parse("2006-01-02", dateStr)
-		dates = append(dates, date)
+		var tsStr string
+		if rows.Scan(&tsStr) != nil || len(tsStr) < 10 {
+			continue
+		}
+		dateStr := tsStr[:10]
+		if _, dup := seen[dateStr]; dup {
+			continue
+		}
+		if date, parseErr := time.Parse("2006-01-02", dateStr); parseErr == nil {
+			seen[dateStr] = struct{}{}
+			dates = append(dates, date)
+		}
 	}
 
 	if len(dates) == 0 {

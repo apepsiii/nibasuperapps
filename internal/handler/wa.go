@@ -2,9 +2,12 @@ package handler
 
 import (
 	"database/sql"
-	"net/http"
+	"fmt"
+	"strings"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 type WhatsAppLogEntry struct {
@@ -18,26 +21,47 @@ type WhatsAppLogEntry struct {
 
 func GetWhatsAppLogs(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		limit := c.QueryParam("limit")
-		if limit == "" {
-			limit = "100"
+		page := shared.ParsePageRequest(c, shared.DefaultPageLimit, true)
+		statusFilter := strings.TrimSpace(c.QueryParam("status"))
+
+		clauses := make([]string, 0, 2)
+		args := make([]interface{}, 0, 3)
+
+		if curClause, curArgs, err := shared.CursorCondition("id", page.Cursor, page.Desc); err == nil && curClause != "" {
+			clauses = append(clauses, curClause)
+			args = append(args, curArgs...)
+		}
+		if statusFilter != "" {
+			clauses = append(clauses, "status = ?")
+			args = append(args, statusFilter)
 		}
 
-		rows, err := db.Query("SELECT id, target, message, status, response, timestamp FROM whatsapp_logs ORDER BY id DESC LIMIT ?", limit)
+		whereSQL := ""
+		if len(clauses) > 0 {
+			whereSQL = " WHERE " + strings.Join(clauses, " AND ")
+		}
+		dir := "DESC"
+		if !page.Desc {
+			dir = "ASC"
+		}
+		query := fmt.Sprintf("SELECT id, COALESCE(target, ''), COALESCE(message, ''), COALESCE(status, ''), COALESCE(response, ''), COALESCE(timestamp, '') FROM whatsapp_logs%s ORDER BY id %s LIMIT ?", whereSQL, dir)
+		args = append(args, page.FetchLimit())
+
+		rows, err := db.Query(query, args...)
 		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
+			return shared.InternalError(c, err.Error())
 		}
 		defer rows.Close()
 
-		var logs []WhatsAppLogEntry
+		logs := make([]WhatsAppLogEntry, 0)
 		for rows.Next() {
 			var l WhatsAppLogEntry
-			var resp sql.NullString
-			rows.Scan(&l.ID, &l.Target, &l.Message, &l.Status, &resp, &l.Timestamp)
-			l.Response = resp.String
-			logs = append(logs, l)
+			if err := rows.Scan(&l.ID, &l.Target, &l.Message, &l.Status, &l.Response, &l.Timestamp); err == nil {
+				logs = append(logs, l)
+			}
 		}
 
-		return c.JSON(http.StatusOK, logs)
+		pageRes := shared.BuildKeysetPage(logs, page.Limit, func(l WhatsAppLogEntry) int64 { return int64(l.ID) })
+		return shared.OKPaginated(c, pageRes)
 	}
 }

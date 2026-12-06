@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 func UpdateAttendanceSettings(db *sql.DB) echo.HandlerFunc {
@@ -98,8 +100,14 @@ func ExportAttendance(db *sql.DB) echo.HandlerFunc {
 			args = append(args, dateVal)
 			filename = fmt.Sprintf("presensi_harian_%s.csv", dateVal)
 		case "monthly":
-			query = baseQuery + " AND strftime('%m', a.date) = ? AND strftime('%Y', a.date) = ? ORDER BY a.date ASC, a.timestamp ASC"
-			args = append(args, monthVal, yearVal)
+			mInt, mErr := strconv.Atoi(monthVal)
+			yInt, yErr := strconv.Atoi(yearVal)
+			if mErr != nil || yErr != nil || mInt < 1 || mInt > 12 || yInt <= 0 {
+				return c.String(http.StatusBadRequest, "Parameter bulan/tahun tidak valid")
+			}
+			mStart, mEnd := shared.HalfOpenMonthRange(yInt, time.Month(mInt))
+			query = baseQuery + " AND a.date >= ? AND a.date < ? ORDER BY a.date ASC, a.timestamp ASC"
+			args = append(args, mStart[:10], mEnd[:10])
 			filename = fmt.Sprintf("presensi_bulanan_%s_%s.csv", monthVal, yearVal)
 		case "custom":
 			query = baseQuery + " AND a.date BETWEEN ? AND ? ORDER BY a.date ASC, a.timestamp ASC"
@@ -162,25 +170,31 @@ func GetStudentCalendar(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Parameter tidak lengkap"})
 		}
 
+		monthInt, mErr := strconv.Atoi(month)
+		yearInt, yErr := strconv.Atoi(year)
+		if mErr != nil || yErr != nil || monthInt < 1 || monthInt > 12 || yearInt <= 0 {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Format bulan atau tahun tidak valid"})
+		}
+
 		var rfid string
-		err := db.QueryRow("SELECT rfid_uid FROM students WHERE id=?", studentID).Scan(&rfid)
+		err := db.QueryRow("SELECT COALESCE(rfid_uid, '') FROM students WHERE id=?", studentID).Scan(&rfid)
 		if err != nil {
 			return c.JSON(http.StatusNotFound, map[string]string{"message": "Siswa tidak ditemukan"})
 		}
 
+		mStart, mEnd := shared.HalfOpenMonthRange(yearInt, time.Month(monthInt))
 		query := `
 			SELECT status, timestamp, date
 			FROM attendance_logs
-			WHERE rfid_uid = ?
-			  AND strftime('%m', date) = ?
-			  AND strftime('%Y', date) = ?
+			WHERE ((student_id > 0 AND student_id = ?) OR (rfid_uid != '' AND rfid_uid = ?))
+			  AND date >= ?
+			  AND date < ?
 			ORDER BY timestamp ASC`
 
-		rows, err := db.Query(query, rfid, month, year)
+		rows, err := db.Query(query, studentID, rfid, mStart[:10], mEnd[:10])
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
 		}
-		defer rows.Close()
 
 		calendarData := make(map[int][]CalendarLog)
 
@@ -205,12 +219,11 @@ func GetStudentCalendar(db *sql.DB) echo.HandlerFunc {
 			}
 			calendarData[day] = append(calendarData[day], CalendarLog{Status: status, Time: timeOnly})
 		}
+		rows.Close()
 
 		totalPresent, totalLate, totalSick, totalPermission, totalAlpha := 0, 0, 0, 0, 0
 
-		monthInt, _ := strconv.Atoi(month)
 		monthType := time.Month(monthInt)
-		yearInt, _ := strconv.Atoi(year)
 
 		workingDays, _ := getWorkingDaysInMonth(db, yearInt, monthType)
 		holidaysMap, _ := getHolidaysForMonth(db, yearInt, monthType)
@@ -265,25 +278,31 @@ func GetStaffCalendar(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Parameter tidak lengkap"})
 		}
 
+		monthInt, mErr := strconv.Atoi(month)
+		yearInt, yErr := strconv.Atoi(year)
+		if mErr != nil || yErr != nil || monthInt < 1 || monthInt > 12 || yearInt <= 0 {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Format bulan atau tahun tidak valid"})
+		}
+
 		var rfid string
-		err := db.QueryRow("SELECT rfid_uid FROM staff WHERE id=?", staffID).Scan(&rfid)
+		err := db.QueryRow("SELECT COALESCE(rfid_uid, '') FROM staff WHERE id=?", staffID).Scan(&rfid)
 		if err != nil {
 			return c.JSON(http.StatusNotFound, map[string]string{"message": "Staff tidak ditemukan"})
 		}
 
+		mStart, mEnd := shared.HalfOpenMonthRange(yearInt, time.Month(monthInt))
 		query := `
 			SELECT status, timestamp, date
 			FROM attendance_logs
-			WHERE rfid_uid = ?
-			  AND strftime('%m', date) = ?
-			  AND strftime('%Y', date) = ?
+			WHERE ((staff_id > 0 AND staff_id = ?) OR (rfid_uid != '' AND rfid_uid = ?))
+			  AND date >= ?
+			  AND date < ?
 			ORDER BY timestamp ASC`
 
-		rows, err := db.Query(query, rfid, month, year)
+		rows, err := db.Query(query, staffID, rfid, mStart[:10], mEnd[:10])
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
 		}
-		defer rows.Close()
 
 		calendarData := make(map[int][]CalendarLog)
 
@@ -297,12 +316,11 @@ func GetStaffCalendar(db *sql.DB) echo.HandlerFunc {
 			}
 			calendarData[t.Day()] = append(calendarData[t.Day()], CalendarLog{Status: status, Time: timeOnly})
 		}
+		rows.Close()
 
 		totalPresent, totalLate, totalSick, totalPermission, totalAlpha := 0, 0, 0, 0, 0
 
-		monthInt, _ := strconv.Atoi(month)
 		monthType := time.Month(monthInt)
-		yearInt, _ := strconv.Atoi(year)
 
 		workingDays, _ := getWorkingDaysInMonth(db, yearInt, monthType)
 		holidaysMap, _ := getHolidaysForMonth(db, yearInt, monthType)
@@ -369,10 +387,11 @@ func getWorkingDaysInMonth(db *sql.DB, year int, month time.Month) (int, error) 
 }
 
 func getHolidaysForMonth(db *sql.DB, year int, month time.Month) (map[int]string, error) {
+	mStart, mEnd := shared.HalfOpenMonthRange(year, month)
 	query := `SELECT date, description FROM holidays
-	          WHERE strftime('%Y', date) = ? AND strftime('%m', date) = ?`
+	          WHERE date >= ? AND date < ?`
 
-	rows, err := db.Query(query, year, month)
+	rows, err := db.Query(query, mStart[:10], mEnd[:10])
 	if err != nil {
 		return nil, err
 	}
@@ -400,16 +419,35 @@ func GetDailyAttendance(db *sql.DB) echo.HandlerFunc {
 		if dateStr == "" {
 			dateStr = time.Now().Format("2006-01-02")
 		}
+		userType := c.QueryParam("user_type")
+		page := shared.ParsePageRequest(c, shared.DefaultPageLimit, true)
 
-		rows, err := db.Query(`
-			SELECT al.id, al.rfid_uid, al.user_name, al.user_type, al.status, al.method, al.timestamp, al.date, s.photo
+		query := `
+			SELECT al.id, COALESCE(al.rfid_uid, ''), COALESCE(al.user_name, ''), COALESCE(al.user_type, ''),
+			       COALESCE(al.status, ''), COALESCE(al.method, ''), COALESCE(al.timestamp, ''), COALESCE(al.date, ''),
+			       COALESCE(s.photo, '')
 			FROM attendance_logs al
 			LEFT JOIN students s ON (al.student_id > 0 AND al.student_id = s.id) OR (al.rfid_uid != '' AND al.rfid_uid = s.rfid_uid)
-			WHERE al.date = ?
-			ORDER BY al.timestamp DESC`, dateStr)
+			WHERE al.date = ?`
+		args := []interface{}{dateStr}
+		if userType != "" {
+			query += " AND al.user_type = ?"
+			args = append(args, userType)
+		}
+		if curClause, curArgs, err := shared.CursorCondition("al.id", page.Cursor, page.Desc); err == nil && curClause != "" {
+			query += " AND " + curClause
+			args = append(args, curArgs...)
+		}
+		dir := "DESC"
+		if !page.Desc {
+			dir = "ASC"
+		}
+		query += fmt.Sprintf(" ORDER BY al.id %s LIMIT ?", dir)
+		args = append(args, page.FetchLimit())
 
+		rows, err := db.Query(query, args...)
 		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
+			return shared.InternalError(c, err.Error())
 		}
 		defer rows.Close()
 
@@ -425,16 +463,16 @@ func GetDailyAttendance(db *sql.DB) echo.HandlerFunc {
 			Photo     string `json:"photo"`
 		}
 
-		var logs []AttendanceRow
+		logs := make([]AttendanceRow, 0)
 		for rows.Next() {
 			var l AttendanceRow
-			var photo sql.NullString
-			rows.Scan(&l.ID, &l.RFID, &l.UserName, &l.UserType, &l.Status, &l.Method, &l.Timestamp, &l.Date, &photo)
-			l.Photo = photo.String
-			logs = append(logs, l)
+			if err := rows.Scan(&l.ID, &l.RFID, &l.UserName, &l.UserType, &l.Status, &l.Method, &l.Timestamp, &l.Date, &l.Photo); err == nil {
+				logs = append(logs, l)
+			}
 		}
 
-		return c.JSON(http.StatusOK, logs)
+		pageRes := shared.BuildKeysetPage(logs, page.Limit, func(r AttendanceRow) int64 { return int64(r.ID) })
+		return shared.OKPaginated(c, pageRes)
 	}
 }
 

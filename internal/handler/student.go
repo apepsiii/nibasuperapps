@@ -299,35 +299,23 @@ func PromoteStudents(db *sql.DB) echo.HandlerFunc {
 		if len(req.StudentIDs) == 0 {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "No students selected"})
 		}
-
-		tx, err := db.Begin()
-		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Database transaction failed"})
+		if req.TargetClassID <= 0 {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Kelas tujuan wajib dipilih"})
 		}
 
-		query := "UPDATE students SET class_id = ? WHERE id IN ("
-		args := make([]interface{}, len(req.StudentIDs)+1)
-		args[0] = req.TargetClassID
-
-		for i, id := range req.StudentIDs {
-			if i > 0 {
-				query += ","
-			}
-			query += "?"
-			args[i+1] = id
-		}
-		query += ")"
-
-		_, err = tx.Exec(query, args...)
+		count, err := ProcessStudentPromotionTx(c.Request().Context(), db, PromotionRequest{
+			StudentIDs:    req.StudentIDs,
+			Action:        "promoted",
+			TargetClassID: req.TargetClassID,
+		})
 		if err != nil {
-			tx.Rollback()
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to promote students: " + err.Error()})
 		}
 
-		tx.Commit()
-		return c.JSON(http.StatusOK, map[string]string{
+		return c.JSON(http.StatusOK, map[string]interface{}{
 			"status":  "success",
 			"message": "Berhasil memindahkan siswa",
+			"count":   count,
 		})
 	}
 }

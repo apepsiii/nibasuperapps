@@ -435,15 +435,28 @@ func toIntVal(v interface{}) int {
 	}
 }
 
+// resolveActiveSemesterID returns the active semester row synced with academic_years,
+// falling back to semesters.is_active or 1.
+func resolveActiveSemesterID(db *sql.DB) int {
+	var activeSem int
+	if err := db.QueryRow(`
+		SELECT sem.id
+		FROM semesters sem
+		JOIN academic_years ay ON ay.id = sem.academic_year_id
+		WHERE ay.is_active = 1
+		ORDER BY sem.id DESC LIMIT 1`).Scan(&activeSem); err == nil && activeSem > 0 {
+		return activeSem
+	}
+	if err := db.QueryRow("SELECT id FROM semesters WHERE is_active = 1 ORDER BY id DESC LIMIT 1").Scan(&activeSem); err == nil && activeSem > 0 {
+		return activeSem
+	}
+	return 1
+}
+
 // RecalculateSingleStudentCompositeScore recalculates attendance, achievement, violation, and composite scores for a single student.
 func RecalculateSingleStudentCompositeScore(db *sql.DB, studentID int, semesterID int) error {
 	if semesterID <= 0 {
-		var activeSem int
-		if err := db.QueryRow("SELECT id FROM semesters WHERE is_active = 1 ORDER BY id DESC LIMIT 1").Scan(&activeSem); err == nil && activeSem > 0 {
-			semesterID = activeSem
-		} else {
-			semesterID = 1
-		}
+		semesterID = resolveActiveSemesterID(db)
 	}
 
 	var achPoints int
@@ -509,16 +522,10 @@ func AddAchievementPoint(db *sql.DB) echo.HandlerFunc {
 			}
 		}
 
-		semesterID := 1
+		semesterID := resolveActiveSemesterID(db)
 		if semStr := input["semester_id"]; semStr != "" {
 			if s, err := strconv.Atoi(semStr); err == nil && s > 0 {
 				semesterID = s
-			}
-		}
-		if semesterID <= 1 {
-			var activeSem int
-			if err := db.QueryRow("SELECT id FROM semesters WHERE is_active = 1 ORDER BY id DESC LIMIT 1").Scan(&activeSem); err == nil && activeSem > 0 {
-				semesterID = activeSem
 			}
 		}
 
@@ -655,16 +662,10 @@ func AddViolationPoint(db *sql.DB) echo.HandlerFunc {
 			}
 		}
 
-		semesterID := 1
+		semesterID := resolveActiveSemesterID(db)
 		if semStr := input["semester_id"]; semStr != "" {
 			if s, err := strconv.Atoi(semStr); err == nil && s > 0 {
 				semesterID = s
-			}
-		}
-		if semesterID <= 1 {
-			var activeSem int
-			if err := db.QueryRow("SELECT id FROM semesters WHERE is_active = 1 ORDER BY id DESC LIMIT 1").Scan(&activeSem); err == nil && activeSem > 0 {
-				semesterID = activeSem
 			}
 		}
 

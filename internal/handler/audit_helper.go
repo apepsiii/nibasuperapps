@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 // AuditLog represents an audit log entry
@@ -71,14 +73,16 @@ func GetConfigValue(db *sql.DB, key string, defaultValue string) string {
 
 // CheckRateLimit checks if user has exceeded daily rate limit
 func CheckRateLimit(db *sql.DB, username string, maxPerDay int) (bool, int, error) {
+	nowUTC := time.Now().UTC()
+	dayStart, dayEnd := shared.HalfOpenDateRange(nowUTC, nowUTC)
 	var todayCount int
 	err := db.QueryRow(`
 		SELECT COUNT(*) 
 		FROM student_achievement_points 
 		WHERE recorded_by = ? 
-		AND DATE(created_at) = DATE('now')
-		AND deleted_at IS NULL
-	`, username).Scan(&todayCount)
+		  AND created_at >= ? AND created_at < ?
+		  AND deleted_at IS NULL
+	`, username, dayStart, dayEnd).Scan(&todayCount)
 	
 	if err != nil {
 		return false, 0, err

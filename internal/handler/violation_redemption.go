@@ -42,12 +42,8 @@ func RecordViolation(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusNotFound, map[string]string{"error": "Rule pelanggaran tidak ditemukan"})
 		}
 
-		// Get current semester
-		var semesterID int
-		err = db.QueryRow("SELECT id FROM semesters WHERE is_active = 1 ORDER BY id DESC LIMIT 1").Scan(&semesterID)
-		if err != nil {
-			semesterID = 1
-		}
+		// Get current semester synced with active academic_years
+		semesterID := resolveActiveSemesterID(db)
 
 		// Count previous violations of the SAME rule for this student in this semester
 		// to determine escalation level (1, 2, or 3)
@@ -204,7 +200,7 @@ func SubmitRedemption(db *sql.DB) echo.HandlerFunc {
 
 		// Get current semester
 		if semesterID == 0 {
-			db.QueryRow("SELECT id FROM semesters WHERE is_active = 1 ORDER BY id DESC LIMIT 1").Scan(&semesterID)
+			semesterID = resolveActiveSemesterID(db)
 		}
 
 		// Insert redemption record

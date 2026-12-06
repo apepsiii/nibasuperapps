@@ -5830,7 +5830,8 @@
 
                 try {
                     const res = await fetch('/admin/wa-logs?limit=100');
-                    const logs = await res.json();
+                    const payload = await res.json();
+                    const logs = Array.isArray(payload) ? payload : (payload.data || []);
 
                     tbody.innerHTML = '';
                     if (!logs || logs.length === 0) {

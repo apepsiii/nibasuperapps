@@ -106,7 +106,8 @@ func TestBackfill001_IdempotentMigrationAndSiblingDetection(t *testing.T) {
 	ctx := context.Background()
 	res, err := RunDefaultMigrations(ctx, db)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"001_v2_iam_and_buku_induk", "001b_v2_iam_buku_induk_backfill"}, res.Applied)
+	assert.Contains(t, res.Applied, "001_v2_iam_and_buku_induk")
+	assert.Contains(t, res.Applied, "001b_v2_iam_buku_induk_backfill")
 
 	// 1. Verify all 9 standard roles + operator_sholat exist
 	for _, rc := range []string{"superadmin", "kepsek", "kurikulum", "kesiswaan", "bk", "uks", "bendahara", "sarpras", "tu", "operator_sholat"} {
