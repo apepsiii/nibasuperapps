@@ -373,6 +373,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.POST("/class/update/:id", handler.UpdateClass(db), requirePerm("academic.master.write"))
 	admin.DELETE("/class/:id", handler.DeleteClass(db), requirePerm("academic.master.write"))
 	admin.GET("/classes/json", handler.GetClassesJSON(db), requireAny("academic.master.read", "students.basic.read"))
+	admin.GET("/majors/json", handler.GetMajorsJSON(db), requireAny("academic.master.read", "students.basic.read", "ppdb.applicants.read", "ppdb.quotas.manage"))
 
 	admin.GET("/students/json", handler.GetStudentsJSON(db), requirePerm("students.basic.read"))
 	admin.GET("/students/dapodik-validator", studentsHandler.ValidateBatch, requirePerm("students.buku_induk.read"))

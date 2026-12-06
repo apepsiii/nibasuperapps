@@ -28,6 +28,10 @@ func TestV2Epic7_EraporSMK_TP_AutoDesc_ExcelRoundTrip_P5_PKL_And_AgentBridge(t *
 
 	_, err = app.DB.Exec(`INSERT INTO majors (id, name, code) VALUES (1, 'Teknik Komputer & Jaringan', 'TKJ')`)
 	require.NoError(t, err)
+
+	recMajors := doAuthRequest(t, e, http.MethodGet, "/admin/majors/json", adminCK, nil, true)
+	require.Equal(t, http.StatusOK, recMajors.Code)
+	assert.Contains(t, recMajors.Body.String(), "Teknik Komputer")
 	_, err = app.DB.Exec(`INSERT INTO classes (id, name, major_id, grade_level) VALUES (1, 'XI TKJ 1', 1, 'XI')`)
 	require.NoError(t, err)
 	_, err = app.DB.Exec(`INSERT INTO subjects (id, code, name, major_id, category) VALUES (1, 'TKJ-301', 'Administrasi Infrastruktur Jaringan', 1, 'muatan_kejuruan')`)

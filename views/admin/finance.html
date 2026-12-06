@@ -1,23 +1,23 @@
 {{template "admin_head" .}}
 <div class="space-y-6">
     <!-- Header & Tabs -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+    <div class="flex flex-col gap-3 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
         <div>
             <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">Keuangan &amp; Tagihan SPP</h1>
             <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Tagihan terikat tahun ajaran &amp; kelas, pembayaran parsial event, kwitansi A4/2, kartu SPP, dan Excel</p>
         </div>
-        <div class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/60 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60 overflow-x-auto">
-            <button type="button" onclick="switchFinanceTab('dashboard')" id="fin-tab-dashboard" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Dashboard</button>
-            <button type="button" onclick="switchFinanceTab('master')" id="fin-tab-master" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Master Tagihan</button>
-            <button type="button" onclick="switchFinanceTab('invoices')" id="fin-tab-invoices" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Tagihan &amp; Generate</button>
-            <button type="button" onclick="switchFinanceTab('checkout')" id="fin-tab-checkout" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Kasir &amp; Pembayaran</button>
-            <button type="button" onclick="switchFinanceTab('history')" id="fin-tab-history" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Riwayat &amp; Jurnal</button>
-            <button type="button" onclick="switchFinanceTab('tariffs')" id="fin-tab-tariffs" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Tarif &amp; Beasiswa</button>
-            <button type="button" onclick="switchFinanceTab('spp-card')" id="fin-tab-spp-card" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Kartu SPP</button>
-            <button type="button" onclick="switchFinanceTab('savings')" id="fin-tab-savings" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Tabungan Siswa</button>
-            <button type="button" onclick="switchFinanceTab('coa-rab')" id="fin-tab-coa-rab" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">COA &amp; RAB</button>
-            <button type="button" onclick="switchFinanceTab('gateway')" id="fin-tab-gateway" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Payment Gateway</button>
-            <button type="button" onclick="switchFinanceTab('reports')" id="fin-tab-reports" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all">Rekap &amp; Excel</button>
+        <div class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/60 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60 overflow-x-auto max-w-full">
+            <button type="button" onclick="switchFinanceTab('dashboard')" id="fin-tab-dashboard" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Dashboard</button>
+            <button type="button" onclick="switchFinanceTab('master')" id="fin-tab-master" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Master Tagihan</button>
+            <button type="button" onclick="switchFinanceTab('invoices')" id="fin-tab-invoices" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Tagihan &amp; Generate</button>
+            <button type="button" onclick="switchFinanceTab('checkout')" id="fin-tab-checkout" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Kasir &amp; Pembayaran</button>
+            <button type="button" onclick="switchFinanceTab('history')" id="fin-tab-history" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Riwayat &amp; Jurnal</button>
+            <button type="button" onclick="switchFinanceTab('tariffs')" id="fin-tab-tariffs" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Tarif &amp; Beasiswa</button>
+            <button type="button" onclick="switchFinanceTab('spp-card')" id="fin-tab-spp-card" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Kartu SPP</button>
+            <button type="button" onclick="switchFinanceTab('savings')" id="fin-tab-savings" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Tabungan Siswa</button>
+            <button type="button" onclick="switchFinanceTab('coa-rab')" id="fin-tab-coa-rab" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">COA &amp; RAB</button>
+            <button type="button" onclick="switchFinanceTab('gateway')" id="fin-tab-gateway" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Payment Gateway</button>
+            <button type="button" onclick="switchFinanceTab('reports')" id="fin-tab-reports" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Rekap &amp; Excel</button>
         </div>
     </div>
 
@@ -610,9 +610,9 @@
                     <input type="text" id="rab-dept" aria-label="Departemen RAB" placeholder="Departemen (mis. Sarpras, RPL)" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5">
                     <select id="rab-coa" aria-label="Akun COA RAB" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5"></select>
                     <input type="text" id="rab-title" aria-label="Judul Program RAB" placeholder="Judul Pos Anggaran..." class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5">
-                    <div class="flex gap-2">
-                        <input type="text" inputmode="numeric" id="rab-amount" aria-label="Pagu Anggaran RAB" placeholder="Pagu (Rp)" class="rupiah-input flex-1 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 font-mono">
-                        <button type="button" onclick="createDepartmentBudget()" class="px-3 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold">+ RAB</button>
+                    <div class="flex gap-2 min-w-0">
+                        <input type="text" inputmode="numeric" id="rab-amount" aria-label="Pagu Anggaran RAB" placeholder="Pagu (Rp)" class="rupiah-input flex-1 min-w-0 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 font-mono">
+                        <button type="button" onclick="createDepartmentBudget()" class="px-3 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold flex-shrink-0 whitespace-nowrap">+ RAB</button>
                     </div>
                 </div>
                 <div class="overflow-x-auto max-h-80 border border-zinc-200/80 dark:border-zinc-800 rounded-lg">
@@ -691,11 +691,11 @@
         if (sec) sec.classList.remove('hidden');
 
         document.querySelectorAll('.fin-tab-btn').forEach(btn => {
-            btn.className = 'fin-tab-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 transition-all';
+            btn.className = 'fin-tab-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 transition-all whitespace-nowrap flex-shrink-0';
         });
         const activeBtn = document.getElementById('fin-tab-' + tab);
         if (activeBtn) {
-            activeBtn.className = 'fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs transition-all';
+            activeBtn.className = 'fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs transition-all whitespace-nowrap flex-shrink-0';
         }
         if (tab === 'dashboard') loadFinanceDashboard();
         if (tab === 'history') { loadTransactions(); loadAccountingLedger(); loadFinanceActivityLogs(); }
