@@ -5,74 +5,198 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PPDB Online — SMK NIBA</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+        (function () {
+            const t = localStorage.getItem('theme');
+            if (t === 'dark') document.documentElement.classList.add('dark');
+        })();
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
-<body class="bg-[#fafafa] text-zinc-900 min-h-screen antialiased">
+<body class="bg-[#fafafa] dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 min-h-screen antialiased">
     <div class="max-w-3xl mx-auto px-4 py-8 space-y-6">
-        <header class="bg-white border border-zinc-200/80 rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <header class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-zinc-900 text-white">PPDB Online</span>
+                <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900">PPDB Online V2</span>
                 <h1 class="text-xl font-bold mt-2">Penerimaan Peserta Didik Baru</h1>
-                <p id="ppdbPeriodInfo" class="text-xs text-zinc-500 mt-0.5">Memuat informasi periode pendaftaran...</p>
+                <p id="ppdbPeriodInfo" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Memuat informasi periode pendaftaran...</p>
             </div>
-            <a href="/" class="px-3.5 py-2 rounded-lg border border-zinc-200 text-xs font-semibold hover:bg-zinc-100 text-center">← Beranda</a>
+            <a href="/" class="px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 text-center">← Beranda</a>
         </header>
 
+        <!-- Kuota Jurusan Tersedia -->
+        <section id="ppdbQuotaSection" class="hidden bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 shadow-xs space-y-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Informasi Kuota Jurusan &amp; Gelombang Aktif</h2>
+            <div id="ppdbQuotaGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+        </section>
+
         <!-- Form Pendaftaran -->
-        <section class="bg-white border border-zinc-200/80 rounded-2xl p-6 shadow-xs space-y-4">
+        <section class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-6 shadow-xs space-y-4">
             <h2 class="text-base font-bold">Formulir Pendaftaran Calon Siswa</h2>
             <form id="ppdbForm" onsubmit="submitPPDB(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
-                    <label for="ppdb-name" class="block text-xs font-semibold text-zinc-700 mb-1">Nama Lengkap *</label>
-                    <input type="text" id="ppdb-name" required class="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
+                    <label for="ppdb-name" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Nama Lengkap Calon Siswa *</label>
+                    <input type="text" id="ppdb-name" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
                 </div>
                 <div>
-                    <label for="ppdb-nisn" class="block text-xs font-semibold text-zinc-700 mb-1">NISN</label>
-                    <input type="text" id="ppdb-nisn" class="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
+                    <label for="ppdb-nisn" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">NISN</label>
+                    <input type="text" id="ppdb-nisn" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
                 </div>
                 <div>
-                    <label for="ppdb-phone" class="block text-xs font-semibold text-zinc-700 mb-1">No. HP / WhatsApp *</label>
-                    <input type="text" id="ppdb-phone" required class="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
+                    <label for="ppdb-phone" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">No. HP / WhatsApp Siswa *</label>
+                    <input type="text" id="ppdb-phone" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
                 </div>
                 <div>
-                    <label for="ppdb-school" class="block text-xs font-semibold text-zinc-700 mb-1">Asal Sekolah (SMP/MTs) *</label>
-                    <input type="text" id="ppdb-school" required class="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
+                    <label for="ppdb-guardian-name" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Nama Orang Tua / Wali</label>
+                    <input type="text" id="ppdb-guardian-name" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
                 </div>
                 <div>
-                    <label for="ppdb-major" class="block text-xs font-semibold text-zinc-700 mb-1">Pilihan Jurusan *</label>
-                    <select id="ppdb-major" required class="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
+                    <label for="ppdb-guardian-phone" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">No. HP / WhatsApp Orang Tua / Wali</label>
+                    <input type="text" id="ppdb-guardian-phone" placeholder="Jika kakak bersekolah di sini, diskon saudara otomatis terdeteksi" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
+                </div>
+                <div>
+                    <label for="ppdb-school" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Asal Sekolah (SMP/MTs) *</label>
+                    <input type="text" id="ppdb-school" list="feederSchoolsDatalist" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
+                    <datalist id="feederSchoolsDatalist"></datalist>
+                </div>
+                <div>
+                    <label for="ppdb-major" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Pilihan Jurusan *</label>
+                    <select id="ppdb-major" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
                         <option value="">-- Pilih Jurusan --</option>
                         {{range .Majors}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
                     </select>
                 </div>
+                <div>
+                    <label for="ppdb-wave" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Gelombang Pendaftaran</label>
+                    <select id="ppdb-wave" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
+                        <option value="1">Gelombang 1</option>
+                        <option value="2">Gelombang 2</option>
+                        <option value="3">Gelombang 3</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="ppdb-referrer" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Sumber Info / Rekomendasi</label>
+                    <input type="text" id="ppdb-referrer" placeholder="Media sosial, guru SMP, alumni..." class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="ppdb-allergies" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Catatan Alergi / Kesehatan Awal (Opsional, untuk UKS)</label>
+                    <input type="text" id="ppdb-allergies" placeholder="Mis. alergi seafood/obat tertentu, riwayat asma (kosongkan jika tidak ada)" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
+                </div>
+                <div class="sm:col-span-2 flex items-start gap-2 pt-1">
+                    <input type="checkbox" id="ppdb-privacy-consent" checked class="mt-0.5 rounded border-zinc-300">
+                    <label for="ppdb-privacy-consent" class="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Saya menyetujui pemrosesan data calon peserta didik &amp; orang tua untuk keperluan seleksi PPDB dan Buku Induk Dapodik sesuai UU Perlindungan Data Pribadi.
+                    </label>
+                </div>
                 <div class="sm:col-span-2 flex justify-end pt-2">
-                    <button type="submit" id="btnSubmitPPDB" class="px-5 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
+                    <button type="submit" id="btnSubmitPPDB" class="px-5 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
                         Kirim Pendaftaran
                     </button>
                 </div>
             </form>
         </section>
 
-        <!-- Cek Status Pendaftaran -->
-        <section class="bg-white border border-zinc-200/80 rounded-2xl p-6 shadow-xs space-y-3">
-            <h2 class="text-base font-bold">Cek Status Seleksi PPDB</h2>
+        <!-- Cek Status Pendaftaran & Unggah Dokumen -->
+        <section class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-6 shadow-xs space-y-4">
+            <h2 class="text-base font-bold">Cek Status Seleksi &amp; Unggah Berkas</h2>
             <div class="flex flex-wrap gap-2">
-                <input type="text" id="check-reg" aria-label="Nomor Pendaftaran" placeholder="Masukkan Nomor Pendaftaran (PPDB-...)" class="flex-1 min-w-[220px] bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
-                <button type="button" onclick="checkPPDBStatus()" class="px-4 py-2 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-xs font-semibold">Cek Status</button>
+                <input type="text" id="check-reg" aria-label="Nomor Pendaftaran" placeholder="Masukkan Nomor Pendaftaran (PPDB-...)" class="flex-1 min-w-[220px] bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
+                <button type="button" onclick="checkPPDBStatus()" class="px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold">Cek Status</button>
             </div>
             <div id="ppdbStatusResult" class="text-xs"></div>
+
+            <div class="pt-3 border-t border-zinc-200/80 dark:border-zinc-800 space-y-3">
+                <h3 class="text-xs font-bold text-zinc-700 dark:text-zinc-300">Unggah Dokumen Persyaratan (KK / Akta / SKL / Pas Foto / KIP)</h3>
+                <form id="ppdbDocForm" onsubmit="uploadPPDBDoc(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <input type="text" id="doc-phone" required placeholder="No. HP saat daftar *" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono">
+                    <select id="doc-type" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs">
+                        <option value="kk">Kartu Keluarga (KK)</option>
+                        <option value="akta_lahir">Akta Kelahiran</option>
+                        <option value="ijazah_skl">Ijazah / SKL</option>
+                        <option value="rapor_smp">Rapor SMP/MTs</option>
+                        <option value="pas_foto">Pas Foto</option>
+                        <option value="kip_pkh">Kartu KIP / PKH</option>
+                        <option value="bukti_bayar">Bukti Transfer</option>
+                        <option value="lainnya">Lainnya</option>
+                    </select>
+                    <input type="file" id="doc-file" accept=".jpg,.jpeg,.png,.webp,.pdf" required class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-1.5 text-[11px]">
+                    <button type="submit" id="btnUploadDoc" class="px-3.5 py-2 rounded-lg bg-zinc-900 dark:bg-zinc-50 text-white dark:text-zinc-900 text-xs font-semibold">Unggah Berkas</button>
+                </form>
+            </div>
         </section>
     </div>
 
     <script>
+        (function () {
+            function readCsrfCookie() {
+                const prefix = 'csrf_token=';
+                for (const p of document.cookie.split(';')) {
+                    const s = p.trim();
+                    if (s.startsWith(prefix)) return decodeURIComponent(s.slice(prefix.length));
+                }
+                return '';
+            }
+            const origFetch = window.fetch;
+            window.fetch = function (input, init) {
+                init = init || {};
+                const method = String(init.method || 'GET').toUpperCase();
+                if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+                    const tok = readCsrfCookie();
+                    if (tok) {
+                        const headers = new Headers(init.headers || {});
+                        if (!headers.has('X-CSRF-Token')) headers.set('X-CSRF-Token', tok);
+                        init.headers = headers;
+                    }
+                }
+                return origFetch(input, init);
+            };
+        })();
+
+        function escHtml(v) {
+            return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function formatRp(n) {
+            return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+        }
+
         async function loadActivePeriod() {
-            const res = await fetch('/api/ppdb/active');
-            const json = await res.json();
+            const [resActive, resOpt] = await Promise.all([
+                fetch('/api/ppdb/active'),
+                fetch('/api/ppdb/options')
+            ]);
+            const json = await resActive.json();
             const el = document.getElementById('ppdbPeriodInfo');
             if (json.period) {
                 el.textContent = `${json.period.title} • Tahun Ajaran ${json.period.academic_year}`;
             } else {
                 el.textContent = 'Pendaftaran PPDB belum dibuka saat ini.';
+            }
+
+            if (resOpt.ok) {
+                const opt = await resOpt.json();
+                const d = opt.data || {};
+                const quotas = d.quotas || [];
+                const sec = document.getElementById('ppdbQuotaSection');
+                const grid = document.getElementById('ppdbQuotaGrid');
+                if (quotas.length > 0) {
+                    sec.classList.remove('hidden');
+                    grid.innerHTML = quotas.map(q => `
+                        <div class="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="font-semibold">${escHtml(q.major_name)} <span class="text-[10px] font-mono text-zinc-500">Gel. ${q.wave_number}</span></div>
+                                ${q.reregistration_fee_amount > 0 ? `<div class="text-[11px] text-zinc-500 mt-0.5">Daftar Ulang: ${formatRp(q.reregistration_fee_amount)}</div>` : ''}
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold ${q.remaining_quota > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-rose-100 text-rose-700'}">
+                                Sisa ${q.remaining_quota}/${q.quota}
+                            </span>
+                        </div>`).join('');
+                }
+                const dl = document.getElementById('feederSchoolsDatalist');
+                if (dl && Array.isArray(d.feeder_schools)) {
+                    dl.innerHTML = d.feeder_schools.map(fs => `<option value="${escHtml(fs.name)}">`).join('');
+                }
             }
         }
 
@@ -88,15 +212,24 @@
                         name: document.getElementById('ppdb-name').value.trim(),
                         nisn: document.getElementById('ppdb-nisn').value.trim(),
                         phone: document.getElementById('ppdb-phone').value.trim(),
+                        guardian_name: document.getElementById('ppdb-guardian-name').value.trim(),
+                        guardian_phone: document.getElementById('ppdb-guardian-phone').value.trim(),
                         origin_school: document.getElementById('ppdb-school').value.trim(),
-                        major_id: parseInt(document.getElementById('ppdb-major').value, 10)
+                        major_id: parseInt(document.getElementById('ppdb-major').value, 10),
+                        wave_number: parseInt(document.getElementById('ppdb-wave').value || '1', 10),
+                        medical_allergies: document.getElementById('ppdb-allergies').value.trim(),
+                        referrer_label: document.getElementById('ppdb-referrer').value.trim(),
+                        privacy_consent: document.getElementById('ppdb-privacy-consent').checked
                     })
                 });
                 const json = await res.json();
                 if (res.ok) {
+                    const phoneVal = document.getElementById('ppdb-phone').value.trim();
                     document.getElementById('ppdbForm').reset();
                     document.getElementById('check-reg').value = json.reg_number;
+                    document.getElementById('doc-phone').value = phoneVal;
                     Swal.fire('Pendaftaran Berhasil', `Simpan nomor pendaftaran Anda: ${json.reg_number}`, 'success');
+                    checkPPDBStatus();
                 } else {
                     Swal.fire('Gagal', json.message || 'Gagal mengirim pendaftaran', 'error');
                 }
@@ -113,12 +246,53 @@
             const json = await res.json();
             if (res.ok && json.data) {
                 const d = json.data;
-                out.innerHTML = `<div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200 mt-2">
-                    <div><b>${d.name}</b> (${d.reg_number}) — ${d.major_name || '-'}</div>
-                    <div class="mt-1">Status Seleksi: <span class="px-2 py-0.5 rounded-full bg-zinc-900 text-white text-[10px] font-bold uppercase">${d.status}</span></div>
+                const invHtml = (d.invoices || []).length ? `
+                    <div class="mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-1">
+                        <div class="font-semibold">Tagihan PPDB:</div>
+                        ${d.invoices.map(i => `<div class="flex justify-between font-mono text-[11px]"><span>${escHtml(i.invoice_no)} (${escHtml(i.fee_type_name)})</span><span>${formatRp(i.amount)} · <b>${escHtml(i.status)}</b></span></div>`).join('')}
+                    </div>` : '';
+                const docHtml = (d.documents || []).length ? `
+                    <div class="mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-1">
+                        <div class="font-semibold">Berkas Terunggah (${d.documents.length}):</div>
+                        <div class="flex flex-wrap gap-1.5">${d.documents.map(doc => `<span class="px-2 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 text-[10px] font-mono">${escHtml(doc.doc_type)}: ${escHtml(doc.verification_status)}</span>`).join('')}</div>
+                    </div>` : '';
+                out.innerHTML = `<div class="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 mt-2 space-y-1">
+                    <div><b>${escHtml(d.name)}</b> (<span class="font-mono">${escHtml(d.reg_number)}</span>) — ${escHtml(d.major_name || '-')} Gel. ${d.wave_number || 1}</div>
+                    <div>Tahap Seleksi: <span class="px-2 py-0.5 rounded-full bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-[10px] font-bold uppercase">${escHtml(d.stage || d.status)}</span>
+                    ${d.offer_letter_no ? `<span class="ml-2 font-mono text-[11px] text-emerald-700 dark:text-emerald-400">Surat Diterima: ${escHtml(d.offer_letter_no)}</span>` : ''}</div>
+                    ${invHtml}${docHtml}
                 </div>`;
             } else {
-                out.innerHTML = `<div class="text-rose-600 mt-2">${json.message || 'Tidak ditemukan'}</div>`;
+                out.innerHTML = `<div class="text-rose-600 mt-2">${escHtml(json.message || 'Tidak ditemukan')}</div>`;
+            }
+        }
+
+        async function uploadPPDBDoc(e) {
+            e.preventDefault();
+            const reg = document.getElementById('check-reg').value.trim();
+            if (!reg) return Swal.fire('Perhatian', 'Masukkan Nomor Pendaftaran terlebih dahulu di kolom Cek Status', 'warning');
+            const fileInput = document.getElementById('doc-file');
+            if (!fileInput.files || !fileInput.files[0]) return;
+            const fd = new FormData();
+            fd.append('reg_number', reg);
+            fd.append('phone', document.getElementById('doc-phone').value.trim());
+            fd.append('doc_type', document.getElementById('doc-type').value);
+            fd.append('file', fileInput.files[0]);
+
+            const btn = document.getElementById('btnUploadDoc');
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/ppdb/documents', { method: 'POST', body: fd });
+                const json = await res.json();
+                if (res.ok) {
+                    fileInput.value = '';
+                    Swal.fire('Berhasil', 'Berkas berhasil diunggah dan menunggu verifikasi panitia', 'success');
+                    checkPPDBStatus();
+                } else {
+                    Swal.fire('Gagal', json.message || 'Gagal mengunggah berkas', 'error');
+                }
+            } finally {
+                btn.disabled = false;
             }
         }
 

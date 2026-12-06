@@ -1,49 +1,248 @@
 {{template "admin_head" .}}
 <div class="space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
         <div>
-            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">Manajemen PPDB Online</h1>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Kelola periode pendaftaran, verifikasi calon siswa, dan konversi pendaftar diterima menjadi siswa aktif</p>
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">Manajemen PPDB Online &amp; Auto-Billing</h1>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Kelola kuota jurusan/gelombang, verifikasi dokumen, Offer Letter, tagihan daftar ulang + diskon saudara kandung, dan konversi Buku Induk Dapodik</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            <input type="text" id="ppdb-new-title" aria-label="Judul Periode PPDB" placeholder="PPDB 2027/2028 Gel. 1" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
-            <button type="button" onclick="createPPDBPeriod()" class="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">
+            <input type="text" id="ppdb-new-title" aria-label="Judul Periode PPDB" placeholder="PPDB 2027/2028 Gel. 1" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
+            <button type="button" onclick="createPPDBPeriod()" class="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold">
                 + Buka Periode
             </button>
-            <a href="/ppdb" target="_blank" class="px-3.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-semibold">Form Publik ↗</a>
+            <a href="/ppdb" target="_blank" class="px-3.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold">Form Publik ↗</a>
         </div>
     </div>
 
-    <!-- Applicants Table -->
-    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="bg-zinc-50/80 dark:bg-zinc-900/80 border-b border-zinc-200/80 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
-                    <tr>
-                        <th class="px-4 py-3 text-[11px] font-semibold uppercase">No. Daftar</th>
-                        <th class="px-4 py-3 text-[11px] font-semibold uppercase">Nama &amp; NISN</th>
-                        <th class="px-4 py-3 text-[11px] font-semibold uppercase">Asal Sekolah</th>
-                        <th class="px-4 py-3 text-[11px] font-semibold uppercase">Jurusan</th>
-                        <th class="px-4 py-3 text-[11px] font-semibold uppercase text-center">Status</th>
-                        <th class="px-4 py-3 text-[11px] font-semibold uppercase text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody id="ppdbApplicantsBody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                    <tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Memuat data pendaftar...</td></tr>
-                </tbody>
-            </table>
+    <!-- KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+            <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Total Pendaftar</div>
+            <div id="kpi-total" class="text-2xl font-bold font-mono mt-1">0</div>
         </div>
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+            <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Diterima (Accepted)</div>
+            <div id="kpi-accepted" class="text-2xl font-bold font-mono mt-1 text-emerald-600 dark:text-emerald-400">0</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+            <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Lunas Daftar Ulang</div>
+            <div id="kpi-paid-rereg" class="text-2xl font-bold font-mono mt-1 text-blue-600 dark:text-blue-400">0</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+            <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Sudah Jadi Siswa</div>
+            <div id="kpi-enrolled" class="text-2xl font-bold font-mono mt-1 text-zinc-900 dark:text-zinc-100">0</div>
+        </div>
+        <div class="col-span-2 lg:col-span-1 bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+            <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Tagihan / Terbayar PPDB</div>
+            <div id="kpi-billing" class="text-xs font-bold font-mono mt-1.5">Rp 0 / Rp 0</div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-2">
+        <button type="button" id="tab-btn-applicants" onclick="switchPPDBTab('applicants')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900">
+            Pipeline Pendaftar
+        </button>
+        <button type="button" id="tab-btn-quotas" onclick="switchPPDBTab('quotas')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+            Kuota Jurusan &amp; Auto-Billing
+        </button>
+    </div>
+
+    <!-- TAB 1: Pipeline Pendaftar -->
+    <div id="panel-applicants" class="space-y-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 flex flex-wrap items-center gap-2.5">
+            <input type="text" id="filter-q" placeholder="Cari No. Daftar / NISN / Nama..." class="flex-1 min-w-[200px] bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+            <select id="filter-stage" onchange="loadPPDBApplicants()" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+                <option value="">Semua Tahap</option>
+                <option value="enquiry">Enquiry</option>
+                <option value="registered">Registered</option>
+                <option value="tested">Tested / Verified</option>
+                <option value="accepted">Accepted (Offer)</option>
+                <option value="paid_rereg">Paid Daftar Ulang</option>
+                <option value="enrolled">Enrolled (Siswa Aktif)</option>
+                <option value="rejected">Rejected</option>
+            </select>
+            <select id="filter-major" onchange="loadPPDBApplicants()" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+                <option value="">Semua Jurusan</option>
+            </select>
+            <button type="button" onclick="loadPPDBApplicants()" class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold">Terapkan</button>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-zinc-50/80 dark:bg-zinc-900/80 border-b border-zinc-200/80 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+                        <tr>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase">No. Daftar</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase">Nama &amp; NISN</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase">Asal Sekolah</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase">Jurusan</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase text-center">Berkas / Tagihan</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase text-center">Stage</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ppdbApplicantsBody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                        <tr><td colspan="7" class="px-4 py-8 text-center text-zinc-400">Memuat data pendaftar...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: Kuota Jurusan & Auto-Billing -->
+    <div id="panel-quotas" class="hidden space-y-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-4">
+            <h2 class="text-sm font-bold">Atur Kuota Jurusan, Gelombang &amp; Tarif Auto-Billing</h2>
+            <form id="quotaForm" onsubmit="savePPDBQuota(event)" class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+                <div>
+                    <label class="block font-semibold mb-1">Periode PPDB</label>
+                    <select id="q-period" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5"></select>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Jurusan</label>
+                    <select id="q-major" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5"></select>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Gelombang</label>
+                    <input type="number" id="q-wave" min="1" value="1" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 font-mono">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Kuota Diterima</label>
+                    <input type="number" id="q-quota" min="0" value="36" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 font-mono">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Biaya Daftar (Opsional)</label>
+                    <select id="q-reg-fee" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5">
+                        <option value="">-- Tidak Auto --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Biaya Daftar Ulang</label>
+                    <select id="q-rereg-fee" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5">
+                        <option value="">-- Tidak Auto --</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-3 lg:col-span-6 flex justify-end">
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 font-semibold">Simpan Kuota &amp; Tarif</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-zinc-50/80 dark:bg-zinc-900/80 border-b border-zinc-200/80 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+                        <tr>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase">Periode</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase">Jurusan &amp; Gel.</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase text-center">Okupansi (Diterima/Kuota)</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase">Auto-Billing Daftar</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase">Auto-Billing Daftar Ulang</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ppdbQuotasBody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                        <tr><td colspan="5" class="px-4 py-8 text-center text-zinc-400">Belum ada kuota PPDB dikonfigurasi.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detail, Verifikasi Dokumen, Auto-Billing & Konversi Modal -->
+<div id="ppdbDetailModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-xl text-xs">
+        <div class="flex items-start justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-3">
+            <div>
+                <h2 id="modalAppTitle" class="text-base font-bold text-zinc-900 dark:text-zinc-100">Detail Pendaftar PPDB</h2>
+                <p id="modalAppSub" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5"></p>
+            </div>
+            <button type="button" onclick="closePPDBDetail()" class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">Tutup</button>
+        </div>
+
+        <div id="modalAppBody" class="space-y-5"></div>
     </div>
 </div>
 
 <script>
     let ppdbClassesCache = [];
+    let ppdbRefsCache = { feeder_schools: [], fee_types: [], periods: [] };
+    let ppdbMajorsCache = [];
+    let currentDetailID = 0;
+
+    function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function rp(n) {
+        return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    }
+
+    function switchPPDBTab(tab) {
+        const isApp = tab === 'applicants';
+        document.getElementById('panel-applicants').classList.toggle('hidden', !isApp);
+        document.getElementById('panel-quotas').classList.toggle('hidden', isApp);
+        document.getElementById('tab-btn-applicants').className = isApp
+            ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900'
+            : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300';
+        document.getElementById('tab-btn-quotas').className = !isApp
+            ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900'
+            : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300';
+        if (!isApp) loadPPDBQuotas();
+    }
+
     async function initAdminPPDB() {
-        const cRes = await fetch('/admin/classes/json');
+        const [cRes, rRes, oRes] = await Promise.all([
+            fetch('/admin/classes/json'),
+            fetch('/admin/ppdb/references'),
+            fetch('/api/ppdb/options')
+        ]);
         const cJson = await cRes.json();
         ppdbClassesCache = Array.isArray(cJson) ? cJson : (cJson.data || []);
-        loadPPDBApplicants();
+
+        if (rRes.ok) {
+            const rJson = await rRes.json();
+            ppdbRefsCache = rJson.data || ppdbRefsCache;
+            const qp = document.getElementById('q-period');
+            if (qp) qp.innerHTML = (ppdbRefsCache.periods || []).map(p => `<option value="${p.id}">${esc(p.title)} (${esc(p.academic_year)})</option>`).join('');
+            const ftOpts = '<option value="">-- Tidak Auto --</option>' + (ppdbRefsCache.fee_types || []).map(f => `<option value="${f.id}">${esc(f.name)} (${rp(f.amount)})</option>`).join('');
+            document.getElementById('q-reg-fee').innerHTML = ftOpts;
+            document.getElementById('q-rereg-fee').innerHTML = ftOpts;
+        }
+
+        try {
+            const mRes = await fetch('/admin/majors/json');
+            if (mRes.ok) {
+                const mJson = await mRes.json();
+                ppdbMajorsCache = Array.isArray(mJson) ? mJson : (mJson.data || []);
+            }
+        } catch (_) {}
+        if (ppdbMajorsCache.length === 0 && oRes.ok) {
+            const oJson = await oRes.json();
+            const map = new Map();
+            ((oJson.data || {}).quotas || []).forEach(q => map.set(q.major_id, { id: q.major_id, name: q.major_name }));
+            ppdbMajorsCache = Array.from(map.values());
+        }
+        const mOpts = ppdbMajorsCache.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+        document.getElementById('q-major').innerHTML = mOpts;
+        document.getElementById('filter-major').innerHTML = '<option value="">Semua Jurusan</option>' + mOpts;
+
+        await Promise.all([loadPPDBOverview(), loadPPDBApplicants()]);
+    }
+
+    async function loadPPDBOverview() {
+        const res = await fetch('/admin/ppdb/overview');
+        if (!res.ok) return;
+        const json = await res.json();
+        const ov = json.data || {};
+        const sc = ov.stage_counts || {};
+        document.getElementById('kpi-total').textContent = ov.total_applicants || 0;
+        document.getElementById('kpi-accepted').textContent = sc.accepted || 0;
+        document.getElementById('kpi-paid-rereg').textContent = sc.paid_rereg || 0;
+        document.getElementById('kpi-enrolled').textContent = sc.enrolled || 0;
+        document.getElementById('kpi-billing').textContent = `${rp(ov.total_billed)} / ${rp(ov.total_paid)}`;
     }
 
     async function createPPDBPeriod() {
@@ -57,33 +256,100 @@
         if (res.ok) {
             document.getElementById('ppdb-new-title').value = '';
             Swal.fire('Berhasil', 'Periode PPDB dibuka', 'success');
+            initAdminPPDB();
+        }
+    }
+
+    async function loadPPDBQuotas() {
+        const res = await fetch('/admin/ppdb/quotas');
+        const json = await res.json();
+        const rows = json.data || [];
+        const tbody = document.getElementById('ppdbQuotasBody');
+        tbody.innerHTML = rows.length ? rows.map(q => `
+            <tr>
+                <td class="px-4 py-2.5">${esc(q.period_title)} <span class="font-mono text-zinc-400">(${esc(q.academic_year)})</span></td>
+                <td class="px-4 py-2.5 font-semibold">${esc(q.major_name)} <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800">Gel. ${q.wave_number}</span></td>
+                <td class="px-4 py-2.5 text-center font-mono">
+                    <span class="font-bold">${q.accepted_count} / ${q.quota}</span>
+                    <span class="text-[10px] block text-zinc-500">Sisa ${q.remaining_quota} · Total Daftar ${q.total_applicants}</span>
+                </td>
+                <td class="px-4 py-2.5">${q.registration_fee_name ? `${esc(q.registration_fee_name)} (${rp(q.registration_fee_amount)})` : '<span class="text-zinc-400">-</span>'}</td>
+                <td class="px-4 py-2.5">${q.reregistration_fee_name ? `${esc(q.reregistration_fee_name)} (${rp(q.reregistration_fee_amount)})` : '<span class="text-zinc-400">-</span>'}</td>
+            </tr>`).join('') : '<tr><td colspan="5" class="px-4 py-8 text-center text-zinc-400">Belum ada kuota jurusan dikonfigurasi.</td></tr>';
+    }
+
+    async function savePPDBQuota(e) {
+        e.preventDefault();
+        const regID = parseInt(document.getElementById('q-reg-fee').value || '0', 10);
+        const reregID = parseInt(document.getElementById('q-rereg-fee').value || '0', 10);
+        const payload = {
+            period_id: parseInt(document.getElementById('q-period').value, 10),
+            major_id: parseInt(document.getElementById('q-major').value, 10),
+            wave_number: parseInt(document.getElementById('q-wave').value || '1', 10),
+            quota: parseInt(document.getElementById('q-quota').value || '0', 10),
+            registration_fee_type_id: regID > 0 ? regID : null,
+            reregistration_fee_type_id: reregID > 0 ? reregID : null
+        };
+        const res = await fetch('/admin/ppdb/quotas', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (res.ok) {
+            Swal.fire('Tersimpan', 'Kuota jurusan & auto-billing diperbarui', 'success');
+            loadPPDBQuotas();
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal menyimpan kuota', 'error');
         }
     }
 
     async function loadPPDBApplicants() {
-        const res = await fetch('/admin/ppdb/applicants');
+        const params = new URLSearchParams();
+        const q = (document.getElementById('filter-q')?.value || '').trim();
+        const stage = document.getElementById('filter-stage')?.value || '';
+        const major = document.getElementById('filter-major')?.value || '';
+        if (q) params.set('q', q);
+        if (stage) params.set('stage', stage);
+        if (major) params.set('major_id', major);
+
+        const res = await fetch('/admin/ppdb/applicants?' + params.toString());
         const json = await res.json();
         const rows = json.data || [];
         const tbody = document.getElementById('ppdbApplicantsBody');
         tbody.innerHTML = rows.length ? rows.map(a => {
-            const converted = a.converted_student_id ? `<span class="text-[11px] font-semibold text-emerald-600">Sudah Jadi Siswa (#${a.converted_student_id})</span>` : '';
+            const converted = a.converted_student_id ? `<a href="/admin/student/${a.converted_student_id}" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">Siswa #${a.converted_student_id} ↗</a>` : '';
+            const stageColors = {
+                accepted: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
+                paid_rereg: 'bg-blue-100 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300',
+                enrolled: 'bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900',
+                rejected: 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+            };
+            const stCls = stageColors[a.stage] || 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300';
             return `
                 <tr>
-                    <td class="px-4 py-2.5 font-mono font-semibold text-zinc-800 dark:text-zinc-200">${a.reg_number}</td>
-                    <td class="px-4 py-2.5 font-semibold text-zinc-900 dark:text-zinc-100">${a.name}<div class="text-[10px] text-zinc-400">NISN: ${a.nisn || '-'} · ${a.phone || '-'}</div></td>
-                    <td class="px-4 py-2.5 text-zinc-600 dark:text-zinc-300">${a.origin_school || '-'}</td>
-                    <td class="px-4 py-2.5 text-zinc-700 dark:text-zinc-200">${a.major_name || '-'}</td>
-                    <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 dark:bg-zinc-800">${a.status}</span></td>
+                    <td class="px-4 py-2.5 font-mono font-semibold text-zinc-800 dark:text-zinc-200">${esc(a.reg_number)}<div class="text-[10px] text-zinc-400">Gel. ${a.wave_number || 1}</div></td>
+                    <td class="px-4 py-2.5 font-semibold text-zinc-900 dark:text-zinc-100">
+                        ${esc(a.name)}
+                        <div class="text-[10px] text-zinc-400 font-normal">NISN: ${esc(a.nisn || '-')} · ${esc(a.phone || '-')}</div>
+                        ${a.has_sibling_student_id ? '<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[10px]">Saudara Siswa Aktif</span>' : ''}
+                    </td>
+                    <td class="px-4 py-2.5 text-zinc-600 dark:text-zinc-300">${esc(a.origin_school || '-')}</td>
+                    <td class="px-4 py-2.5 text-zinc-700 dark:text-zinc-200">${esc(a.major_name || '-')}</td>
+                    <td class="px-4 py-2.5 text-center font-mono text-[11px]">
+                        <span>${a.valid_document_count || 0}/${a.document_count || 0} berkas</span>
+                        <div class="text-[10px] text-zinc-500">${rp(a.total_paid)} / ${rp(a.total_billed)}</div>
+                    </td>
+                    <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${stCls}">${esc(a.stage || a.status)}</span></td>
                     <td class="px-4 py-2.5 text-right space-x-1 whitespace-nowrap">
+                        <button type="button" onclick="openPPDBDetail(${a.id})" class="px-2.5 py-1 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-semibold">Detail</button>
                         ${!a.converted_student_id ? `
-                            <button type="button" onclick="setPPDBStatus(${a.id}, 'verified')" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[11px]">Verifikasi</button>
-                            <button type="button" onclick="setPPDBStatus(${a.id}, 'accepted')" class="px-2 py-1 rounded bg-emerald-600 text-white text-[11px] font-semibold">Terima</button>
-                            <button type="button" onclick="setPPDBStatus(${a.id}, 'rejected')" class="px-2 py-1 rounded bg-rose-600 text-white text-[11px]">Tolak</button>
-                            ${a.status === 'accepted' ? `<button type="button" onclick="convertPPDB(${a.id}, '${(a.nisn || '').replace(/'/g, '')}')" class="px-2.5 py-1 rounded bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-[11px] font-semibold">Konversi Siswa</button>` : ''}
+                            <button type="button" onclick="setPPDBStatus(${a.id}, 'accepted')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Terima</button>
+                            ${(a.stage === 'accepted' || a.stage === 'paid_rereg' || a.status === 'accepted') ? `<button type="button" onclick="convertPPDB(${a.id}, '${esc(a.nisn)}')" class="px-2.5 py-1 rounded bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-[11px] font-semibold">Konversi</button>` : ''}
                         ` : converted}
                     </td>
                 </tr>`;
-        }).join('') : '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Belum ada pendaftar PPDB.</td></tr>';
+        }).join('') : '<tr><td colspan="7" class="px-4 py-8 text-center text-zinc-400">Belum ada pendaftar PPDB.</td></tr>';
     }
 
     async function setPPDBStatus(id, status) {
@@ -92,24 +358,31 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status })
         });
-        if (res.ok) loadPPDBApplicants();
+        const json = await res.json();
+        if (!res.ok) return Swal.fire('Gagal', json.message || 'Gagal memperbarui status', 'error');
+        await Promise.all([loadPPDBApplicants(), loadPPDBOverview()]);
+        if (currentDetailID === id) openPPDBDetail(id);
     }
 
     async function convertPPDB(id, defaultNIS) {
-        const opts = ppdbClassesCache.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        const opts = ppdbClassesCache.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
         const { value: val } = await Swal.fire({
-            title: 'Konversi ke Siswa Aktif',
+            title: 'Konversi ke Buku Induk & Siswa Aktif',
             html: `<div class="space-y-2 text-left text-xs">
-                <label class="block font-semibold">Pilih Kelas Tujuan</label>
+                <label class="block font-semibold">Pilih Kelas Tujuan *</label>
                 <select id="swal-ppdb-class" class="swal2-select w-full m-0">${opts}</select>
                 <label class="block font-semibold mt-2">NIS Baru</label>
-                <input id="swal-ppdb-nis" class="swal2-input w-full m-0" value="${defaultNIS}">
+                <input id="swal-ppdb-nis" class="swal2-input w-full m-0" value="${esc(defaultNIS)}">
+                <label class="block font-semibold mt-2">No. KIP (Opsional)</label>
+                <input id="swal-ppdb-kip" class="swal2-input w-full m-0" placeholder="Kosongkan jika bukan penerima KIP">
             </div>`,
             showCancelButton: true,
             confirmButtonText: 'Konversi Sekarang',
             preConfirm: () => ({
                 class_id: parseInt(document.getElementById('swal-ppdb-class').value || '0', 10),
-                nis: document.getElementById('swal-ppdb-nis').value.trim()
+                nis: document.getElementById('swal-ppdb-nis').value.trim(),
+                kip_number: document.getElementById('swal-ppdb-kip').value.trim(),
+                has_kip: Boolean(document.getElementById('swal-ppdb-kip').value.trim())
             })
         });
         if (!val || !val.class_id) return;
@@ -120,7 +393,150 @@
         });
         const json = await res.json();
         Swal.fire(res.ok ? 'Berhasil' : 'Gagal', json.message || '', res.ok ? 'success' : 'error');
-        if (res.ok) loadPPDBApplicants();
+        if (res.ok) {
+            closePPDBDetail();
+            loadPPDBApplicants();
+            loadPPDBOverview();
+        }
+    }
+
+    async function openPPDBDetail(id) {
+        currentDetailID = id;
+        const res = await fetch(`/admin/ppdb/applicants/${id}`);
+        if (!res.ok) return;
+        const json = await res.json();
+        const a = json.data;
+        document.getElementById('modalAppTitle').textContent = `${a.name} (${a.reg_number})`;
+        document.getElementById('modalAppSub').textContent = `${a.major_name || '-'} · Gelombang ${a.wave_number} · Stage: ${a.stage}`;
+
+        const sibHtml = a.detected_sibling ? `
+            <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-200">
+                <b>Saudara Kandung Terdeteksi (${esc(a.detected_sibling.match_source)}):</b>
+                ${esc(a.detected_sibling.name)} (NIS ${esc(a.detected_sibling.nis)} · ${esc(a.detected_sibling.class_name || '-')}) — berhak potongan saudara kandung.
+            </div>` : '';
+
+        const docsHtml = (a.documents || []).length ? a.documents.map(d => `
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg border border-zinc-200 dark:border-zinc-800">
+                <div>
+                    <span class="font-mono font-semibold uppercase">${esc(d.doc_type)}</span>
+                    <a href="${esc(d.file_url)}" target="_blank" class="ml-2 text-blue-600 dark:text-blue-400 underline">Lihat File ↗</a>
+                    <span class="ml-2 px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px]">${esc(d.verification_status)}</span>
+                </div>
+                <div class="space-x-1">
+                    <button type="button" onclick="verifyPPDBDoc(${d.id}, 'valid')" class="px-2 py-1 rounded bg-emerald-600 text-white text-[11px]">Valid</button>
+                    <button type="button" onclick="verifyPPDBDoc(${d.id}, 'invalid')" class="px-2 py-1 rounded bg-rose-600 text-white text-[11px]">Tolak</button>
+                </div>
+            </div>`).join('') : '<div class="text-zinc-400">Belum ada dokumen diunggah.</div>';
+
+        const invsHtml = (a.invoices || []).length ? a.invoices.map(i => `
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg border border-zinc-200 dark:border-zinc-800">
+                <div>
+                    <span class="font-mono font-semibold">${esc(i.invoice_no)}</span> — ${esc(i.fee_type_name)}
+                    <div class="text-[10px] text-zinc-500">Bruto: ${rp(i.gross_amount)} · Diskon: ${rp(i.discount_amount)} ${i.discount_reason ? '(' + esc(i.discount_reason) + ')' : ''}</div>
+                </div>
+                <div class="flex items-center gap-2 font-mono">
+                    <span class="font-bold">${rp(i.amount)} (Lunas: ${rp(i.paid_amount)})</span>
+                    ${i.status !== 'paid' ? `<button type="button" onclick="payPPDBInvoice(${i.id}, ${i.amount - i.paid_amount})" class="px-2.5 py-1 rounded bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 font-sans text-[11px] font-semibold">Bayar Tunai</button>` : '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-sans">PAID</span>'}
+                </div>
+            </div>`).join('') : '<div class="text-zinc-400">Belum ada tagihan PPDB.</div>';
+
+        const feeOpts = (ppdbRefsCache.fee_types || []).map(f => `<option value="${f.id}">${esc(f.name)} (${rp(f.amount)})</option>`).join('');
+
+        document.getElementById('modalAppBody').innerHTML = `
+            ${sibHtml}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-zinc-50 dark:bg-zinc-950 p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800">
+                <div><span class="text-zinc-500 block">Wali / Orang Tua</span><b>${esc(a.guardian_name || '-')}</b> (${esc(a.guardian_phone || a.phone || '-')})</div>
+                <div><span class="text-zinc-500 block">Asal Sekolah</span><b>${esc(a.origin_school || '-')}</b></div>
+                <div><span class="text-zinc-500 block">Catatan Alergi (UKS)</span><b>${esc(a.medical_allergies || 'Tidak ada')}</b></div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="advanceStageModal(${a.id}, 'tested')" class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 font-semibold">Tandai Sudah Tes</button>
+                <button type="button" onclick="advanceStageModal(${a.id}, 'accepted')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold">Terima &amp; Auto-Billing</button>
+                ${a.offer_letter_no ? `<a href="/admin/ppdb/applicants/${a.id}/offer-letter" target="_blank" class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 font-semibold">Cetak Offer Letter (${esc(a.offer_letter_no)}) ↗</a>` : ''}
+                ${!a.converted_student_id && (a.stage === 'accepted' || a.stage === 'paid_rereg' || a.status === 'accepted') ? `<button type="button" onclick="convertPPDB(${a.id}, '${esc(a.nisn)}')" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 font-semibold">Konversi Buku Induk &amp; Siswa</button>` : ''}
+            </div>
+            <div class="space-y-2">
+                <h3 class="font-bold">Dokumen Persyaratan</h3>
+                ${docsHtml}
+            </div>
+            <div class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold">Tagihan PPDB</h3>
+                    <div class="flex items-center gap-1.5">
+                        <select id="manual-inv-fee" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded px-2 py-1 text-[11px]">${feeOpts}</select>
+                        <button type="button" onclick="generateManualPPDBInvoice(${a.id})" class="px-2.5 py-1 rounded bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-[11px] font-semibold">+ Terbitkan Tagihan</button>
+                    </div>
+                </div>
+                ${invsHtml}
+            </div>`;
+        document.getElementById('ppdbDetailModal').classList.remove('hidden');
+    }
+
+    function closePPDBDetail() {
+        currentDetailID = 0;
+        document.getElementById('ppdbDetailModal').classList.add('hidden');
+    }
+
+    async function advanceStageModal(id, stage) {
+        const res = await fetch(`/admin/ppdb/applicants/${id}/stage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ stage, auto_bill: true, issue_offer_letter: true })
+        });
+        const json = await res.json();
+        if (!res.ok) return Swal.fire('Gagal', json.message || 'Gagal ubah tahap', 'error');
+        Swal.fire('Berhasil', 'Tahap pendaftar diperbarui', 'success');
+        loadPPDBApplicants();
+        loadPPDBOverview();
+        openPPDBDetail(id);
+    }
+
+    async function verifyPPDBDoc(docID, status) {
+        let note = '';
+        if (status === 'invalid') {
+            const { value } = await Swal.fire({ title: 'Alasan Penolakan Berkas', input: 'text', showCancelButton: true });
+            if (value === undefined) return;
+            note = value || 'Berkas tidak terbaca/tidak sesuai';
+        }
+        const res = await fetch(`/admin/ppdb/documents/${docID}/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ verification_status: status, rejection_note: note })
+        });
+        if (res.ok && currentDetailID) {
+            loadPPDBApplicants();
+            openPPDBDetail(currentDetailID);
+        }
+    }
+
+    async function generateManualPPDBInvoice(applicantID) {
+        const feeID = parseInt(document.getElementById('manual-inv-fee')?.value || '0', 10);
+        if (!feeID) return;
+        const res = await fetch(`/admin/ppdb/applicants/${applicantID}/generate-invoice`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fee_type_id: feeID })
+        });
+        const json = await res.json();
+        if (!res.ok) return Swal.fire('Gagal', json.message || 'Gagal menerbitkan tagihan', 'error');
+        Swal.fire('Berhasil', 'Tagihan PPDB diterbitkan', 'success');
+        loadPPDBApplicants();
+        loadPPDBOverview();
+        openPPDBDetail(applicantID);
+    }
+
+    async function payPPDBInvoice(invoiceID, remaining) {
+        const res = await fetch('/admin/finance/payments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ invoice_id: invoiceID, amount: remaining, method: 'cash' })
+        });
+        const json = await res.json();
+        if (!res.ok) return Swal.fire('Gagal', json.message || 'Gagal mencatat pembayaran', 'error');
+        Swal.fire('Lunas', `Kwitansi ${json.receipt_no} tercatat`, 'success');
+        loadPPDBApplicants();
+        loadPPDBOverview();
+        if (currentDetailID) openPPDBDetail(currentDetailID);
     }
 
     document.addEventListener('DOMContentLoaded', initAdminPPDB);

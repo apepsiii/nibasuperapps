@@ -15,6 +15,7 @@ import (
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/handler"
 	appMiddleware "nibasuperapps/internal/middleware"
+	v2Admissions "nibasuperapps/internal/modules/admissions"
 	v2Finance "nibasuperapps/internal/modules/finance"
 	v2HR "nibasuperapps/internal/modules/hr"
 	"nibasuperapps/internal/modules/iam"
@@ -140,6 +141,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	hrHandler := v2HR.NewHandler(db)
 	pastoralHandler := v2Pastoral.NewHandler(db)
 	financeHandler := v2Finance.NewHandler(db)
+	admissionsHandler := v2Admissions.NewHandler(db, storageService)
 
 	// SEC-09: Secure IP Extraction against IP spoofing via X-Forwarded-For / X-Real-IP headers
 	e.IPExtractor = echo.ExtractIPDirect()
@@ -509,12 +511,22 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.DELETE("/finance/budgets/:id", financeHandler.DeleteBudget, requirePerm("finance.budget.manage"))
 
 	admin.GET("/ppdb", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "ppdb_admin.html", map[string]interface{}{"PageTitle": "PPDB Online"})
+		return c.Render(http.StatusOK, "ppdb_admin.html", map[string]interface{}{"PageTitle": "PPDB Online & Auto-Billing"})
 	}, requirePerm("ppdb.applicants.read"))
+	admin.GET("/ppdb/overview", admissionsHandler.GetOverview, requirePerm("ppdb.applicants.read"))
+	admin.GET("/ppdb/references", admissionsHandler.ListReferences, requirePerm("ppdb.applicants.read"))
 	admin.POST("/ppdb/periods", handler.AdminCreatePPDBPeriod(db), requirePerm("ppdb.applicants.write"))
-	admin.GET("/ppdb/applicants", handler.AdminListPPDBApplicants(db), requirePerm("ppdb.applicants.read"))
+	admin.GET("/ppdb/quotas", admissionsHandler.ListQuotas, requireAny("ppdb.applicants.read", "ppdb.quotas.manage"))
+	admin.POST("/ppdb/quotas", admissionsHandler.UpsertQuota, requirePerm("ppdb.quotas.manage"))
+	admin.GET("/ppdb/applicants", admissionsHandler.ListApplicants, requirePerm("ppdb.applicants.read"))
+	admin.GET("/ppdb/applicants/:id", admissionsHandler.GetApplicantDetail, requirePerm("ppdb.applicants.read"))
 	admin.POST("/ppdb/applicants/:id/status", handler.AdminUpdatePPDBStatus(db), requirePerm("ppdb.applicants.write"))
-	admin.POST("/ppdb/applicants/:id/convert", handler.AdminConvertPPDBToStudent(db), requirePerm("ppdb.applicants.write"))
+	admin.POST("/ppdb/applicants/:id/stage", admissionsHandler.AdvanceStage, requirePerm("ppdb.applicants.write"))
+	admin.POST("/ppdb/applicants/:id/generate-invoice", admissionsHandler.GenerateApplicantInvoice, requireAny("ppdb.quotas.manage", "finance.invoices.write"))
+	admin.POST("/ppdb/applicants/:id/documents", admissionsHandler.AdminUploadDocument, requirePerm("ppdb.applicants.write"))
+	admin.POST("/ppdb/documents/:doc_id/verify", admissionsHandler.VerifyDocument, requirePerm("ppdb.applicants.write"))
+	admin.POST("/ppdb/applicants/:id/convert", admissionsHandler.ConvertApplicant, requirePerm("ppdb.applicants.write"))
+	admin.GET("/ppdb/applicants/:id/offer-letter", admissionsHandler.RenderOfferLetter, requirePerm("ppdb.applicants.read"))
 
 	// Attendance, Face Registration & Prayer
 	admin.GET("/attendance", app.AttendancePageHandler, requirePerm("attendance.logs.read"))
@@ -893,8 +905,10 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	})
 	e.POST("/api/student/login", handler.StudentLogin(db), appMiddleware.AuthRateLimiter())
 	e.GET("/api/ppdb/active", handler.PublicGetActivePPDB(db))
+	e.GET("/api/ppdb/options", admissionsHandler.PublicListOptions)
 	e.POST("/api/ppdb/register", handler.PublicSubmitPPDB(db))
-	e.GET("/api/ppdb/status", handler.PublicCheckPPDBStatus(db))
+	e.GET("/api/ppdb/status", admissionsHandler.PublicCheckStatus)
+	e.POST("/api/ppdb/documents", admissionsHandler.PublicUploadDocument)
 	e.GET("/ppdb", func(c echo.Context) error {
 		type majorOpt struct {
 			ID   int

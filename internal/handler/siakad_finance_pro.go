@@ -473,6 +473,12 @@ func AdminListInvoices(db *sql.DB) echo.HandlerFunc {
 			query += " AND inv.student_id = ?"
 			args = append(args, sid)
 		}
+		if paidStr := strings.TrimSpace(c.QueryParam("ppdb_applicant_id")); paidStr != "" {
+			if ppdbID, err := strconv.Atoi(paidStr); err == nil && ppdbID > 0 {
+				query += " AND inv.ppdb_applicant_id = ?"
+				args = append(args, ppdbID)
+			}
+		}
 		if q != "" {
 			like := "%" + q + "%"
 			query += " AND (inv.invoice_no LIKE ? OR s.name LIKE ? OR s.nis LIKE ? OR pa.name LIKE ? OR pa.reg_number LIKE ?)"
@@ -564,6 +570,10 @@ func recordFinanceActivity(db *sql.DB, c echo.Context, action, entityType string
 }
 
 func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy string, items []checkoutItem) (string, int64, string, error) {
+	return executeCheckoutForPayerTx(db, studentID, 0, method, note, recordedBy, items)
+}
+
+func executeCheckoutForPayerTx(db *sql.DB, studentID, ppdbApplicantID int, method, note, recordedBy string, items []checkoutItem) (string, int64, string, error) {
 	if len(items) == 0 {
 		return "", 0, "", fmt.Errorf("pilih minimal satu tagihan")
 	}
@@ -589,9 +599,18 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 		totalPay += it.Amount
 	}
 
+	var studentIDArg interface{}
+	if studentID > 0 {
+		studentIDArg = studentID
+	}
+	var ppdbIDArg interface{}
+	if ppdbApplicantID > 0 {
+		ppdbIDArg = ppdbApplicantID
+	}
+
 	receiptNo := fmt.Sprintf("KWT-%s-%s", time.Now().Format("20060102"), randomHex(3))
-	resTx, err := tx.Exec(`INSERT INTO payment_transactions (receipt_no, student_id, total_amount, method, note, recorded_by) VALUES (?, ?, ?, ?, ?, ?)`,
-		receiptNo, studentID, totalPay, method, strings.TrimSpace(note), recordedBy)
+	resTx, err := tx.Exec(`INSERT INTO payment_transactions (receipt_no, student_id, ppdb_applicant_id, total_amount, method, note, recorded_by) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		receiptNo, studentIDArg, ppdbIDArg, totalPay, method, strings.TrimSpace(note), recordedBy)
 	if err != nil {
 		tx.Rollback()
 		return "", 0, "", fmt.Errorf("gagal membuat header transaksi")
@@ -599,14 +618,15 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 	txID, _ := resTx.LastInsertId()
 
 	lastStatus := "partial"
+	paidPPDBIDs := make(map[int]bool)
 	for _, it := range items {
-		var invStudentID, allowPartial int
+		var invStudentID, invPPDBID, allowPartial int
 		var totalAmt, paidAmt, minInst int64
 		err := tx.QueryRow(`
-			SELECT COALESCE(inv.student_id, 0), inv.amount, inv.paid_amount, COALESCE(ft.allow_partial,0), COALESCE(ft.min_installment,0)
+			SELECT COALESCE(inv.student_id, 0), COALESCE(inv.ppdb_applicant_id, 0), inv.amount, inv.paid_amount, COALESCE(ft.allow_partial,0), COALESCE(ft.min_installment,0)
 			FROM student_invoices inv
 			JOIN fee_types ft ON ft.id = inv.fee_type_id
-			WHERE inv.id = ?`, it.InvoiceID).Scan(&invStudentID, &totalAmt, &paidAmt, &allowPartial, &minInst)
+			WHERE inv.id = ?`, it.InvoiceID).Scan(&invStudentID, &invPPDBID, &totalAmt, &paidAmt, &allowPartial, &minInst)
 		if err != nil {
 			tx.Rollback()
 			return "", 0, "", fmt.Errorf("tagihan #%d tidak ditemukan", it.InvoiceID)
@@ -614,6 +634,10 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 		if studentID > 0 && invStudentID != studentID {
 			tx.Rollback()
 			return "", 0, "", fmt.Errorf("tagihan #%d bukan milik siswa tersebut", it.InvoiceID)
+		}
+		if studentID == 0 && ppdbApplicantID > 0 && invPPDBID != ppdbApplicantID {
+			tx.Rollback()
+			return "", 0, "", fmt.Errorf("tagihan #%d bukan milik pendaftar PPDB tersebut", it.InvoiceID)
 		}
 		remaining := totalAmt - paidAmt
 		if remaining <= 0 {
@@ -643,6 +667,9 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 		newStatus := "partial"
 		if newPaid >= totalAmt {
 			newStatus = "paid"
+			if invPPDBID > 0 {
+				paidPPDBIDs[invPPDBID] = true
+			}
 		}
 		lastStatus = newStatus
 
@@ -654,6 +681,14 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 		if _, err := tx.Exec(`UPDATE student_invoices SET paid_amount = ?, status = ? WHERE id = ?`, newPaid, newStatus, it.InvoiceID); err != nil {
 			tx.Rollback()
 			return "", 0, "", fmt.Errorf("gagal memperbarui saldo tagihan")
+		}
+	}
+
+	// If all PPDB invoices for an accepted applicant are now paid, transition stage to paid_rereg.
+	for pid := range paidPPDBIDs {
+		var unpaidCnt int
+		if err := tx.QueryRow(`SELECT COUNT(*) FROM student_invoices WHERE ppdb_applicant_id = ? AND status != 'paid'`, pid).Scan(&unpaidCnt); err == nil && unpaidCnt == 0 {
+			_, _ = tx.Exec(`UPDATE ppdb_applicants SET stage = 'paid_rereg' WHERE id = ? AND stage = 'accepted'`, pid)
 		}
 	}
 
@@ -761,11 +796,11 @@ func AdminRecordPayment(db *sql.DB) echo.HandlerFunc {
 		if err := c.Bind(&req); err != nil || req.InvoiceID <= 0 || req.Amount <= 0 {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "ID tagihan dan nominal pembayaran harus valid"})
 		}
-		var studentID int
-		if err := db.QueryRow(`SELECT COALESCE(student_id, 0) FROM student_invoices WHERE id = ?`, req.InvoiceID).Scan(&studentID); err != nil {
+		var studentID, ppdbApplicantID int
+		if err := db.QueryRow(`SELECT COALESCE(student_id, 0), COALESCE(ppdb_applicant_id, 0) FROM student_invoices WHERE id = ?`, req.InvoiceID).Scan(&studentID, &ppdbApplicantID); err != nil {
 			return c.JSON(http.StatusNotFound, map[string]string{"message": "Tagihan tidak ditemukan"})
 		}
-		receiptNo, txID, invStatus, err := executeCheckoutTx(db, studentID, req.Method, "", req.RecordedBy, []checkoutItem{{InvoiceID: req.InvoiceID, Amount: req.Amount}})
+		receiptNo, txID, invStatus, err := executeCheckoutForPayerTx(db, studentID, ppdbApplicantID, req.Method, "", req.RecordedBy, []checkoutItem{{InvoiceID: req.InvoiceID, Amount: req.Amount}})
 		if err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": err.Error()})
 		}
