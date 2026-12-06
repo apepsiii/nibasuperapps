@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk Portal Orang Tua / Wali — SMK NIBA</title>
+    <script>
+        (function () {
+            const t = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', t);
+            if (t === 'dark') document.documentElement.classList.add('dark');
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: ['class', '[data-theme="dark"]'] };</script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="min-h-screen bg-[#fafafa] dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-sm overflow-hidden">
+        <div class="p-6 text-white space-y-2" style="background: linear-gradient(135deg, #1A0B2E 0%, #2E1065 60%, #4C1D95 100%);">
+            <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/15 text-purple-100 border border-white/20">PORTAL WALI MURID</span>
+                <button type="button" onclick="toggleTheme()" aria-label="Ganti Tema" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-purple-100">
+                    <i data-lucide="moon" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <h1 class="text-xl font-bold tracking-tight pt-1">SMK NIBA — Keluarga &amp; Wali</h1>
+            <p class="text-xs text-purple-200">Pantau kehadiran, tagihan SPP &amp; bayar QRIS/VA, rapor terbit, dan pesan jadwal konsultasi guru.</p>
+        </div>
+
+        <form onsubmit="submitParentLogin(event)" class="p-6 space-y-4 text-xs">
+            <div id="loginErrBox" class="hidden p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-medium"></div>
+
+            <div>
+                <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1" for="p-phone">Nomor WhatsApp / HP Terdaftar</label>
+                <input id="p-phone" type="tel" required placeholder="0812xxxxxxxx"
+                    class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
+            </div>
+
+            <div>
+                <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1" for="p-pin">PIN Portal Orang Tua</label>
+                <input id="p-pin" type="password" required placeholder="Masukkan PIN"
+                    class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
+            </div>
+
+            <button id="btnParentLogin" type="submit"
+                class="w-full py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 font-semibold text-sm transition-colors">
+                Masuk ke Portal Wali
+            </button>
+
+            <div class="pt-3 border-t border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between text-[11px] text-zinc-500">
+                <a href="/student/login" class="hover:text-zinc-900 dark:hover:text-zinc-100 underline">Login Siswa / Magic Link</a>
+                <a href="/ppdb" class="hover:text-zinc-900 dark:hover:text-zinc-100 underline">Info PPDB</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            localStorage.setItem('theme', cur);
+            document.documentElement.setAttribute('data-theme', cur);
+            document.documentElement.classList.toggle('dark', cur === 'dark');
+        }
+
+        async function submitParentLogin(e) {
+            e.preventDefault();
+            const errBox = document.getElementById('loginErrBox');
+            const btn = document.getElementById('btnParentLogin');
+            errBox.classList.add('hidden');
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/parent/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        phone: document.getElementById('p-phone').value.trim(),
+                        pin: document.getElementById('p-pin').value
+                    })
+                });
+                const json = await res.json();
+                if (res.ok) {
+                    window.location.href = '/parent/app';
+                } else {
+                    errBox.textContent = json.message || 'Gagal masuk. Periksa nomor HP & PIN.';
+                    errBox.classList.remove('hidden');
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        }
+        lucide.createIcons();
+    </script>
+</body>
+</html>

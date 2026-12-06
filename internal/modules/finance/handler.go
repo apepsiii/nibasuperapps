@@ -23,6 +23,10 @@ func NewHandler(db *sql.DB) *Handler {
 	}
 }
 
+func (h *Handler) Service() *Service {
+	return h.svc
+}
+
 func actorFromContext(c echo.Context) iam.ActorContext {
 	uid, _ := c.Get("user_id").(int)
 	uname, _ := c.Get("user").(string)

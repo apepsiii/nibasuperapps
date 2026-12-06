@@ -1,0 +1,256 @@
+{{template "admin_head" .}}
+<div class="space-y-6">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+        <div>
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">Parents' Evening &amp; Broadcast Wizard</h1>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Atur slot konsultasi rapor wali murid serta kirim siaran WA/Portal terfilter berdasarkan kelas, jurusan, kohort, atau tunggakan.</p>
+        </div>
+        <div class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/60 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60">
+            <button type="button" onclick="switchPortalTab('booking')" id="ptl-tab-booking" class="ptl-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs">Parents' Evening Booking</button>
+            <button type="button" onclick="switchPortalTab('broadcast')" id="ptl-tab-broadcast" class="ptl-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400">Broadcast Wizard</button>
+        </div>
+    </div>
+
+    <!-- TAB 1: PARENTS' EVENING BOOKING -->
+    <section id="ptl-sec-booking" class="ptl-sec grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-4">
+            <h2 class="text-sm font-bold">Buat Jadwal Konsultasi Baru</h2>
+            <div class="space-y-2.5 text-xs">
+                <input id="bk-title" type="text" placeholder="Judul (mis. Pengambilan Rapor Ganjil)" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="bk-date" type="date" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                    <input id="bk-dur" type="number" value="15" min="5" placeholder="Menit/slot" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 font-mono">
+                </div>
+                <button type="button" onclick="createBookingEvent()" class="w-full py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 font-semibold">Simpan Acara Booking</button>
+            </div>
+
+            <div class="pt-3 border-t border-zinc-200/80 dark:border-zinc-800 space-y-2.5 text-xs">
+                <h3 class="font-bold">Generate Slot Guru / Wali Kelas</h3>
+                <select id="slot-event" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></select>
+                <select id="slot-staff" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></select>
+                <select id="slot-class" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></select>
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="slot-start" type="text" value="08:00" placeholder="Mulai (08:00)" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 font-mono">
+                    <input id="slot-end" type="text" value="10:00" placeholder="Selesai (10:00)" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 font-mono">
+                </div>
+                <button type="button" onclick="generateSlots()" class="w-full py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold">Generate Slot Otomatis</button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-4">
+            <h2 class="text-sm font-bold">Daftar Acara &amp; Keterisian Slot</h2>
+            <div id="bookingEventsList" class="space-y-2 text-xs"></div>
+            <div class="overflow-x-auto max-h-80 border border-zinc-200/80 dark:border-zinc-800 rounded-lg">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                        <tr><th class="px-3 py-2">Jam</th><th class="px-3 py-2">Guru</th><th class="px-3 py-2">Kelas</th><th class="px-3 py-2">Wali / Siswa</th><th class="px-3 py-2">Status</th></tr>
+                    </thead>
+                    <tbody id="bookingSlotsTable" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 2: BROADCAST WIZARD -->
+    <section id="ptl-sec-broadcast" class="ptl-sec hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-3 text-xs">
+            <h2 class="text-sm font-bold">Buat Kampanye Broadcast</h2>
+            <input id="bc-title" type="text" placeholder="Judul kampanye pengumuman" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+            <div class="grid grid-cols-2 gap-2">
+                <select id="bc-channel" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="portal">Inbox Portal Ortu</option>
+                    <option value="email">Email</option>
+                </select>
+                <select id="bc-group" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                    <option value="guardians">Wali Murid</option>
+                    <option value="students">Siswa</option>
+                    <option value="staff">Guru &amp; Staf</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <select id="bc-class" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></select>
+                <select id="bc-major" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></select>
+            </div>
+            <label class="flex items-center gap-2">
+                <input id="bc-arrears" type="checkbox" class="rounded">
+                <span>Hanya yang memiliki tagihan belum lunas</span>
+            </label>
+            <textarea id="bc-tpl" rows="4" placeholder="Yth. &#123;&#123;nama&#125;&#125;, informasi untuk ananda &#123;&#123;siswa&#125;&#125; (&#123;&#123;kelas&#125;&#125;). Total tagihan: &#123;&#123;tunggakan&#125;&#125;." class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></textarea>
+            <div class="flex gap-2">
+                <button type="button" onclick="previewBroadcast()" class="flex-1 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 font-semibold">Cek Target</button>
+                <button type="button" onclick="sendBroadcast()" class="flex-1 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 font-semibold">Kirim Broadcast</button>
+            </div>
+            <div id="bcPreviewResult" class="text-[11px] text-zinc-500"></div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-3">
+            <h2 class="text-sm font-bold">Riwayat Kampanye Broadcast</h2>
+            <div class="overflow-x-auto border border-zinc-200/80 dark:border-zinc-800 rounded-lg">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                        <tr><th class="px-3 py-2">Kampanye</th><th class="px-3 py-2">Channel</th><th class="px-3 py-2 text-right">Target / Terkirim</th><th class="px-3 py-2">Status</th></tr>
+                    </thead>
+                    <tbody id="bcCampaignsTable" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    function switchPortalTab(tab) {
+        document.querySelectorAll('.ptl-sec').forEach(el => el.classList.add('hidden'));
+        const s = document.getElementById('ptl-sec-' + tab);
+        if (s) s.classList.remove('hidden');
+        document.querySelectorAll('.ptl-tab-btn').forEach(b => {
+            b.className = 'ptl-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400';
+        });
+        const act = document.getElementById('ptl-tab-' + tab);
+        if (act) act.className = 'ptl-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs';
+        if (tab === 'broadcast') loadBroadcasts();
+    }
+
+    async function loadPortalRefs() {
+        const res = await fetch('/admin/portal/references');
+        const json = await res.json();
+        const d = json.data || {};
+        document.getElementById('slot-staff').innerHTML = (d.staff || []).map(x => `<option value="${x.id}">${x.name}</option>`).join('');
+        document.getElementById('slot-class').innerHTML = '<option value="">Semua Kelas (Terbuka)</option>' + (d.classes || []).map(x => `<option value="${x.id}">${x.name}</option>`).join('');
+        document.getElementById('bc-class').innerHTML = '<option value="0">Semua Kelas</option>' + (d.classes || []).map(x => `<option value="${x.id}">${x.name}</option>`).join('');
+        document.getElementById('bc-major').innerHTML = '<option value="0">Semua Jurusan</option>' + (d.majors || []).map(x => `<option value="${x.id}">${x.name}</option>`).join('');
+    }
+
+    async function loadBookingEvents() {
+        const res = await fetch('/admin/portal/booking/events');
+        const json = await res.json();
+        const rows = json.data || [];
+        document.getElementById('slot-event').innerHTML = rows.map(e => `<option value="${e.id}">${e.title} (${e.event_date})</option>`).join('');
+        document.getElementById('bookingEventsList').innerHTML = rows.length ? rows.map(e => `
+            <div class="p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+                <div><b>${e.title}</b> · <span class="font-mono">${e.event_date}</span> (${e.slot_duration_minutes}m)</div>
+                <div class="flex items-center gap-2">
+                    <span class="font-mono text-[11px]">${e.booked_slots}/${e.total_slots} terisi</span>
+                    <button type="button" onclick="loadEventSlots(${e.id})" class="px-2.5 py-1 rounded border border-zinc-200 dark:border-zinc-700">Lihat Slot</button>
+                </div>
+            </div>`).join('') : '<div class="text-zinc-400">Belum ada jadwal acara booking.</div>';
+        if (rows.length) loadEventSlots(rows[0].id);
+    }
+
+    async function loadEventSlots(eventID) {
+        const res = await fetch(`/admin/portal/booking/events/${eventID}/slots`);
+        const json = await res.json();
+        const rows = json.data || [];
+        document.getElementById('bookingSlotsTable').innerHTML = rows.length ? rows.map(s => `
+            <tr>
+                <td class="px-3 py-2 font-mono">${s.start_time}–${s.end_time}</td>
+                <td class="px-3 py-2">${s.staff_name || '-'}</td>
+                <td class="px-3 py-2">${s.class_name || 'Terbuka'}</td>
+                <td class="px-3 py-2">${s.guardian_name ? `${s.guardian_name} (${s.student_name})` : '-'}</td>
+                <td class="px-3 py-2 uppercase font-semibold text-[10px]">${s.status}</td>
+            </tr>`).join('') : '<tr><td colspan="5" class="px-3 py-4 text-center text-zinc-400">Belum ada slot waktu.</td></tr>';
+    }
+
+    async function createBookingEvent() {
+        const res = await fetch('/admin/portal/booking/events', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                title: document.getElementById('bk-title').value.trim(),
+                event_date: document.getElementById('bk-date').value,
+                slot_duration_minutes: parseInt(document.getElementById('bk-dur').value || '15', 10)
+            })
+        });
+        const json = await res.json();
+        if (res.ok) {
+            document.getElementById('bk-title').value = '';
+            loadBookingEvents();
+            Swal.fire('Tersimpan', 'Acara konsultasi ditambahkan', 'success');
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal membuat acara', 'error');
+        }
+    }
+
+    async function generateSlots() {
+        const eventID = document.getElementById('slot-event').value;
+        if (!eventID) return;
+        const cid = parseInt(document.getElementById('slot-class').value || '0', 10);
+        const res = await fetch(`/admin/portal/booking/events/${eventID}/generate-slots`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                staff_id: parseInt(document.getElementById('slot-staff').value, 10),
+                class_id: cid > 0 ? cid : null,
+                start_time: document.getElementById('slot-start').value.trim(),
+                end_time: document.getElementById('slot-end').value.trim()
+            })
+        });
+        const json = await res.json();
+        if (res.ok) {
+            loadBookingEvents();
+            Swal.fire('Berhasil', `${json.created} slot dibuat`, 'success');
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal generate slot', 'error');
+        }
+    }
+
+    function buildBroadcastPayload() {
+        return {
+            title: document.getElementById('bc-title').value.trim(),
+            channel: document.getElementById('bc-channel').value,
+            audience_filter: {
+                target_group: document.getElementById('bc-group').value,
+                class_id: parseInt(document.getElementById('bc-class').value || '0', 10),
+                major_id: parseInt(document.getElementById('bc-major').value || '0', 10),
+                arrears_only: document.getElementById('bc-arrears').checked
+            },
+            message_template: document.getElementById('bc-tpl').value.trim()
+        };
+    }
+
+    async function previewBroadcast() {
+        const res = await fetch('/admin/portal/broadcasts/preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(buildBroadcastPayload())
+        });
+        const json = await res.json();
+        document.getElementById('bcPreviewResult').textContent = res.ok
+            ? `Estimasi penerima cocok: ${json.data?.total_targets || 0} kontak.`
+            : (json.message || 'Gagal menghitung target');
+    }
+
+    async function sendBroadcast() {
+        const res = await fetch('/admin/portal/broadcasts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(buildBroadcastPayload())
+        });
+        const json = await res.json();
+        if (res.ok) {
+            loadBroadcasts();
+            Swal.fire('Broadcast Diproses', `Target: ${json.data?.campaign?.total_targets || 0}`, 'success');
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal mengirim broadcast', 'error');
+        }
+    }
+
+    async function loadBroadcasts() {
+        const res = await fetch('/admin/portal/broadcasts');
+        const json = await res.json();
+        const rows = (json.data && json.data.items) ? json.data.items : [];
+        document.getElementById('bcCampaignsTable').innerHTML = rows.length ? rows.map(c => `
+            <tr>
+                <td class="px-3 py-2 font-semibold">${c.title}<div class="text-[10px] text-zinc-400">${c.created_at || ''}</div></td>
+                <td class="px-3 py-2 uppercase font-mono text-[10px]">${c.channel}</td>
+                <td class="px-3 py-2 text-right font-mono">${c.sent_count} / ${c.total_targets}</td>
+                <td class="px-3 py-2 uppercase font-semibold text-[10px]">${c.status}</td>
+            </tr>`).join('') : '<tr><td colspan="4" class="px-3 py-4 text-center text-zinc-400">Belum ada kampanye broadcast.</td></tr>';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadPortalRefs();
+        loadBookingEvents();
+    });
+</script>
+{{template "admin_footer" .}}

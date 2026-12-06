@@ -20,6 +20,7 @@ import (
 	v2HR "nibasuperapps/internal/modules/hr"
 	"nibasuperapps/internal/modules/iam"
 	v2Pastoral "nibasuperapps/internal/modules/pastoral"
+	v2Portal "nibasuperapps/internal/modules/portal"
 	v2Students "nibasuperapps/internal/modules/students"
 	"nibasuperapps/internal/service"
 	"nibasuperapps/internal/version"
@@ -141,6 +142,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	hrHandler := v2HR.NewHandler(db)
 	pastoralHandler := v2Pastoral.NewHandler(db)
 	financeHandler := v2Finance.NewHandler(db)
+	portalHandler := v2Portal.NewHandler(v2Portal.NewService(db), financeHandler.Service())
 	admissionsHandler := v2Admissions.NewHandler(db, storageService)
 
 	// SEC-09: Secure IP Extraction against IP spoofing via X-Forwarded-For / X-Real-IP headers
@@ -530,6 +532,21 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.POST("/ppdb/documents/:doc_id/verify", admissionsHandler.VerifyDocument, requirePerm("ppdb.applicants.write"))
 	admin.POST("/ppdb/applicants/:id/convert", admissionsHandler.ConvertApplicant, requirePerm("ppdb.applicants.write"))
 	admin.GET("/ppdb/applicants/:id/offer-letter", admissionsHandler.RenderOfferLetter, requirePerm("ppdb.applicants.read"))
+
+	// SIAKAD V2 Epic 6: Parents' Evening Booking & Broadcast Wizard
+	admin.GET("/portal", func(c echo.Context) error {
+		return c.Render(http.StatusOK, "portal_hub.html", map[string]interface{}{"PageTitle": "Parents' Evening & Broadcast Wizard"})
+	}, requireAny("portal.booking.manage", "broadcast.campaigns.manage"))
+	admin.GET("/portal/references", portalHandler.AdminListReferences, requireAny("portal.booking.manage", "broadcast.campaigns.manage"))
+	admin.GET("/portal/booking/events", portalHandler.AdminListBookingEvents, requirePerm("portal.booking.manage"))
+	admin.POST("/portal/booking/events", portalHandler.AdminCreateBookingEvent, requirePerm("portal.booking.manage"))
+	admin.DELETE("/portal/booking/events/:id", portalHandler.AdminDeleteBookingEvent, requirePerm("portal.booking.manage"))
+	admin.GET("/portal/booking/events/:id/slots", portalHandler.AdminListEventSlots, requirePerm("portal.booking.manage"))
+	admin.POST("/portal/booking/events/:id/generate-slots", portalHandler.AdminGenerateEventSlots, requirePerm("portal.booking.manage"))
+	admin.GET("/portal/broadcasts", portalHandler.AdminListBroadcasts, requirePerm("broadcast.campaigns.manage"))
+	admin.GET("/portal/broadcasts/:id", portalHandler.AdminGetBroadcastDetail, requirePerm("broadcast.campaigns.manage"))
+	admin.POST("/portal/broadcasts/preview", portalHandler.AdminPreviewBroadcast, requirePerm("broadcast.campaigns.manage"))
+	admin.POST("/portal/broadcasts", portalHandler.AdminCreateBroadcast, requirePerm("broadcast.campaigns.manage"))
 
 	// Attendance, Face Registration & Prayer
 	admin.GET("/attendance", app.AttendancePageHandler, requirePerm("attendance.logs.read"))
@@ -943,9 +960,34 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	e.POST("/api/webhook/payment", financeHandler.HandlePaymentWebhook)
 	e.POST("/api/webhook/payment/:provider", financeHandler.HandlePaymentWebhook)
 
-	// Parent Portal APIs
-	e.GET("/api/parent/info", handler.GetParentInfo(db))
-	e.POST("/api/parent/switch-child", handler.SwitchActiveChild(db))
+	// Parent Portal Standalone & Multi-Child APIs
+	serveParentPage := func(name string) echo.HandlerFunc {
+		return serveEmbedPage("views/parent/" + name)
+	}
+	e.GET("/parent", func(c echo.Context) error { return c.Redirect(http.StatusSeeOther, "/parent/app") })
+	e.GET("/parent/login", func(c echo.Context) error {
+		if ck, err := c.Cookie(v2Portal.ParentSessionCookie); err == nil && ck.Value != "" {
+			if _, sErr := portalHandler.Service().ResolveSession(c.Request().Context(), ck.Value); sErr == nil {
+				return c.Redirect(http.StatusSeeOther, "/parent/app")
+			}
+		}
+		return serveParentPage("login.html")(c)
+	})
+	e.POST("/api/parent/login", portalHandler.Login, appMiddleware.AuthRateLimiter())
+	e.POST("/api/parent/logout", portalHandler.Logout)
+	e.GET("/api/parent/info", portalHandler.GetParentInfo)
+
+	parentPages := e.Group("/parent", portalHandler.RequireParentAuth)
+	parentPages.GET("/app", serveParentPage("app.html"))
+
+	parentAPI := e.Group("/api/parent", portalHandler.RequireParentAuth)
+	parentAPI.POST("/switch-child", portalHandler.SwitchActiveChild)
+	parentAPI.GET("/overview", portalHandler.GetOverview)
+	parentAPI.PUT("/pin", portalHandler.ChangePIN)
+	parentAPI.POST("/gateway/orders", portalHandler.CreateGatewayOrder)
+	parentAPI.GET("/bookings", portalHandler.ParentListBookings)
+	parentAPI.POST("/bookings/slots/:slot_id/book", portalHandler.ParentBookSlot)
+	parentAPI.POST("/bookings/slots/:slot_id/cancel", portalHandler.ParentCancelSlot)
 
 	// Weather API (public, proxied from backend to hide API key)
 	e.GET("/api/weather/current", handler.WeatherCurrent())
