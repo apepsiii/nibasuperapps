@@ -68,6 +68,7 @@ func isCSRFExempt(path string) bool {
 		"/api/webhook/onesender",
 		"/api/webhook/payment",
 		"/api/virtual-school",
+		"/api/erapor-agent",
 	}
 
 	for _, ep := range exemptPaths {
