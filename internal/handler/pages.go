@@ -4,10 +4,12 @@ import (
 	"database/sql"
 	"html/template"
 	"net/http"
+	"time"
 
 	"github.com/labstack/echo/v4"
 
 	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/modules/shared"
 	"nibasuperapps/pkg/qrcode"
 )
 
@@ -115,7 +117,11 @@ func StudentProfile(db *sql.DB) echo.HandlerFunc {
 			totalPts = achPts - violPts
 		}
 
-		// Calculate attendance stats this month
+		// Calculate attendance stats this month using SARGable half-open date range
+		now := time.Now()
+		monthStartFull, monthEndFull := shared.HalfOpenMonthRange(now.Year(), now.Month())
+		monthStart := monthStartFull[:10]
+		monthEnd := monthEndFull[:10]
 		var presentDays, lateDays, permDays, sickDays, alphaDays int
 		_ = db.QueryRow(`
 			SELECT 
@@ -125,8 +131,8 @@ func StudentProfile(db *sql.DB) echo.HandlerFunc {
 				COALESCE(COUNT(CASE WHEN status LIKE 'Sakit%' THEN 1 END), 0),
 				COALESCE(COUNT(CASE WHEN status = 'Alpha' THEN 1 END), 0)
 			FROM attendance_logs
-			WHERE (student_id = ? OR rfid_uid = ?) AND strftime('%Y-%m', date) = strftime('%Y-%m', 'now')
-		`, s.ID, s.RFID).Scan(&presentDays, &lateDays, &permDays, &sickDays, &alphaDays)
+			WHERE (student_id = ? OR rfid_uid = ?) AND date >= ? AND date < ?
+		`, s.ID, s.RFID, monthStart, monthEnd).Scan(&presentDays, &lateDays, &permDays, &sickDays, &alphaDays)
 
 		totalAttended := presentDays + lateDays
 		totalAbsent := permDays + sickDays + alphaDays
@@ -139,10 +145,19 @@ func StudentProfile(db *sql.DB) echo.HandlerFunc {
 		// Generate QR card image
 		qrImage, _ := qrcode.GenerateStudentCard(config.GetDomain(), s.RFID, s.ID, s.NIS, s.Name, s.ClassName)
 
+		username, _ := c.Get("user").(string)
+		if username == "" {
+			username = "Admin"
+		}
+		roleName, _ := c.Get("role").(string)
+		if roleName == "" {
+			roleName = "Administrator"
+		}
+
 		data := map[string]interface{}{
 			"PageTitle":       "Detail Siswa - " + s.Name,
-			"Username":        "Admin",
-			"Role":            "Administrator",
+			"Username":        username,
+			"Role":            roleName,
 			"ID":              s.ID,
 			"Name":            s.Name,
 			"NIS":             s.NIS,

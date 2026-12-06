@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.PageTitle}}</title>
+    <style>
+        @page { size: A4; margin: 12mm 14mm; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Times New Roman', Times, serif; color: #111827; font-size: 10.5pt; line-height: 1.35; margin: 0; padding: 16px; background: #f4f4f5; }
+        .sheet { max-width: 210mm; margin: 0 auto; background: #fff; padding: 14mm; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .sheet { box-shadow: none; padding: 0; max-width: none; }
+            .no-print { display: none !important; }
+        }
+        .toolbar { max-width: 210mm; margin: 0 auto 12px; display: flex; justify-content: space-between; align-items: center; font-family: system-ui, sans-serif; background: #18181b; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 12px; }
+        .btn-print { background: #fff; color: #18181b; border: none; padding: 6px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px; }
+        .kop { border-bottom: 3px double #111827; padding-bottom: 8px; margin-bottom: 12px; text-align: center; }
+        .kop h1 { margin: 0; font-size: 14pt; letter-spacing: 0.4px; text-transform: uppercase; }
+        .kop .sub { font-size: 9pt; margin-top: 2px; color: #374151; }
+        .doc-title { text-align: center; font-weight: bold; font-size: 12pt; margin: 10px 0 12px; text-transform: uppercase; text-decoration: underline; }
+        .top-grid { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 10px; }
+        .photo-box { width: 30mm; height: 40mm; border: 1px solid #374151; display: flex; align-items: center; justify-content: center; font-size: 8.5pt; color: #6b7280; overflow: hidden; flex-shrink: 0; }
+        .photo-box img { width: 100%; height: 100%; object-fit: cover; }
+        h2.sec { font-size: 10.5pt; background: #f3f4f6; border: 1px solid #d1d5db; padding: 3px 8px; margin: 10px 0 6px; text-transform: uppercase; }
+        table.kv { width: 100%; border-collapse: collapse; font-size: 9.8pt; }
+        table.kv td { padding: 2.5px 6px; vertical-align: top; }
+        table.kv td.lbl { width: 32%; color: #374151; }
+        table.kv td.sep { width: 2%; text-align: center; }
+        table.grid { width: 100%; border-collapse: collapse; font-size: 9pt; margin-top: 4px; }
+        table.grid th, table.grid td { border: 1px solid #9ca3af; padding: 4px 6px; text-align: left; }
+        table.grid th { background: #f3f4f6; }
+        .sign-wrap { margin-top: 20px; display: flex; justify-content: flex-end; }
+        .sign-box { width: 68mm; text-align: left; font-size: 10pt; }
+        .sign-space { height: 18mm; }
+    </style>
+</head>
+<body>
+    <div class="toolbar no-print">
+        <span>Pratinjau Cetak Resmi — Buku Induk Peserta Didik (A4)</span>
+        <button class="btn-print" onclick="window.print()">Cetak / Simpan PDF</button>
+    </div>
+
+    <div class="sheet">
+        <div class="kop">
+            {{if .SchoolProfile}}
+                {{if .SchoolProfile.FoundationName}}<div class="sub">{{.SchoolProfile.FoundationName}}</div>{{end}}
+                <h1>{{if .SchoolProfile.SchoolName}}{{.SchoolProfile.SchoolName}}{{else}}SMK NIBA BUSINESS SCHOOL{{end}}</h1>
+                <div class="sub">
+                    NPSN: {{if .SchoolProfile.NPSN}}{{.SchoolProfile.NPSN}}{{else}}-{{end}} &bull;
+                    NSS: {{if .SchoolProfile.NSS}}{{.SchoolProfile.NSS}}{{else}}-{{end}} &bull;
+                    Status: {{if .SchoolProfile.SchoolStatus}}{{.SchoolProfile.SchoolStatus}}{{else}}Swasta{{end}} &bull;
+                    Akreditasi: {{if .SchoolProfile.AccreditationGrade}}{{.SchoolProfile.AccreditationGrade}}{{else}}-{{end}}
+                </div>
+                <div class="sub">
+                    {{.SchoolProfile.AddressStreet}}
+                    {{if .SchoolProfile.Kelurahan}}, Kel. {{.SchoolProfile.Kelurahan}}{{end}}
+                    {{if .SchoolProfile.Kecamatan}}, Kec. {{.SchoolProfile.Kecamatan}}{{end}}
+                    {{if .SchoolProfile.City}}, {{.SchoolProfile.City}}{{end}}
+                    {{if .SchoolProfile.Province}} - {{.SchoolProfile.Province}}{{end}}
+                    {{if .SchoolProfile.PostalCode}} {{.SchoolProfile.PostalCode}}{{end}}
+                </div>
+                {{if or .SchoolProfile.Phone .SchoolProfile.Email .SchoolProfile.Website}}
+                <div class="sub">Telp: {{.SchoolProfile.Phone}} {{if .SchoolProfile.Email}}&bull; Email: {{.SchoolProfile.Email}}{{end}} {{if .SchoolProfile.Website}}&bull; {{.SchoolProfile.Website}}{{end}}</div>
+                {{end}}
+            {{else}}
+                <h1>SMK NIBA BUSINESS SCHOOL</h1>
+                <div class="sub">Dokumen Resmi Buku Induk Peserta Didik</div>
+            {{end}}
+        </div>
+
+        <div class="doc-title">LEMBAR BUKU INDUK PESERTA DIDIK</div>
+
+        <h2 class="sec">A. Keterangan Pribadi Peserta Didik</h2>
+        <div class="top-grid">
+            <div style="flex:1">
+                <table class="kv">
+                    <tr><td class="lbl">1. Nomor Induk Siswa (NIS)</td><td class="sep">:</td><td><strong>{{.Student.NIS}}</strong></td></tr>
+                    <tr><td class="lbl">2. NISN / NIK</td><td class="sep">:</td><td>{{if .Student.NISN}}{{.Student.NISN}}{{else}}-{{end}} / {{if .Student.NIK}}{{.Student.NIK}}{{else}}-{{end}}</td></tr>
+                    <tr><td class="lbl">3. Nama Lengkap</td><td class="sep">:</td><td><strong>{{.Student.Name}}</strong></td></tr>
+                    <tr><td class="lbl">4. Nama Panggilan</td><td class="sep">:</td><td>{{if .Student.Nickname}}{{.Student.Nickname}}{{else}}-{{end}}</td></tr>
+                    <tr><td class="lbl">5. Jenis Kelamin</td><td class="sep">:</td><td>{{if eq .Student.Gender "L"}}Laki-laki{{else if eq .Student.Gender "P"}}Perempuan{{else}}-{{end}}</td></tr>
+                    <tr><td class="lbl">6. Tempat, Tanggal Lahir</td><td class="sep">:</td><td>{{if .Student.BirthPlace}}{{.Student.BirthPlace}}{{else}}-{{end}}, {{if .Student.BirthDate}}{{.Student.BirthDate}}{{else if .Student.Birthday}}{{.Student.Birthday}}{{else}}-{{end}}</td></tr>
+                    <tr><td class="lbl">7. Agama &amp; Kewarganegaraan</td><td class="sep">:</td><td>{{.Profile.Religion}} / {{.Profile.Citizenship}}</td></tr>
+                    <tr><td class="lbl">8. Anak Ke / Jml Saudara</td><td class="sep">:</td><td>{{.Profile.ChildOrder}} dari {{.Profile.SiblingsCount}} bersaudara</td></tr>
+                    <tr><td class="lbl">9. Bahasa / Kebutuhan Khusus</td><td class="sep">:</td><td>{{.Profile.DailyLanguage}} / {{.Profile.SpecialNeeds}}</td></tr>
+                    <tr><td class="lbl">10. Kelas &amp; Kompetensi Keahlian</td><td class="sep">:</td><td>{{if .Student.ClassName}}{{.Student.ClassName}}{{else}}-{{end}} {{if .Student.MajorName}}({{.Student.MajorName}}){{end}}</td></tr>
+                </table>
+            </div>
+            <div class="photo-box">
+                {{if .Student.Photo}}
+                    <img src="/uploads/photos/{{.Student.Photo}}" alt="Foto Siswa">
+                {{else}}
+                    <span>Pas Foto 3x4</span>
+                {{end}}
+            </div>
+        </div>
+
+        <h2 class="sec">B. Keterangan Kependudukan &amp; Tempat Tinggal</h2>
+        <table class="kv">
+            <tr><td class="lbl">Nomor Kartu Keluarga (KK)</td><td class="sep">:</td><td>{{if .Profile.NoKK}}{{.Profile.NoKK}}{{else}}-{{end}} &nbsp;&nbsp;(No. Reg Akta Lahir: {{if .Profile.BirthCertRegNo}}{{.Profile.BirthCertRegNo}}{{else}}-{{end}})</td></tr>
+            <tr><td class="lbl">Alamat Tempat Tinggal</td><td class="sep">:</td><td>{{if .Profile.AddressStreet}}{{.Profile.AddressStreet}}{{else}}-{{end}} {{if or .Profile.RT .Profile.RW}}RT {{.Profile.RT}}/RW {{.Profile.RW}}{{end}} {{if .Profile.Hamlet}}Dusun {{.Profile.Hamlet}}{{end}}</td></tr>
+            <tr><td class="lbl">Kelurahan / Kecamatan</td><td class="sep">:</td><td>{{if .Profile.Kelurahan}}{{.Profile.Kelurahan}}{{else}}-{{end}} / {{if .Profile.Kecamatan}}{{.Profile.Kecamatan}}{{else}}-{{end}}</td></tr>
+            <tr><td class="lbl">Kabupaten/Kota &amp; Provinsi</td><td class="sep">:</td><td>{{if .Profile.City}}{{.Profile.City}}{{else}}-{{end}}, {{if .Profile.Province}}{{.Profile.Province}}{{else}}-{{end}} {{if .Profile.PostalCode}}({{.Profile.PostalCode}}){{end}}</td></tr>
+            <tr><td class="lbl">Jenis Tinggal / Transportasi</td><td class="sep">:</td><td>{{.Profile.ResidenceType}} / {{.Profile.TransportationMode}}</td></tr>
+        </table>
+
+        <h2 class="sec">C. Keterangan Orang Tua Kandung &amp; Wali</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th style="width:16%">Hubungan</th>
+                    <th style="width:24%">Nama Lengkap &amp; NIK</th>
+                    <th style="width:15%">Tahun Lahir / Status</th>
+                    <th style="width:23%">Pendidikan &amp; Pekerjaan</th>
+                    <th style="width:22%">Penghasilan &amp; Telepon</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{if .Father}}
+                <tr>
+                    <td>Ayah Kandung</td>
+                    <td><strong>{{.Father.FullName}}</strong><br>NIK: {{if .Father.NIK}}{{.Father.NIK}}{{else}}-{{end}}</td>
+                    <td>{{.Father.BirthYearStr}} ({{.Father.LifeStatus}})</td>
+                    <td>{{if .Father.EducationLevel}}{{.Father.EducationLevel}}{{else}}-{{end}} / {{if .Father.Occupation}}{{.Father.Occupation}}{{else}}-{{end}}</td>
+                    <td>{{if .Father.MonthlyIncomeRange}}{{.Father.MonthlyIncomeRange}}{{else}}-{{end}}<br>HP: {{if .Father.Phone}}{{.Father.Phone}}{{else}}-{{end}}</td>
+                </tr>
+                {{end}}
+                {{if .Mother}}
+                <tr>
+                    <td>Ibu Kandung</td>
+                    <td><strong>{{.Mother.FullName}}</strong><br>NIK: {{if .Mother.NIK}}{{.Mother.NIK}}{{else}}-{{end}}</td>
+                    <td>{{.Mother.BirthYearStr}} ({{.Mother.LifeStatus}})</td>
+                    <td>{{if .Mother.EducationLevel}}{{.Mother.EducationLevel}}{{else}}-{{end}} / {{if .Mother.Occupation}}{{.Mother.Occupation}}{{else}}-{{end}}</td>
+                    <td>{{if .Mother.MonthlyIncomeRange}}{{.Mother.MonthlyIncomeRange}}{{else}}-{{end}}<br>HP: {{if .Mother.Phone}}{{.Mother.Phone}}{{else}}-{{end}}</td>
+                </tr>
+                {{end}}
+                {{if .Wali}}
+                <tr>
+                    <td>Wali</td>
+                    <td><strong>{{.Wali.FullName}}</strong><br>NIK: {{if .Wali.NIK}}{{.Wali.NIK}}{{else}}-{{end}}</td>
+                    <td>{{.Wali.BirthYearStr}} ({{.Wali.LifeStatus}})</td>
+                    <td>{{if .Wali.EducationLevel}}{{.Wali.EducationLevel}}{{else}}-{{end}} / {{if .Wali.Occupation}}{{.Wali.Occupation}}{{else}}-{{end}}</td>
+                    <td>{{if .Wali.MonthlyIncomeRange}}{{.Wali.MonthlyIncomeRange}}{{else}}-{{end}}<br>HP: {{if .Wali.Phone}}{{.Wali.Phone}}{{else}}-{{end}}</td>
+                </tr>
+                {{end}}
+                {{if and (not .Father) (not .Mother) (not .Wali)}}
+                <tr><td colspan="5" style="text-align:center;color:#6b7280">Belum ada data orang tua/wali tercatat</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+
+        <h2 class="sec">D. Registrasi Masuk, Sekolah Asal &amp; Keluar</h2>
+        <table class="kv">
+            <tr><td class="lbl">Jenis Pendaftaran / Jalur</td><td class="sep">:</td><td>{{.Registration.RegistrationType}} / {{.Registration.EnrollmentPathway}}</td></tr>
+            <tr><td class="lbl">Diterima Tanggal / Tahun / Kelas</td><td class="sep">:</td><td>{{if .Registration.EnrolledDate}}{{.Registration.EnrolledDate}}{{else}}-{{end}} &bull; TA {{if .Registration.EntryAcademicYear}}{{.Registration.EntryAcademicYear}}{{else}}-{{end}} &bull; Kelas {{if .Registration.EntryClassName}}{{.Registration.EntryClassName}}{{else}}-{{end}}</td></tr>
+            <tr><td class="lbl">Sekolah Asal (SMP/MTs)</td><td class="sep">:</td><td>{{if .Registration.OriginSchoolName}}{{.Registration.OriginSchoolName}}{{else if .Registration.FeederSchoolName}}{{.Registration.FeederSchoolName}}{{else}}-{{end}}</td></tr>
+            <tr><td class="lbl">No. Peserta Ujian / Ijazah SMP</td><td class="sep">:</td><td>{{if .Registration.PrevExamParticipantNo}}{{.Registration.PrevExamParticipantNo}}{{else}}-{{end}} / {{if .Registration.PrevDiplomaNo}}{{.Registration.PrevDiplomaNo}}{{else}}-{{end}}</td></tr>
+            {{if .Registration.ExitReason}}
+            <tr><td class="lbl">Status Keluar / Tgl Keluar</td><td class="sep">:</td><td><strong>{{.Registration.ExitReason}}</strong> ({{if .Registration.ExitDate}}{{.Registration.ExitDate}}{{else}}-{{end}}) &bull; Tujuan: {{if .Registration.DestinationAfterExit}}{{.Registration.DestinationAfterExit}}{{else}}-{{end}}</td></tr>
+            <tr><td class="lbl">No. Ijazah SMK / SKHUN</td><td class="sep">:</td><td>{{if .Registration.SMKDiplomaNo}}{{.Registration.SMKDiplomaNo}}{{else}}-{{end}} ({{if .Registration.SMKDiplomaDate}}{{.Registration.SMKDiplomaDate}}{{else}}-{{end}}) / {{if .Registration.SMKSkhunNo}}{{.Registration.SMKSkhunNo}}{{else}}-{{end}}</td></tr>
+            {{end}}
+        </table>
+
+        <h2 class="sec">E. Data Periodik &amp; Program Kesejahteraan (KIP/PIP)</h2>
+        <table class="kv" style="margin-bottom:4px">
+            <tr><td class="lbl">KPS / PKH</td><td class="sep">:</td><td>{{if .Welfare.HasKPSPKH}}Ya ({{.Welfare.KPSPKHNumber}}){{else}}Tidak{{end}} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>KIP:</strong> {{if .Welfare.HasKIP}}Ya ({{.Welfare.KIPNumber}} - {{.Welfare.KIPName}}){{else}}Tidak{{end}}</td></tr>
+            <tr><td class="lbl">Layak PIP &amp; Bank Penyalur</td><td class="sep">:</td><td>{{if .Welfare.IsPIPEligible}}Ya ({{.Welfare.PIPEligibilityReason}}) &bull; {{.Welfare.PIPBankName}} No. {{.Welfare.PIPBankAccountNo}} a.n. {{.Welfare.PIPBankAccountHolder}}{{else}}Tidak{{end}}</td></tr>
+        </table>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>Tahun Ajaran</th>
+                    <th>Tgl Ukur</th>
+                    <th>Tinggi (cm)</th>
+                    <th>Berat (kg)</th>
+                    <th>Lingkar Kepala (cm)</th>
+                    <th>Jarak (km)</th>
+                    <th>Waktu Tempuh (mnt)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{range .Bundle.PeriodicRecords}}
+                <tr>
+                    <td>{{if .AcademicYearName}}{{.AcademicYearName}} (Sem {{.Semester}}){{else}}#{{.AcademicYearID}}{{end}}</td>
+                    <td>{{.MeasuredDate}}</td>
+                    <td>{{.HeightStr}}</td>
+                    <td>{{.WeightStr}}</td>
+                    <td>{{.HeadCircumferenceStr}}</td>
+                    <td>{{.DistanceStr}}</td>
+                    <td>{{.TravelTimeStr}}</td>
+                </tr>
+                {{else}}
+                <tr><td colspan="7" style="text-align:center;color:#6b7280">Belum ada catatan pengukuran periodik</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+
+        <div class="sign-wrap">
+            <div class="sign-box">
+                <div>{{if and .SchoolProfile .SchoolProfile.City}}{{.SchoolProfile.City}}{{else}}Bogor{{end}}, {{.PrintedAt}}</div>
+                <div>Kepala Sekolah,</div>
+                <div class="sign-space"></div>
+                <div><strong>{{if and .SchoolProfile .SchoolProfile.HeadmasterName}}{{.SchoolProfile.HeadmasterName}}{{else}}........................................{{end}}</strong></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

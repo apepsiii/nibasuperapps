@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"golang.org/x/crypto/bcrypt"
@@ -81,6 +82,7 @@ func AddStudent(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal (Mungkin RFID/NIS duplikat): " + err.Error()})
 		}
 		if sid, err2 := res.LastInsertId(); err2 == nil {
+			syncStudentV2Columns(db, int(sid), nisSiswa, birthday)
 			if cid, err3 := strconv.Atoi(classID); err3 == nil && cid > 0 {
 				yr, sem := GetActiveAcademicPeriod(db)
 				_ = SyncStudentEnrollment(db, int(sid), cid, yr, sem, status)
@@ -140,6 +142,9 @@ func UpdateStudent(db *sql.DB) echo.HandlerFunc {
 					} else {
 						db.Exec("UPDATE students SET rfid_uid=?, nis=?, nis_siswa=?, name=?, parent_name=?, parent_phone=?, class_id=?, photo=?, birthday=?, status=? WHERE id=?", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, id)
 					}
+					if sid, err2 := strconv.Atoi(id); err2 == nil && sid > 0 {
+						syncStudentV2Columns(db, sid, nisSiswa, birthday)
+					}
 					return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Data siswa diperbarui"})
 				}
 			}
@@ -156,6 +161,9 @@ func UpdateStudent(db *sql.DB) echo.HandlerFunc {
 					} else {
 						db.Exec("UPDATE students SET rfid_uid=?, nis=?, nis_siswa=?, name=?, parent_name=?, parent_phone=?, class_id=?, photo=?, birthday=?, status=? WHERE id=?", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, id)
 					}
+					if sid, err2 := strconv.Atoi(id); err2 == nil && sid > 0 {
+						syncStudentV2Columns(db, sid, nisSiswa, birthday)
+					}
 					return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Data siswa diperbarui"})
 				}
 			}
@@ -171,6 +179,7 @@ func UpdateStudent(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
 		}
 		if sid, err2 := strconv.Atoi(id); err2 == nil && sid > 0 {
+			syncStudentV2Columns(db, sid, nisSiswa, birthday)
 			if cid, err3 := strconv.Atoi(classID); err3 == nil && cid > 0 {
 				yr, sem := GetActiveAcademicPeriod(db)
 				_ = SyncStudentEnrollment(db, sid, cid, yr, sem, status)
@@ -178,6 +187,26 @@ func UpdateStudent(db *sql.DB) echo.HandlerFunc {
 		}
 		return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Data siswa diperbarui"})
 	}
+}
+
+// syncStudentV2Columns mirrors v1 legacy nis_siswa & birthday onto v2 nisn & birth_date
+// on best-effort basis so both v1 and v2 columns remain consistent.
+func syncStudentV2Columns(db *sql.DB, studentID int, nisSiswa, birthday string) {
+	if db == nil || studentID <= 0 {
+		return
+	}
+	var birthDateVal interface{}
+	raw := strings.TrimSpace(birthday)
+	for _, layout := range []string{"2006-01-02", "02-01-2006", "02/01/2006", "2006/01/02"} {
+		if t, err := time.Parse(layout, raw); err == nil {
+			birthDateVal = t.Format("2006-01-02")
+			break
+		}
+	}
+	_, _ = db.Exec(
+		"UPDATE students SET nisn = ?, birth_date = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+		strings.TrimSpace(nisSiswa), birthDateVal, studentID,
+	)
 }
 
 func UpdateStudentStatus(db *sql.DB) echo.HandlerFunc {

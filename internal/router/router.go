@@ -16,6 +16,7 @@ import (
 	"nibasuperapps/internal/handler"
 	appMiddleware "nibasuperapps/internal/middleware"
 	"nibasuperapps/internal/modules/iam"
+	v2Students "nibasuperapps/internal/modules/students"
 	"nibasuperapps/internal/service"
 	"nibasuperapps/internal/version"
 )
@@ -132,6 +133,7 @@ func wantsJSONError(c echo.Context) bool {
 func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	storageService := service.NewStorageService(db)
 	iamHandler := iam.NewHandler(db)
+	studentsHandler := v2Students.NewHandler(db)
 
 	// SEC-09: Secure IP Extraction against IP spoofing via X-Forwarded-For / X-Real-IP headers
 	e.IPExtractor = echo.ExtractIPDirect()
@@ -355,8 +357,22 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.GET("/classes/json", handler.GetClassesJSON(db), requireAny("academic.master.read", "students.basic.read"))
 
 	admin.GET("/students/json", handler.GetStudentsJSON(db), requirePerm("students.basic.read"))
+	admin.GET("/students/dapodik-validator", studentsHandler.ValidateBatch, requirePerm("students.buku_induk.read"))
+	admin.GET("/students/dapodik-export", studentsHandler.ExportDapodikCSV, requirePerm("students.buku_induk.read"))
+	admin.GET("/feeder-schools", studentsHandler.ListFeederSchools, requirePerm("students.buku_induk.read"))
+	admin.POST("/feeder-schools", studentsHandler.CreateFeederSchool, requirePerm("students.buku_induk.write"))
 	admin.GET("/idcard", func(c echo.Context) error { return c.Render(http.StatusOK, "idcard.html", nil) }, requirePerm("students.basic.read"))
 	admin.GET("/student/:id", handler.StudentProfile(db), requirePerm("students.basic.read"))
+	admin.GET("/student/:id/buku-induk/print", studentsHandler.PrintBukuInduk, requirePerm("students.buku_induk.print"))
+	admin.GET("/students/:id/buku-induk", studentsHandler.GetBukuInduk, requirePerm("students.buku_induk.read"))
+	admin.GET("/students/:id/buku-induk/validate", studentsHandler.ValidateStudent, requirePerm("students.buku_induk.read"))
+	admin.PUT("/students/:id/buku-induk/core", studentsHandler.UpdateCore, requirePerm("students.buku_induk.write"))
+	admin.PUT("/students/:id/buku-induk/profile", studentsHandler.UpdateProfile, requirePerm("students.buku_induk.write"))
+	admin.PUT("/students/:id/buku-induk/guardians", studentsHandler.UpdateGuardians, requirePerm("students.buku_induk.write"))
+	admin.PUT("/students/:id/buku-induk/registration", studentsHandler.UpdateRegistration, requirePerm("students.buku_induk.write"))
+	admin.POST("/students/:id/buku-induk/periodic", studentsHandler.UpsertPeriodic, requirePerm("students.buku_induk.write"))
+	admin.DELETE("/students/:id/buku-induk/periodic/:record_id", studentsHandler.DeletePeriodic, requirePerm("students.buku_induk.write"))
+	admin.PUT("/students/:id/buku-induk/welfare", studentsHandler.UpdateWelfare, requirePerm("students.buku_induk.write"))
 	admin.GET("/student/idcard/:id", handler.GetStudentIDCard(db), requirePerm("students.basic.read"))
 	admin.GET("/students/idcard", handler.GetAllStudentsForIDCard(db), requirePerm("students.basic.read"))
 	admin.POST("/student/add", handler.AddStudent(db), requirePerm("students.basic.write"))
