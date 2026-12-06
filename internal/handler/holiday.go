@@ -142,15 +142,43 @@ func GetSchoolSettings(db *sql.DB) echo.HandlerFunc {
 
 func UpdateSchoolSettings(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		var body map[string]string
+		var body map[string]interface{}
 		if err := c.Bind(&body); err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Invalid input"})
 		}
 
-		for k, v := range body {
+		for k, rawV := range body {
+			var v string
+			switch val := rawV.(type) {
+			case string:
+				v = val
+			case []interface{}:
+				parts := make([]string, 0, len(val))
+				for _, item := range val {
+					parts = append(parts, strings.TrimSpace(fmt.Sprint(item)))
+				}
+				v = strings.Join(parts, ",")
+			default:
+				v = fmt.Sprint(val)
+			}
+
 			_, err := db.Exec("INSERT INTO school_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value", k, v)
 			if err != nil {
 				return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
+			}
+
+			if k == "work_days" {
+				active := make(map[string]bool)
+				for _, tok := range strings.Split(v, ",") {
+					active[strings.TrimSpace(tok)] = true
+				}
+				for day := 1; day <= 7; day++ {
+					isWork := 0
+					if active[fmt.Sprintf("%d", day)] {
+						isWork = 1
+					}
+					_, _ = db.Exec(`UPDATE school_work_days SET is_work_day = ? WHERE day_of_week = ?`, isWork, day)
+				}
 			}
 		}
 

@@ -8,9 +8,11 @@ import (
 )
 
 // DefaultMigrations returns the ordered list of versioned v2 database migrations.
-// Epic 2+ migrations (e.g. 001_v2_iam_and_buku_induk) will be registered here.
 func DefaultMigrations() []Migration {
-	return nil
+	return []Migration{
+		migration001IAMAndBukuInduk(),
+		migration001bIAMBackfill(),
+	}
 }
 
 // RunDefaultMigrations ensures schema_migrations exists and applies all

@@ -102,8 +102,8 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <h3 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">Masuk Akun Admin</h3>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Masukkan kredensial administrator untuk mengakses panel kontrol.</p>
+                    <h3 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">Masuk Panel Manajemen</h3>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Masuk menggunakan akun staf, manajemen, atau administrator sekolah.</p>
                 </div>
 
                 <!-- FORM LOGIN: Menggunakan metode POST standar -->
@@ -123,7 +123,7 @@
                                 <span class="absolute left-3 top-2.5 text-zinc-400">
                                     <i data-lucide="user" class="w-4 h-4"></i>
                                 </span>
-                                <input type="text" name="username" placeholder="admin" required autofocus
+                                <input type="text" name="username" placeholder="username" required autofocus
                                     class="w-full pl-9 pr-3 py-2 bg-transparent dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20 focus:border-zinc-900 dark:focus:border-zinc-100 transition-all">
                             </div>
                         </div>
@@ -179,6 +179,12 @@
                     errorMessage.textContent = "Browser menolak menyimpan cookie. Coba gunakan browser biasa atau matikan blocker.";
                 } else if (errCode === 'session_invalid') {
                     errorMessage.textContent = "Sesi kadaluarsa. Silakan login ulang.";
+                } else if (errCode === 'default_credentials') {
+                    errorMessage.textContent = "Password default ditolak di mode produksi. Ubah password admin terlebih dahulu.";
+                } else if (errCode === 'no_role') {
+                    errorMessage.textContent = "Akun belum memiliki peran akses. Hubungi Super Admin.";
+                } else if (errCode === 'inactive') {
+                    errorMessage.textContent = "Akun dinonaktifkan. Hubungi Super Admin atau Tata Usaha.";
                 } else {
                     errorMessage.textContent = "Terjadi kesalahan: " + errCode;
                 }

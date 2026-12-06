@@ -53,9 +53,9 @@ func ManualStaffAttendance(db *sql.DB) echo.HandlerFunc {
 			timestamp = now.Format("2006-01-02 15:04:05")
 		}
 
-		// 3. Insert Log into attendance_logs
+		// 3. Insert Log into attendance_logs (write strict staff_id)
 		_, err = db.Exec(`
-			INSERT INTO attendance_logs (student_id, rfid_uid, user_name, user_type, status, method, timestamp, date, note)
+			INSERT INTO attendance_logs (staff_id, rfid_uid, user_name, user_type, status, method, timestamp, date, note)
 			VALUES (?, ?, ?, 'Staff', ?, 'MANUAL', ?, ?, ?)`,
 			staffID, rfid, name, status, timestamp, dateStr, note)
 		if err != nil {

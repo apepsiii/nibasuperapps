@@ -15,7 +15,7 @@
 | :--- | :---: | :---: | :---: | :--- |
 | **Epic 0: Riset, Audit & Blueprint Arsitektur** | `docs` | 4 | 4 | ✅ Selesai |
 | **Epic 1: Fondasi Teknis, Versioned DB & Single Versioning** | `v2.2.0` | 3 | 3 | ✅ Selesai |
-| **Epic 2: Multi-User RBAC, Audit UU PDP & Buku Induk Dapodik** | `v2.2.0` | 4 | 0 | 🧊 Backlog |
+| **Epic 2: Multi-User RBAC, Audit UU PDP & Buku Induk Dapodik** | `v2.2.0` | 4 | 4 | ✅ Selesai |
 | **Epic 3: Perbaikan Anti-Pattern Query & Legacy Cleanup** | `v2.3.0` | 3 | 0 | 🧊 Backlog |
 | **Epic 4: HR Staf, Cover Manager & Student Profile 360°** | `v2.4.0` | 3 | 0 | 🧊 Backlog |
 | **Epic 5: Pastoral (BK 3-Tier, UKS, Ekskul, Kohort, Tahfidz)** | `v2.5.0` | 5 | 0 | 🧊 Backlog |
@@ -35,6 +35,10 @@
 | `V2-005` | Epic 1 | Single Source of Truth Versioning (`version.go` + `internal/version` + `ldflags` di `router.go`, `config.go`, `sarpras_page.go`, `build.sh`, & templates) | [../internal/version/version.go](../internal/version/version.go), [../version.go](../version.go), [../build.sh](../build.sh) | 2026-12-05 |
 | `V2-006` | Epic 1 | Versioned Migration Runner (`schema_migrations`, Dual-Engine SQLite & MySQL, DDL helpers) terintegrasi ke `InitDB()` | [../internal/database/migrator.go](../internal/database/migrator.go), [../internal/database/ddl.go](../internal/database/ddl.go), [../internal/repository/db.go](../internal/repository/db.go) | 2026-12-05 |
 | `V2-007` | Epic 1 | Kerangka Paket Modular & Shared Helpers (`internal/modules/shared`: Keyset Pagination, Dual-Engine Dialect, Response DTO, & Atomic `WithTx`) | [../internal/modules/shared/dialect.go](../internal/modules/shared/dialect.go), [../internal/modules/shared/pagination.go](../internal/modules/shared/pagination.go), [../internal/modules/shared/response.go](../internal/modules/shared/response.go), [../internal/modules/shared/tx.go](../internal/modules/shared/tx.go) | 2026-12-05 |
+| `V2-008` | Epic 2 | Migrasi `001_v2_iam_and_buku_induk` (Dual-Engine SQLite & MySQL: 17 tabel Domain A/B, `school_profile`, `school_work_days`, & ekspansi `students`/`attendance_logs`) | [../internal/database/migration_001.go](../internal/database/migration_001.go), [../internal/database/migrations.go](../internal/database/migrations.go), [../internal/database/migration_001_test.go](../internal/database/migration_001_test.go) | 2026-12-05 |
+| `V2-009` | Epic 2 | Idempotent Backfill Script (`001b_v2_iam_buku_induk_backfill`: 9 role + `operator_sholat` & permission matrix, migrasi admin & `operators` ke `users`, ekstraksi `guardians` & saudara kandung, `attendance_logs.staff_id`/`student_id`, `nisn`, `birth_date`, `school_work_days`, `school_profile`) | [../internal/database/backfill_001.go](../internal/database/backfill_001.go), [../internal/database/backfill_001_test.go](../internal/database/backfill_001_test.go) | 2026-12-05 |
+| `V2-010` | Epic 2 | Middleware `RequirePermission`, Multi-User Login (`users` + `user_sessions`), Control Panel Manajemen User/Role + Identitas Sekolah (`/admin/settings`), & Test Isolasi `403 Forbidden` | [../internal/middleware/rbac.go](../internal/middleware/rbac.go), [../internal/modules/iam/](../internal/modules/iam/), [../views/admin/settings.html](../views/admin/settings.html), [../tests/v2_rbac_isolation_test.go](../tests/v2_rbac_isolation_test.go) | 2026-12-06 |
+| `V2-011` | Epic 2 | Backend API & UI Buku Induk Dapodik (Kependudukan, Ayah/Ibu/Wali, Saudara Kandung, Registrasi, Periodik, KIP/PIP, Feeder Schools), Validator Kelengkapan + Ekspor CSV, & Cetak Buku Induk Digital A4 | [../internal/modules/students/](../internal/modules/students/), [../views/admin/student_detail.html](../views/admin/student_detail.html), [../views/admin/academics.html](../views/admin/academics.html), [../views/print/buku_induk.html](../views/print/buku_induk.html), [../tests/v2_buku_induk_test.go](../tests/v2_buku_induk_test.go) | 2026-12-06 |
 
 ---
 
@@ -46,25 +50,19 @@
 
 ## 🚧 In Progress *(WIP Limit: Maks 2)*
 
-*(Kosong — Epic 1 selesai di `feat/v2-foundation-migrator`; siap memilih Epic 2 dari Backlog)*
+*(Belum ada tugas aktif — Epic 2 telah selesai penuh)*
 
 ---
 
 ## 📋 Ready / Planned *(Sudah Siap Dikerjakan)*
 
-*(Seluruh kartu Ready pada Epic 1 sedang dikerjakan / dalam QA; lanjutkan dengan breakdown Epic 2 `V2-008` saat Epic 1 selesai)*
+*(Epic 3 akan dijadwalkan pada siklus pengerjaan berikutnya)*
 
 ---
 
 ## 🧊 Backlog
 
-### Epic 2 — IAM, Granular RBAC, UU PDP & Buku Induk Dapodik (`v2.2.0`)
-| ID | Tugas | Dependensi |
-| :--- | :--- | :---: |
-| `V2-008` | **Migrasi `001_v2_iam_and_buku_induk`:** Buat `users`, `user_sessions`, `roles`, `permissions`, `role_permissions`, `user_roles`, `unified_audit_logs`, `data_privacy_consents`, `school_profile`, `feeder_schools`, `guardians`, `student_guardians`, `student_dapodik_profiles`, `student_registrations`, `student_periodic_records`, `student_welfare_programs`, `school_work_days`, serta kolom `attendance_logs.staff_id` & `students.nisn/birth_date`. | `V2-006` |
-| `V2-009` | **Idempotent Backfill Script:** Seed 9 role + permission matrix; migrasi admin `config.yaml` & `operators` ke `users`; ekstraksi `students.parent_phone` ke `guardians`/`student_guardians` (deteksi saudara kandung); isi `attendance_logs.staff_id` & `student_id`; salin `nis_siswa`/`birthday`/`work_days`. | `V2-008` |
-| `V2-010` | **Middleware `RequirePermission` & Control Panel Manajemen User/Role:** Multi-user login + manajemen role di `/admin/settings` + test isolasi `403 Forbidden` antar peran. | `V2-009` |
-| `V2-011` | **UI & API Buku Induk Dapodik + Cetak Buku Induk Digital:** Form tab Buku Induk (Kependudukan, Ayah/Ibu/Wali, Periodik, KIP/PIP, Registrasi Masuk/Keluar) + ekspor/validator kelengkapan Dapodik. | `V2-009` |
+*(Seluruh kartu Epic 2 sedang dalam antrean eksekusi aktif di `Ready / Planned` & `In Progress`)*
 
 ### Epic 3 — Perbaikan Anti-Pattern & Konsolidasi Legacy (`v2.3.0`)
 | ID | Tugas | Dependensi |

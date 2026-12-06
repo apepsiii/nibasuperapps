@@ -183,7 +183,7 @@
             <div class="flex-1 min-w-0">
                 <p class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                     {{if .Username}}{{.Username}}{{else}}Administrator{{end}}</p>
-                <p class="text-[9.5px] text-zinc-500 dark:text-zinc-400 truncate">Super Admin</p>
+                <p class="text-[9.5px] text-zinc-500 dark:text-zinc-400 truncate">{{if .Role}}{{.Role}}{{else}}Super Admin{{end}}</p>
             </div>
         </div>
         <a href="/logout" onclick="return confirm('Apakah Anda yakin ingin keluar dari akun?');"

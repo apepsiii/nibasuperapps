@@ -205,6 +205,7 @@ type ChartStruct struct {
 type DashboardData struct {
 	PageTitle          string
 	Username           string
+	Role               string
 	Schedules          []Schedule
 	AudioFiles         []AudioFile
 	Devices            []Device
@@ -965,8 +966,18 @@ func (a *App) getDashboardData() DashboardData {
 	return data
 }
 
+func withContextAuth(c echo.Context, data DashboardData) DashboardData {
+	if u, ok := c.Get("user").(string); ok && u != "" {
+		data.Username = u
+	}
+	if r, ok := c.Get("role").(string); ok && r != "" {
+		data.Role = r
+	}
+	return data
+}
+
 func (a *App) DashboardHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Dashboard"
 	return c.Render(http.StatusOK, "dashboard.html", data)
 }
@@ -1159,9 +1170,9 @@ func (a *App) RecordAttendanceHandler(c echo.Context) error {
 			SELECT status, timestamp 
 			FROM attendance_logs 
 			WHERE user_type = 'Staff' AND date = ? 
-			  AND (student_id = ? OR (rfid_uid = ? AND rfid_uid != '') OR user_name = ?)
+			  AND (staff_id = ? OR student_id = ? OR (rfid_uid = ? AND rfid_uid != '') OR user_name = ?)
 			ORDER BY timestamp ASC`,
-			dateStr, studentID, rfid, name)
+			dateStr, studentID, studentID, rfid, name)
 		if rowsStaffLogs != nil {
 			for rowsStaffLogs.Next() {
 				var st, ts string
@@ -1256,12 +1267,16 @@ func (a *App) RecordAttendanceHandler(c echo.Context) error {
 	}
 
 	// 3. Record Attendance
-	var sID interface{}
-	if studentID > 0 {
+	var sID, stID interface{}
+	if userType == "Staff" {
+		if studentID > 0 {
+			stID = studentID
+		}
+	} else if studentID > 0 {
 		sID = studentID
 	}
-	_, err = a.DB.Exec("INSERT INTO attendance_logs (student_id, rfid_uid, user_name, user_type, status, method, timestamp, date) VALUES (?, ?, ?, ?, ?, 'RFID', ?, ?)",
-		sID, rfid, name, userType, status, timestamp, dateStr)
+	_, err = a.DB.Exec("INSERT INTO attendance_logs (student_id, staff_id, rfid_uid, user_name, user_type, status, method, timestamp, date) VALUES (?, ?, ?, ?, ?, ?, 'RFID', ?, ?)",
+		sID, stID, rfid, name, userType, status, timestamp, dateStr)
 
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
@@ -1458,9 +1473,9 @@ func (a *App) VerifyFaceAttendanceHandler(c echo.Context) error {
 			SELECT status, timestamp 
 			FROM attendance_logs
 			WHERE user_type = 'Staff' AND date = ?
-			  AND (student_id = ? OR (rfid_uid = ? AND rfid_uid != '') OR user_name = ?)
+			  AND (staff_id = ? OR student_id = ? OR (rfid_uid = ? AND rfid_uid != '') OR user_name = ?)
 			ORDER BY timestamp ASC`,
-			dateStr, staffID, rfid, name)
+			dateStr, staffID, staffID, rfid, name)
 		if err == nil {
 			for rowsStaffLogs.Next() {
 				var st, ts string
@@ -1532,9 +1547,9 @@ func (a *App) VerifyFaceAttendanceHandler(c echo.Context) error {
 			speechMessage = fmt.Sprintf("Selamat Datang %s %s", honorific, name)
 		}
 
-		// 4. Record Attendance Log for Staff (Simpan staffID di kolom student_id)
+		// 4. Record Attendance Log for Staff (strict staff_id)
 		_, err = a.DB.Exec(`
-			INSERT INTO attendance_logs (student_id, rfid_uid, user_name, user_type, status, method, timestamp, date)
+			INSERT INTO attendance_logs (staff_id, rfid_uid, user_name, user_type, status, method, timestamp, date)
 			VALUES (?, ?, ?, 'Staff', ?, 'FACE', ?, ?)`,
 			staffID, rfid, name, status, timestamp, dateStr)
 		if err != nil {
@@ -2027,43 +2042,43 @@ func (a *App) PublicLeaderboardHandler(c echo.Context) error {
 }
 
 func (a *App) SchedulesPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Jadwal Bel"
 	return c.Render(http.StatusOK, "schedules.html", data)
 }
 
 func (a *App) AudioPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Audio Library"
 	return c.Render(http.StatusOK, "audio.html", data)
 }
 
 func (a *App) AttendancePageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Presensi Siswa"
 	return c.Render(http.StatusOK, "attendance.html", data)
 }
 
 func (a *App) AcademicsPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Master Akademik"
 	return c.Render(http.StatusOK, "academics.html", data)
 }
 
 func (a *App) PointsPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Poin & Karakter"
 	return c.Render(http.StatusOK, "points.html", data)
 }
 
 func (a *App) SettingsPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Pengaturan Sistem"
 	return c.Render(http.StatusOK, "settings.html", data)
 }
 
 func (a *App) ReportsPageHandler(c echo.Context) error {
-	data := a.getDashboardData()
+	data := withContextAuth(c, a.getDashboardData())
 	data.PageTitle = "Laporan"
 	return c.Render(http.StatusOK, "reports.html", data)
 }
