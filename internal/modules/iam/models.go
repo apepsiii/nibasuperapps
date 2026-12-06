@@ -100,6 +100,17 @@ type ActorContext struct {
 	UserAgent string
 }
 
+// DisplayName returns the actor's preferred display name for audit trails.
+func (a ActorContext) DisplayName() string {
+	if a.FullName != "" {
+		return a.FullName
+	}
+	if a.Username != "" {
+		return a.Username
+	}
+	return "System"
+}
+
 // CreateUserRequest is the payload for creating a multi-user account.
 type CreateUserRequest struct {
 	Username           string `json:"username"`

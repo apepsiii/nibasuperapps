@@ -1,0 +1,301 @@
+{{template "admin_head" .}}
+
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+        <div>
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight flex items-center gap-2">
+                <i data-lucide="file-badge" class="w-5 h-5 text-zinc-600 dark:text-zinc-300"></i>
+                <span>e-Rapor SMK, Rollover Tahun Ajaran &amp; Tracer Alumni</span>
+            </h1>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                Sinkronisasi standar Kurikulum Merdeka SMK, penutupan tahun ajaran terpadu, serta pendataan alumni &amp; tracer study.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/60 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60 overflow-x-auto">
+            <button type="button" onclick="switchEpic7Tab('erapor')" id="tab-btn-erapor"
+                class="epic7-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs transition-all whitespace-nowrap">
+                e-Rapor &amp; Sync Logs
+            </button>
+            <button type="button" onclick="switchEpic7Tab('rollover')" id="tab-btn-rollover"
+                class="epic7-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all whitespace-nowrap">
+                Rollover Wizard
+            </button>
+            <button type="button" onclick="switchEpic7Tab('alumni')" id="tab-btn-alumni"
+                class="epic7-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all whitespace-nowrap">
+                Alumni &amp; Tracer Study
+            </button>
+        </div>
+    </div>
+
+    <!-- TAB 1: e-Rapor SMK & Sync Logs -->
+    <div id="epic7-tab-erapor" class="space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-3">
+                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Tambah Tujuan Pembelajaran (TP)</h2>
+                <form onsubmit="submitLearningObjective(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <input type="number" id="lo-subject-id" required min="1" placeholder="ID Mapel" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-zinc-900 dark:text-zinc-100">
+                    <select id="lo-grade" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-zinc-900 dark:text-zinc-100">
+                        <option value="X">Kelas X (Fase E)</option>
+                        <option value="XI">Kelas XI (Fase F)</option>
+                        <option value="XII">Kelas XII (Fase F)</option>
+                    </select>
+                    <input type="text" id="lo-code" placeholder="Kode TP (mis. TP.1.1)" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-zinc-900 dark:text-zinc-100">
+                    <input type="text" id="lo-element" placeholder="Elemen CP" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-zinc-900 dark:text-zinc-100">
+                    <textarea id="lo-desc" required rows="2" placeholder="Kalimat deskripsi Tujuan Pembelajaran..." class="sm:col-span-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-zinc-900 dark:text-zinc-100"></textarea>
+                    <div class="sm:col-span-2 flex justify-end">
+                        <button type="submit" class="px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-xs font-semibold">Simpan TP</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-3">
+                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Export Template Excel &amp; Auto-Deskripsi e-Rapor</h2>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <input type="number" id="erapor-assign-id" min="1" placeholder="Assignment ID KBM" class="w-44 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-zinc-900 dark:text-zinc-100">
+                    <button type="button" onclick="generateEraporDescriptions()" class="px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium">Susun Auto-Deskripsi (&le;300 char)</button>
+                    <button type="button" onclick="downloadEraporExcel()" class="px-3.5 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 font-semibold">Unduh Template .xlsx</button>
+                </div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Local Operator Agent (`cmd/erapor-agent`) terhubung melalui endpoint token `/api/erapor-agent/bundle` &amp; `/api/erapor-agent/ack` untuk PG `58154` + Web `8154`.
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Riwayat Sinkronisasi e-Rapor</h2>
+                <button type="button" onclick="loadSyncLogs()" class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs">Muat Ulang</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                        <tr>
+                            <th class="py-2 pr-3">ID</th>
+                            <th class="py-2 pr-3">Arah</th>
+                            <th class="py-2 pr-3">Metode</th>
+                            <th class="py-2 pr-3">Baris</th>
+                            <th class="py-2 pr-3">Status</th>
+                            <th class="py-2 pr-3">Catatan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="erapor-sync-logs-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/80"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: Rollover Wizard -->
+    <div id="epic7-tab-rollover" class="hidden space-y-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Pra-Pemeriksaan Tutup Tahun Ajaran (Preflight)</h2>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Verifikasi publikasi rapor, finalisasi nilai, dan carry-forward saldo keuangan sebelum eksekusi.</p>
+                </div>
+                <button type="button" onclick="loadRolloverPreflight()" class="px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-medium">Cek Kesiapan</button>
+            </div>
+            <div id="rollover-preflight-box" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+
+            <form onsubmit="executeRolloverWizard(event)" class="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-3 text-xs">
+                <h3 class="font-semibold text-zinc-900 dark:text-zinc-100">Eksekusi Rollover Periode Baru</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input type="text" id="ro-source-year" placeholder="Tahun Asal (mis. 2026/2027)" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
+                    <select id="ro-source-sem" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
+                        <option value="2">Semester 2 (Genap)</option>
+                        <option value="1">Semester 1 (Ganjil)</option>
+                    </select>
+                    <input type="text" id="ro-target-year" required placeholder="Tahun Tujuan (mis. 2027/2028)" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
+                    <select id="ro-target-sem" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
+                        <option value="1">Semester 1 (Ganjil)</option>
+                        <option value="2">Semester 2 (Genap)</option>
+                    </select>
+                </div>
+                <div class="flex flex-wrap gap-4 pt-1">
+                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="ro-lock" checked> Kunci Nilai Tahun Lama</label>
+                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="ro-archive" checked> Arsipkan Jadwal &amp; Plotting</label>
+                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="ro-clone-tariffs" checked> Kloning Tarif SPP</label>
+                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="ro-clone-schemes" checked> Kloning Skema Nilai</label>
+                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="ro-clone-homerooms" checked> Kloning Wali Kelas</label>
+                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="ro-activate" checked> Aktifkan Periode Baru</label>
+                </div>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 font-semibold">Jalankan Rollover Terpadu</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- TAB 3: Alumni & Tracer Study -->
+    <div id="epic7-tab-alumni" class="hidden space-y-4">
+        <div id="alumni-stats-grid" class="grid grid-cols-2 md:grid-cols-5 gap-3"></div>
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Direktori Alumni &amp; Tracer Study</h2>
+                <div class="flex gap-2">
+                    <input type="text" id="alumni-search" placeholder="Cari nama/NIS alumni..." class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-1.5 text-xs">
+                    <button type="button" onclick="loadAlumni(true)" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-xs font-semibold">Cari</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                        <tr>
+                            <th class="py-2 pr-3">Nama</th>
+                            <th class="py-2 pr-3">Lulus</th>
+                            <th class="py-2 pr-3">Jurusan</th>
+                            <th class="py-2 pr-3">Status</th>
+                            <th class="py-2 pr-3">Instansi / Kampus</th>
+                            <th class="py-2 pr-3">Kontak</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alumni-table-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/80"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function switchEpic7Tab(tab) {
+    ['erapor', 'rollover', 'alumni'].forEach(t => {
+        document.getElementById('epic7-tab-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-btn-' + t);
+        if (t === tab) {
+            btn.className = 'epic7-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs transition-all whitespace-nowrap';
+        } else {
+            btn.className = 'epic7-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all whitespace-nowrap';
+        }
+    });
+    if (tab === 'rollover') loadRolloverPreflight();
+    if (tab === 'alumni') { loadAlumniStats(); loadAlumni(true); }
+}
+
+async function submitLearningObjective(e) {
+    e.preventDefault();
+    const res = await fetch('/admin/academic/learning-objectives', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            subject_id: Number(document.getElementById('lo-subject-id').value),
+            grade_level: document.getElementById('lo-grade').value,
+            tp_code: document.getElementById('lo-code').value,
+            element_name: document.getElementById('lo-element').value,
+            description: document.getElementById('lo-desc').value
+        })
+    });
+    const j = await res.json();
+    alert(j.message || 'Selesai');
+}
+
+async function generateEraporDescriptions() {
+    const id = document.getElementById('erapor-assign-id').value;
+    if (!id) return alert('Isi Assignment ID dulu');
+    const res = await fetch('/admin/academic/erapor/describe/' + id, {method: 'POST'});
+    const j = await res.json();
+    alert(j.message || 'Deskripsi disusun');
+    loadSyncLogs();
+}
+
+function downloadEraporExcel() {
+    const id = document.getElementById('erapor-assign-id').value;
+    if (!id) return alert('Isi Assignment ID dulu');
+    window.location.href = '/admin/academic/erapor/export/' + id;
+}
+
+async function loadSyncLogs() {
+    const res = await fetch('/admin/academic/erapor/logs');
+    if (!res.ok) return;
+    const j = await res.json();
+    const rows = (j.data && j.data.items) || j.data || [];
+    document.getElementById('erapor-sync-logs-body').innerHTML = rows.map(r => `
+        <tr>
+            <td class="py-2 pr-3 font-mono">${r.id}</td>
+            <td class="py-2 pr-3">${r.sync_direction}</td>
+            <td class="py-2 pr-3">${r.sync_method}</td>
+            <td class="py-2 pr-3">${r.affected_rows}</td>
+            <td class="py-2 pr-3">${r.status}</td>
+            <td class="py-2 pr-3 text-zinc-500">${r.notes || ''}</td>
+        </tr>`).join('') || '<tr><td colspan="6" class="py-4 text-center text-zinc-400">Belum ada log sinkronisasi</td></tr>';
+}
+
+async function loadRolloverPreflight() {
+    const res = await fetch('/admin/academic/rollover/preflight');
+    if (!res.ok) return;
+    const j = await res.json();
+    const d = j.data || {};
+    if (d.source_period && d.source_period.name) {
+        document.getElementById('ro-source-year').value = d.source_period.name;
+    }
+    const checks = d.checks || [];
+    document.getElementById('rollover-preflight-box').innerHTML = checks.map(c => `
+        <div class="p-3 rounded-lg border ${c.passed ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20'}">
+            <div class="font-semibold text-zinc-900 dark:text-zinc-100">${c.label}</div>
+            <div class="text-zinc-600 dark:text-zinc-300 mt-1">${c.message}</div>
+        </div>`).join('');
+}
+
+async function executeRolloverWizard(e) {
+    e.preventDefault();
+    const payload = {
+        source_academic_year: document.getElementById('ro-source-year').value,
+        source_semester: Number(document.getElementById('ro-source-sem').value),
+        target_academic_year: document.getElementById('ro-target-year').value,
+        target_semester: Number(document.getElementById('ro-target-sem').value),
+        lock_source_grading: document.getElementById('ro-lock').checked,
+        archive_old_schedules: document.getElementById('ro-archive').checked,
+        clone_fee_tariffs: document.getElementById('ro-clone-tariffs').checked,
+        clone_grading_schemes: document.getElementById('ro-clone-schemes').checked,
+        clone_homeroom_teachers: document.getElementById('ro-clone-homerooms').checked,
+        activate_target_period: document.getElementById('ro-activate').checked,
+        promotion_groups: []
+    };
+    const res = await fetch('/admin/academic/rollover/execute', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    });
+    const j = await res.json();
+    alert(j.message || (res.ok ? 'Rollover selesai' : 'Gagal rollover'));
+    loadRolloverPreflight();
+}
+
+async function loadAlumniStats() {
+    const res = await fetch('/admin/alumni/stats');
+    if (!res.ok) return;
+    const j = await res.json();
+    const s = j.data || {by_activity:{}};
+    const cards = [
+        ['Total Alumni', s.total_alumni || 0],
+        ['Bekerja', (s.by_activity && s.by_activity.working) || 0],
+        ['Kuliah', (s.by_activity && s.by_activity.studying) || 0],
+        ['Wirausaha', (s.by_activity && s.by_activity.entrepreneur) || 0],
+        ['Relevansi Jurusan', (s.relevance_percent || 0) + '%']
+    ];
+    document.getElementById('alumni-stats-grid').innerHTML = cards.map(c => `
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+            <div class="text-[11px] text-zinc-500 dark:text-zinc-400">${c[0]}</div>
+            <div class="text-lg font-bold text-zinc-900 dark:text-zinc-100 mt-1">${c[1]}</div>
+        </div>`).join('');
+}
+
+async function loadAlumni() {
+    const q = encodeURIComponent(document.getElementById('alumni-search').value || '');
+    const res = await fetch('/admin/alumni?q=' + q);
+    if (!res.ok) return;
+    const j = await res.json();
+    const rows = (j.data && j.data.items) || j.data || [];
+    document.getElementById('alumni-table-body').innerHTML = rows.map(a => `
+        <tr>
+            <td class="py-2 pr-3 font-medium text-zinc-900 dark:text-zinc-100">${a.student_name}</td>
+            <td class="py-2 pr-3">${a.graduation_year}</td>
+            <td class="py-2 pr-3">${a.major_name || '-'}</td>
+            <td class="py-2 pr-3">${a.current_activity}</td>
+            <td class="py-2 pr-3">${a.institution_or_company || '-'}</td>
+            <td class="py-2 pr-3">${a.contact_phone || '-'}</td>
+        </tr>`).join('') || '<tr><td colspan="6" class="py-4 text-center text-zinc-400">Belum ada data alumni</td></tr>';
+}
+
+document.addEventListener('DOMContentLoaded', loadSyncLogs);
+</script>
+
+{{template "admin_footer" .}}

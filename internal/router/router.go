@@ -15,7 +15,9 @@ import (
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/handler"
 	appMiddleware "nibasuperapps/internal/middleware"
+	v2Academic "nibasuperapps/internal/modules/academic"
 	v2Admissions "nibasuperapps/internal/modules/admissions"
+	v2Central "nibasuperapps/internal/modules/central"
 	v2Finance "nibasuperapps/internal/modules/finance"
 	v2HR "nibasuperapps/internal/modules/hr"
 	"nibasuperapps/internal/modules/iam"
@@ -144,6 +146,8 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	financeHandler := v2Finance.NewHandler(db)
 	portalHandler := v2Portal.NewHandler(v2Portal.NewService(db), financeHandler.Service())
 	admissionsHandler := v2Admissions.NewHandler(db, storageService)
+	academicHandler := v2Academic.NewHandler(db)
+	centralHandler := v2Central.NewHandler(db)
 
 	// SEC-09: Secure IP Extraction against IP spoofing via X-Forwarded-For / X-Real-IP headers
 	e.IPExtractor = echo.ExtractIPDirect()
@@ -259,6 +263,10 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	e.GET("/api/virtual-school/bells", handler.GetVirtualSchoolBells(db))
 	e.POST("/api/virtual-school/points", handler.AddVirtualSchoolPoint(db))
 	e.POST("/api/virtual-school/attendance", handler.UpdateVirtualSchoolAttendance(db))
+
+	// --- LOCAL OPERATOR e-RAPOR AGENT BRIDGE (V2-028) ---
+	e.GET("/api/erapor-agent/bundle", academicHandler.AgentGetBundle)
+	e.POST("/api/erapor-agent/ack", academicHandler.AgentAckSync)
 
 	// --- ADMIN / MANAGEMENT PANEL ROUTES (Multi-User + Granular RBAC) ---
 	requirePerm := func(perm string) echo.MiddlewareFunc {
@@ -468,6 +476,48 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.POST("/exam-periods", handler.AdminCreateExamPeriod(db), requirePerm("academic.master.write"))
 	admin.POST("/exam-cards/generate", handler.AdminGenerateExamCards(db), requirePerm("academic.master.write"))
 	admin.POST("/exam-cards/override", handler.AdminGrantExamOverride(db), requirePerm("academic.master.write"))
+
+	// Epic 7: e-Rapor SMK, P5 Sub-Elemen, PKL/DUDI V2, Rollover Wizard & Alumni Tracer Study (V2-027 & V2-029)
+	serveEraporRollover := func(c echo.Context) error {
+		return c.Render(http.StatusOK, "erapor_rollover.html", map[string]interface{}{"PageTitle": "e-Rapor SMK, Rollover & Alumni"})
+	}
+	admin.GET("/erapor", serveEraporRollover, requireAny("academic.erapor.sync", "academic.master.read", "academic.rollover.manage", "academic.alumni.read"))
+	admin.GET("/rollover", serveEraporRollover, requirePerm("academic.rollover.manage"))
+	admin.GET("/academic/learning-objectives", academicHandler.ListLearningObjectives, requireAny("academic.master.read", "academic.erapor.sync"))
+	admin.POST("/academic/learning-objectives", academicHandler.CreateLearningObjective(false), requireAny("academic.master.write", "academic.erapor.sync"))
+	admin.GET("/academic/assessment-plans", academicHandler.ListAssessmentPlans(false), requireAny("academic.master.read", "academic.erapor.sync"))
+	admin.POST("/academic/assessment-plans", academicHandler.CreateAssessmentPlan(false), requireAny("academic.master.write", "academic.erapor.sync"))
+	admin.GET("/academic/tp-scores/:assignment_id", academicHandler.GetTPMatrix(false), requireAny("academic.master.read", "academic.erapor.sync"))
+	admin.POST("/academic/tp-scores/:assignment_id", academicHandler.SaveTPScores(false), requireAny("academic.master.write", "academic.erapor.sync"))
+	admin.POST("/academic/erapor/describe/:assignment_id", academicHandler.GenerateDescriptions(false), requireAny("academic.master.write", "academic.erapor.sync"))
+	admin.GET("/academic/erapor/export/:assignment_id", academicHandler.ExportEraporTemplateExcel(false), requireAny("academic.master.read", "academic.erapor.sync"))
+	admin.POST("/academic/erapor/import/:assignment_id", academicHandler.ImportEraporLegerExcel(false), requireAny("academic.master.write", "academic.erapor.sync"))
+	admin.POST("/academic/erapor/mappings", academicHandler.UpsertSyncMapping, requirePerm("academic.erapor.sync"))
+	admin.GET("/academic/erapor/logs", academicHandler.ListSyncLogs, requireAny("academic.master.read", "academic.erapor.sync"))
+	admin.GET("/p5-sub-elements", academicHandler.ListP5SubElements, requirePerm("academic.master.read"))
+	admin.POST("/p5-sub-elements", academicHandler.CreateP5SubElement, requirePerm("academic.master.write"))
+	admin.POST("/p5-sub-elements/scores", academicHandler.SaveP5SubElementScores, requirePerm("academic.master.write"))
+	admin.GET("/pkl/v2/industries", academicHandler.ListPKLIndustries, requirePerm("academic.master.read"))
+	admin.POST("/pkl/v2/industries", academicHandler.CreatePKLIndustry, requirePerm("academic.master.write"))
+	admin.GET("/pkl/v2/placements", academicHandler.ListPKLPlacements(false), requirePerm("academic.master.read"))
+	admin.POST("/pkl/v2/placements/:id/grade", academicHandler.GradePKLPlacementDual(false), requirePerm("academic.master.write"))
+	admin.POST("/academic/grade-targets", academicHandler.UpsertGradeTarget, requirePerm("academic.master.write"))
+	admin.GET("/academic/external-assessments", academicHandler.ListExternalAssessments, requirePerm("academic.master.read"))
+	admin.POST("/academic/external-assessments", academicHandler.CreateExternalAssessment, requirePerm("academic.master.write"))
+
+	admin.GET("/academic/rollover/preflight", academicHandler.GetRolloverPreflight, requirePerm("academic.rollover.manage"))
+	admin.POST("/academic/rollover/execute", academicHandler.ExecuteRollover, requirePerm("academic.rollover.manage"))
+	admin.GET("/academic/rollover/logs", academicHandler.ListRolloverLogs, requirePerm("academic.rollover.manage"))
+	admin.GET("/alumni", academicHandler.ListAlumni, requirePerm("academic.alumni.read"))
+	admin.POST("/alumni", academicHandler.UpsertAlumniProfile, requirePerm("academic.alumni.write"))
+	admin.GET("/alumni/stats", academicHandler.GetTracerStats, requirePerm("academic.alumni.read"))
+
+	// Epic 7: NIBA Central BI, Early Warning Radar & AI Q&A Analyst (V2-030)
+	admin.GET("/central", centralHandler.Page, requirePerm("central.bi.read"))
+	admin.GET("/central/kpis", centralHandler.GetKPIs, requirePerm("central.bi.read"))
+	admin.GET("/central/risk-radar", centralHandler.ListRiskRadar, requirePerm("central.bi.read"))
+	admin.POST("/central/snapshots/recompute", centralHandler.RecomputeRiskRadar, requirePerm("central.bi.recompute"))
+	admin.POST("/central/ai-ask", centralHandler.AskAIAnalyst, requirePerm("central.ai.query"))
 
 	// SIAKAD Phase 5: Keuangan / SPP & PPDB Online
 	admin.GET("/finance", func(c echo.Context) error {
@@ -897,6 +947,19 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	guruAPI.GET("/pkl/mentorships", handler.GetTeacherPKLMentorships(db))
 	guruAPI.POST("/pkl/placements/:id/grade", handler.GradePKLPlacement(db))
 	guruAPI.POST("/pkl/journals/:id/approve", handler.ApprovePKLJournal(db))
+	guruAPI.GET("/learning-objectives", academicHandler.ListLearningObjectives)
+	guruAPI.POST("/learning-objectives", academicHandler.CreateLearningObjective(true))
+	guruAPI.GET("/assessment-plans", academicHandler.ListAssessmentPlans(true))
+	guruAPI.POST("/assessment-plans", academicHandler.CreateAssessmentPlan(true))
+	guruAPI.GET("/tp-scores/:assignment_id", academicHandler.GetTPMatrix(true))
+	guruAPI.POST("/tp-scores/:assignment_id", academicHandler.SaveTPScores(true))
+	guruAPI.POST("/erapor/describe/:assignment_id", academicHandler.GenerateDescriptions(true))
+	guruAPI.GET("/erapor/export/:assignment_id", academicHandler.ExportEraporTemplateExcel(true))
+	guruAPI.POST("/erapor/import/:assignment_id", academicHandler.ImportEraporLegerExcel(true))
+	guruAPI.GET("/p5-sub-elements", academicHandler.ListP5SubElements)
+	guruAPI.POST("/p5-sub-elements/scores", academicHandler.SaveP5SubElementScores)
+	guruAPI.GET("/pkl/v2/placements", academicHandler.ListPKLPlacements(true))
+	guruAPI.POST("/pkl/v2/placements/:id/grade", academicHandler.GradePKLPlacementDual(true))
 	guruAPI.POST("/quizzes", handler.CreateMeetingQuiz(db))
 	guruAPI.GET("/quizzes/:id/questions", handler.GetQuizQuestions(db))
 	guruAPI.POST("/quizzes/questions", handler.AddQuizQuestion(db))
@@ -1035,6 +1098,8 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	studentAPI.GET("/leave-requests", handler.GetStudentLeaveRequests(db))
 	studentAPI.POST("/leave-requests", handler.SubmitStudentLeaveRequest(db, storageService))
 	studentAPI.DELETE("/leave-requests/:id", handler.CancelStudentLeaveRequest(db, storageService))
+	studentAPI.GET("/alumni-tracer", academicHandler.StudentGetAlumniTracer)
+	studentAPI.PUT("/alumni-tracer", academicHandler.StudentUpdateAlumniTracer)
 
 	// LMS Student Courses & Assignments
 	studentAPI.GET("/courses", handler.GetStudentCourses(db))

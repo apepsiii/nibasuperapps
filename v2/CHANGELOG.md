@@ -83,7 +83,21 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
   - Manajemen jadwal *Parents' Evening Booking* (`parent_booking_events` & `parent_booking_slots`) terproteksi RBAC (`portal.booking.manage`) lengkap dengan generator slot otomatis dan penguncian atomik *anti-double-book* (`409 Conflict`).
   - *Broadcast Wizard* terproteksi `broadcast.campaigns.manage` dengan preview target terfilter (`guardians`/`students`/`staff`, kelas, jurusan, kohort, `arrears_only`), rendering variabel template (`{{nama}}`, `{{siswa}}`, `{{kelas}}`, `{{tunggakan}}`), pencatatan penerima ternormalisasi (`broadcast_recipients`), serta audit trail (`tests/v2_parent_portal_booking_broadcast_test.go`).
 
-### Planned (`v3.0.0` — Major Architectural Release)
+### Added & Fixed (`v3.0.0-rc.1` — Epic 7: e-Rapor SMK, Local Agent, Rollover, Alumni & NIBA Central BI on `feat/v2-erapor-alumni-central`)
+- **Perbaikan Stabilitas Goroutine WhatsApp (`internal/service/wa.go`):**
+  - Menambahkan guard `err != nil || rows == nil` pada `WhatsAppService.GetSettings` untuk mencegah *nil pointer dereference panic* ketika notifikasi asinkron berjalan saat penutupan koneksi database.
+- **Migrasi `005_v2_erapor_alumni_central` & Seed `005b` (`internal/database/migration_005.go`):**
+  - 14 tabel baru Dual-Engine (SQLite & MySQL 8+) mencakup standar e-Rapor SMK (`learning_objectives`, `assessment_plans`, `assessment_plan_tps`, `student_tp_scores`, `student_grade_targets`, `p5_project_dimensions`, `p5_sub_elements`, `p5_student_sub_element_scores`, `external_assessments`, `erapor_sync_mappings`, `erapor_sync_logs`), Rollover & Tracer Study (`alumni_profiles`, `academic_rollover_logs`), serta NIBA Central (`analytics_student_risk_snapshots`).
+  - Ekspansi aditif aman pada `subject_grades`, `pkl_industries`, `pkl_placements`, `class_timetables`, dan `teacher_assignments` beserta seed 7 permission Epic 7 (`academic.erapor.sync`, `academic.rollover.manage`, `academic.alumni.*`, `central.bi.*`, `central.ai.query`).
+- **Standar e-Rapor SMK, P5 Sub-Elemen, PKL/DUDI & Local Sync Agent (`V2-027`, `V2-028`, `internal/modules/academic/`, `cmd/erapor-agent/`):**
+  - Generator Auto-Deskripsi capaian tertinggi & perlu penguatan ($\le 300$ karakter) dari nilai TP, penilaian PKL dual-penilai (70% DUDI + 30% pembimbing sekolah), serta *Smart Excel Template Filler* & *Leger Importer* berbasis `excelize/v2`.
+  - Binary operator lokal `cmd/erapor-agent` (*Hybrid Teknik A*: klien read-only PostgreSQL v3 wire port `58154` + upload Excel ke Web `8154`) yang terhubung ke bridge `/api/erapor-agent/bundle` & `/api/erapor-agent/ack`.
+- **End-of-Year Rollover Wizard & Alumni Tracer Study (`V2-029`, `internal/modules/academic/rollover_*.go`, `views/admin/erapor_rollover.html`):**
+  - Preflight check publikasi rapor & pratinjau saldo tunggakan/tabungan *carry-forward*, penguncian periode lama (`grading_locked = 1`), pengarsipan jadwal & plotting guru, kloning idempoten `fee_tariffs`/`grading_schemes`/`homeroom_teachers`, konversi kelas XII $\rightarrow$ `alumni_profiles`, serta statistik Tracer Study BMW & *keyset pagination*.
+- **NIBA Central BI, Early Warning Radar & AI Q&A Analyst (`V2-030`, `internal/modules/central/`, `views/admin/central_bi.html`):**
+  - Kalkulasi snapshot `analytics_student_risk_snapshots` ter-batch (SARGable, bebas N+1), dasbor eksekutif lintas modul dengan *server-side RBAC projection* (mencegah kebocoran metrik Wellbeing/Medical ke peran Keuangan), serta AI Q&A Analyst berbasis view terkurasi dengan audit log `AI_QUERY` (`tests/v2_epic7_erapor_rollover_central_test.go`).
+
+### Planned (`v3.0.0` — Final Release Checklist)
 - **Breaking:** Pemberlakuan penuh multi-user RBAC wajib (menggantikan login admin tunggal) & penghapusan endpoint/tabel legacy v1 (`PromoteStudents`, `student_points` lama).
 - Konversi tipe data keuangan ke `BIGINT` Rupiah + Integrasi Payment Gateway lokal (VA/QRIS auto-reconcile).
 - Pemisahan *Parent Portal* khusus wali murid + *Parents' Evening Booking*.
