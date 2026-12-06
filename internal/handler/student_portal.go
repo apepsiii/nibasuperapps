@@ -13,6 +13,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/modules/shared"
 	"nibasuperapps/pkg/utils"
 )
 
@@ -306,8 +307,8 @@ func GetStudentDashboard(db *sql.DB) echo.HandlerFunc {
 
 		// --- Pancawaluya dual-track points ---
 		var achievementPts, violationPts int
-		db.QueryRow("SELECT COALESCE(SUM(points),0) FROM student_achievement_points WHERE student_id = ?", studentID).Scan(&achievementPts)
-		db.QueryRow("SELECT COALESCE(SUM(points),0) FROM student_violation_points WHERE student_id = ?", studentID).Scan(&violationPts)
+		db.QueryRow("SELECT COALESCE(SUM(points),0) FROM student_achievement_points WHERE student_id = ? AND deleted_at IS NULL", studentID).Scan(&achievementPts)
+		db.QueryRow("SELECT COALESCE(SUM(points),0) FROM student_violation_points WHERE student_id = ? AND deleted_at IS NULL", studentID).Scan(&violationPts)
 		pancawalaPoints := achievementPts - violationPts
 		if pancawalaPoints < 0 {
 			pancawalaPoints = 0
@@ -324,13 +325,12 @@ func GetStudentDashboard(db *sql.DB) echo.HandlerFunc {
 		}
 
 		// --- This month mini stats (fix: += to accumulate Datang+Hadir both) ---
-		month := now.Format("01")
-		year := now.Format("2006")
+		mStart, mEnd := shared.HalfOpenMonthRange(now.Year(), now.Month())
 		stats := map[string]int{"present": 0, "late": 0, "sick": 0, "permission": 0, "alpha": 0}
 		statRows, err := db.Query(`
 			SELECT status, COUNT(DISTINCT date) FROM attendance_logs
-			WHERE ((student_id > 0 AND student_id = ?) OR (rfid_uid = ? AND rfid_uid != '')) AND strftime('%m', date) = ? AND strftime('%Y', date) = ?
-			GROUP BY status`, studentID, rfid, month, year)
+			WHERE ((student_id > 0 AND student_id = ?) OR (rfid_uid = ? AND rfid_uid != '')) AND date >= ? AND date < ?
+			GROUP BY status`, studentID, rfid, mStart[:10], mEnd[:10])
 		if err == nil {
 			defer statRows.Close()
 			for statRows.Next() {

@@ -4,10 +4,13 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 type Holiday struct {
@@ -32,13 +35,19 @@ func GetHolidays(db *sql.DB) echo.HandlerFunc {
 		query := "SELECT id, date, name, type, description FROM holidays WHERE 1=1"
 		var args []interface{}
 
-		if year != "" {
-			query += " AND strftime('%Y', date) = ?"
-			args = append(args, year)
-		}
-		if month != "" {
-			query += " AND strftime('%m', date) = ?"
-			args = append(args, month)
+		if year != "" && month != "" {
+			if yInt, errY := strconv.Atoi(year); errY == nil {
+				if mInt, errM := strconv.Atoi(month); errM == nil && mInt >= 1 && mInt <= 12 {
+					mStart, mEnd := shared.HalfOpenMonthRange(yInt, time.Month(mInt))
+					query += " AND date >= ? AND date < ?"
+					args = append(args, mStart[:10], mEnd[:10])
+				}
+			}
+		} else if year != "" {
+			if yInt, errY := strconv.Atoi(year); errY == nil {
+				query += " AND date >= ? AND date < ?"
+				args = append(args, fmt.Sprintf("%04d-01-01", yInt), fmt.Sprintf("%04d-01-01", yInt+1))
+			}
 		}
 
 		query += " ORDER BY date ASC"
@@ -265,10 +274,11 @@ func GetWorkingDaysInMonth(db *sql.DB, year int, month time.Month) (int, error) 
 }
 
 func GetHolidaysForMonth(db *sql.DB, year int, month time.Month) (map[int]string, error) {
+	mStart, mEnd := shared.HalfOpenMonthRange(year, month)
 	query := `SELECT date, description FROM holidays 
-	          WHERE strftime('%Y', date) = ? AND strftime('%m', date) = ?`
+	          WHERE date >= ? AND date < ?`
 
-	rows, err := db.Query(query, year, month)
+	rows, err := db.Query(query, mStart[:10], mEnd[:10])
 	if err != nil {
 		return nil, err
 	}

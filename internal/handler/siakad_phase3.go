@@ -72,8 +72,8 @@ func GetHomeroomDashboardData(db *sql.DB) echo.HandlerFunc {
 		sRows, err := db.Query(`
 			SELECT s.id, COALESCE(s.nis,''), COALESCE(s.name,''),
 				COALESCE(rc.id, 0),
-				COALESCE(rc.att_sakit, (SELECT COUNT(*) FROM student_leave_requests lr WHERE lr.student_id = s.id AND lr.status = 'approved' AND LOWER(lr.leave_type) = 'sakit')),
-				COALESCE(rc.att_izin, (SELECT COUNT(*) FROM student_leave_requests lr WHERE lr.student_id = s.id AND lr.status = 'approved' AND LOWER(lr.leave_type) = 'izin')),
+				COALESCE(rc.att_sakit, (SELECT COUNT(*) FROM student_leave_requests lr WHERE lr.student_id = s.id AND lr.status = 'approved' AND lr.leave_type IN ('Sakit', 'sakit'))),
+				COALESCE(rc.att_izin, (SELECT COUNT(*) FROM student_leave_requests lr WHERE lr.student_id = s.id AND lr.status = 'approved' AND lr.leave_type IN ('Izin', 'izin'))),
 				COALESCE(rc.att_alpa, 0),
 				COALESCE(rc.homeroom_note, ''),
 				COALESCE(rc.promotion_status, ''),

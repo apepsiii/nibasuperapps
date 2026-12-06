@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"database/sql"
 	"math"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/models"
+	"nibasuperapps/internal/modules/shared"
 )
 
 // GetEffectiveGradingScheme returns the subject's grading scheme for the period or sensible defaults (40/20/20/20, KKTP 75).
@@ -46,7 +48,19 @@ func ComputeFinalScore(lms, practice, sts, sas float64, scheme models.GradingSch
 func AdminListGradingSchemes(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		year, sem := GetActiveAcademicPeriod(db)
-		rows, err := db.Query(`SELECT id, name FROM subjects WHERE is_active = 1 ORDER BY name ASC`)
+		rows, err := db.Query(`
+			SELECT s.id, s.name,
+				COALESCE(gs.id, 0),
+				COALESCE(gs.weight_lms, 40),
+				COALESCE(gs.weight_practice, 20),
+				COALESCE(gs.weight_sts, 20),
+				COALESCE(gs.weight_sas, 20),
+				COALESCE(gs.kktp, 75)
+			FROM subjects s
+			LEFT JOIN grading_schemes gs
+				ON gs.subject_id = s.id AND gs.academic_year = ? AND gs.semester = ?
+			WHERE s.is_active = 1
+			ORDER BY s.name ASC`, year, sem)
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memuat mata pelajaran"})
 		}
@@ -54,11 +68,11 @@ func AdminListGradingSchemes(db *sql.DB) echo.HandlerFunc {
 
 		var list []models.GradingScheme
 		for rows.Next() {
-			var subID int
-			var subName string
-			if err := rows.Scan(&subID, &subName); err == nil {
-				sc := GetEffectiveGradingScheme(db, subID, year, sem)
-				sc.SubjectName = subName
+			sc := models.GradingScheme{
+				AcademicYear: year,
+				Semester:     sem,
+			}
+			if err := rows.Scan(&sc.SubjectID, &sc.SubjectName, &sc.ID, &sc.WeightLMS, &sc.WeightPractice, &sc.WeightSTS, &sc.WeightSAS, &sc.KKTP); err == nil {
 				list = append(list, sc)
 			}
 		}
@@ -198,78 +212,154 @@ func SyncLMSGradesToSubjectGrades(db *sql.DB) echo.HandlerFunc {
 		}
 		studentRows.Close()
 
+		// Batch-load all assignments, submissions, quizzes, quiz attempts, and existing subject grades
+		// for this class assignment to avoid N+1 queries inside the student loop.
+		type lmsAssignmentMeta struct {
+			ID        int
+			MaxPoints int
+		}
+		var assignments []lmsAssignmentMeta
+		if aMetaRows, aErr := db.Query(`
+			SELECT a.id, COALESCE(a.max_points, 100)
+			FROM lms_assignments a
+			JOIN lms_meetings m ON m.id = a.meeting_id
+			WHERE m.assignment_id = ?`, assignmentID); aErr == nil {
+			for aMetaRows.Next() {
+				var am lmsAssignmentMeta
+				if aMetaRows.Scan(&am.ID, &am.MaxPoints) == nil && am.MaxPoints > 0 {
+					assignments = append(assignments, am)
+				}
+			}
+			aMetaRows.Close()
+		}
+
+		subScores := make(map[int]map[int]float64) // studentID -> lmsAssignmentID -> score
+		if subRows, sErr := db.Query(`
+			SELECT sub.student_id, sub.assignment_id, sub.score
+			FROM lms_submissions sub
+			JOIN lms_assignments a ON a.id = sub.assignment_id
+			JOIN lms_meetings m ON m.id = a.meeting_id
+			WHERE m.assignment_id = ? AND sub.score IS NOT NULL`, assignmentID); sErr == nil {
+			for subRows.Next() {
+				var sid, aid int
+				var sc float64
+				if subRows.Scan(&sid, &aid, &sc) == nil {
+					if subScores[sid] == nil {
+						subScores[sid] = make(map[int]float64)
+					}
+					subScores[sid][aid] = sc
+				}
+			}
+			subRows.Close()
+		}
+
+		var quizIDs []int
+		if qMetaRows, qErr := db.Query(`
+			SELECT q.id
+			FROM lms_quizzes q
+			JOIN lms_meetings m ON m.id = q.meeting_id
+			WHERE m.assignment_id = ?`, assignmentID); qErr == nil {
+			for qMetaRows.Next() {
+				var qid int
+				if qMetaRows.Scan(&qid) == nil {
+					quizIDs = append(quizIDs, qid)
+				}
+			}
+			qMetaRows.Close()
+		}
+
+		quizScores := make(map[int]map[int]float64) // studentID -> quizID -> max score
+		if qaRows, qaErr := db.Query(`
+			SELECT qa.student_id, qa.quiz_id, COALESCE(MAX(qa.score), 0)
+			FROM lms_quiz_attempts qa
+			JOIN lms_quizzes q ON q.id = qa.quiz_id
+			JOIN lms_meetings m ON m.id = q.meeting_id
+			WHERE m.assignment_id = ? AND qa.completed_at IS NOT NULL
+			GROUP BY qa.student_id, qa.quiz_id`, assignmentID); qaErr == nil {
+			for qaRows.Next() {
+				var sid, qid int
+				var sc float64
+				if qaRows.Scan(&sid, &qid, &sc) == nil {
+					if quizScores[sid] == nil {
+						quizScores[sid] = make(map[int]float64)
+					}
+					quizScores[sid][qid] = sc
+				}
+			}
+			qaRows.Close()
+		}
+
+		type existingSubjectGrade struct {
+			PracticeScore float64
+			STSScore      float64
+			SASScore      float64
+			FinalScore    float64
+			IsOverridden  bool
+		}
+		existingGrades := make(map[int]existingSubjectGrade)
+		if gRows, gErr := db.Query(`
+			SELECT student_id, practice_score, sts_score, sas_score, final_score, is_overridden
+			FROM subject_grades
+			WHERE assignment_id = ?`, assignmentID); gErr == nil {
+			for gRows.Next() {
+				var sid, ov int
+				var eg existingSubjectGrade
+				if gRows.Scan(&sid, &eg.PracticeScore, &eg.STSScore, &eg.SASScore, &eg.FinalScore, &ov) == nil {
+					eg.IsOverridden = ov == 1
+					existingGrades[sid] = eg
+				}
+			}
+			gRows.Close()
+		}
+
 		synced := 0
-		for _, sid := range studentIDs {
-			var sumPct float64
-			var countItems int
+		upsertSQL := `INSERT INTO subject_grades (student_id, assignment_id, lms_score, final_score, updated_at)
+			VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+			ON CONFLICT(student_id, assignment_id) DO UPDATE SET
+				lms_score = excluded.lms_score,
+				final_score = CASE WHEN subject_grades.is_overridden = 1 THEN subject_grades.final_score ELSE excluded.final_score END,
+				updated_at = CURRENT_TIMESTAMP`
+		if config.IsMySQL() {
+			upsertSQL = `INSERT INTO subject_grades (student_id, assignment_id, lms_score, final_score, updated_at)
+				VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+				ON DUPLICATE KEY UPDATE lms_score = VALUES(lms_score), final_score = IF(is_overridden=1, final_score, VALUES(final_score)), updated_at = CURRENT_TIMESTAMP`
+		}
 
-			// Assignment scores (%)
-			aRows, err := db.Query(`
-				SELECT COALESCE(sub.score, 0), COALESCE(a.max_points, 100)
-				FROM lms_assignments a
-				JOIN lms_meetings m ON m.id = a.meeting_id
-				LEFT JOIN lms_submissions sub ON sub.assignment_id = a.id AND sub.student_id = ? AND sub.score IS NOT NULL
-				WHERE m.assignment_id = ?`, sid, assignmentID)
-			if err == nil {
-				for aRows.Next() {
-					var sc float64
-					var maxP int
-					if aRows.Scan(&sc, &maxP) == nil && maxP > 0 {
-						sumPct += (sc / float64(maxP)) * 100.0
-						countItems++
-					}
+		if err := shared.WithTx(c.Request().Context(), db, func(ctx context.Context, tx *sql.Tx) error {
+			for _, sid := range studentIDs {
+				var sumPct float64
+				countItems := len(assignments) + len(quizIDs)
+
+				sSubs := subScores[sid]
+				for _, am := range assignments {
+					sc := sSubs[am.ID]
+					sumPct += (sc / float64(am.MaxPoints)) * 100.0
 				}
-				aRows.Close()
-			}
 
-			// Quiz scores (%)
-			qRows, err := db.Query(`
-				SELECT COALESCE(MAX(qa.score), 0)
-				FROM lms_quizzes q
-				JOIN lms_meetings m ON m.id = q.meeting_id
-				LEFT JOIN lms_quiz_attempts qa ON qa.quiz_id = q.id AND qa.student_id = ? AND qa.finished_at IS NOT NULL
-				WHERE m.assignment_id = ?
-				GROUP BY q.id`, sid, assignmentID)
-			if err == nil {
-				for qRows.Next() {
-					var sc float64
-					if qRows.Scan(&sc) == nil {
-						sumPct += sc
-						countItems++
-					}
+				sQuizzes := quizScores[sid]
+				for _, qid := range quizIDs {
+					sumPct += sQuizzes[qid]
 				}
-				qRows.Close()
-			}
 
-			lmsAvg := 0.0
-			if countItems > 0 {
-				lmsAvg = math.Round((sumPct/float64(countItems))*100) / 100
-			}
+				lmsAvg := 0.0
+				if countItems > 0 {
+					lmsAvg = math.Round((sumPct/float64(countItems))*100) / 100
+				}
 
-			var prac, sts, sas, curFinal float64
-			var ov int
-			err = db.QueryRow(`SELECT practice_score, sts_score, sas_score, final_score, is_overridden
-				FROM subject_grades WHERE student_id = ? AND assignment_id = ?`, sid, assignmentID).Scan(&prac, &sts, &sas, &curFinal, &ov)
-			newFinal := curFinal
-			if err != nil || ov == 0 {
-				newFinal = ComputeFinalScore(lmsAvg, prac, sts, sas, scheme)
-			}
+				eg, hasExisting := existingGrades[sid]
+				newFinal := eg.FinalScore
+				if !hasExisting || !eg.IsOverridden {
+					newFinal = ComputeFinalScore(lmsAvg, eg.PracticeScore, eg.STSScore, eg.SASScore, scheme)
+				}
 
-			if config.IsMySQL() {
-				_, _ = db.Exec(`INSERT INTO subject_grades (student_id, assignment_id, lms_score, final_score, updated_at)
-					VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
-					ON DUPLICATE KEY UPDATE lms_score = VALUES(lms_score), final_score = IF(is_overridden=1, final_score, VALUES(final_score)), updated_at = CURRENT_TIMESTAMP`,
-					sid, assignmentID, lmsAvg, newFinal)
-			} else {
-				_, _ = db.Exec(`INSERT INTO subject_grades (student_id, assignment_id, lms_score, final_score, updated_at)
-					VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
-					ON CONFLICT(student_id, assignment_id) DO UPDATE SET
-						lms_score = excluded.lms_score,
-						final_score = CASE WHEN subject_grades.is_overridden = 1 THEN subject_grades.final_score ELSE excluded.final_score END,
-						updated_at = CURRENT_TIMESTAMP`,
-					sid, assignmentID, lmsAvg, newFinal)
+				if _, execErr := tx.ExecContext(ctx, upsertSQL, sid, assignmentID, lmsAvg, newFinal); execErr != nil {
+					return execErr
+				}
+				synced++
 			}
-			synced++
+			return nil
+		}); err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyinkronkan nilai LMS: " + err.Error()})
 		}
 
 		return c.JSON(http.StatusOK, map[string]interface{}{

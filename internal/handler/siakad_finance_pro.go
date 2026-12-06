@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -13,8 +14,8 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/xuri/excelize/v2"
 
-	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/models"
+	"nibasuperapps/internal/modules/shared"
 	"nibasuperapps/internal/service"
 )
 
@@ -54,29 +55,70 @@ func resolveEffectiveTariff(db *sql.DB, feeTypeID int, academicYear, gradeLevel 
 	return fallback
 }
 
-func resolveStudentDiscount(db *sql.DB, studentID, feeTypeID int, academicYear string, gross float64) (float64, string) {
-	var dType, reason string
-	var dVal float64
-	err := db.QueryRow(`
-		SELECT discount_type, discount_value, COALESCE(reason,'')
-		FROM student_fee_discounts
-		WHERE student_id = ? AND fee_type_id = ? AND is_active = 1
-			AND (academic_year = '' OR academic_year = ?)
-		ORDER BY CASE WHEN academic_year = ? THEN 0 ELSE 1 END, id DESC LIMIT 1`,
-		studentID, feeTypeID, academicYear, academicYear).Scan(&dType, &dVal, &reason)
-	if err != nil || dVal <= 0 {
+type studentDiscountRule struct {
+	DiscountType  string
+	DiscountValue float64
+	Reason        string
+}
+
+func computeDiscountAmount(rule studentDiscountRule, gross float64) (float64, string) {
+	if rule.DiscountValue <= 0 {
 		return 0, ""
 	}
 	var disc float64
-	if dType == "percent" {
-		disc = math.Round((gross*dVal/100.0)*100) / 100
+	if rule.DiscountType == "percent" {
+		disc = math.Round((gross*rule.DiscountValue/100.0)*100) / 100
 	} else {
-		disc = dVal
+		disc = rule.DiscountValue
 	}
 	if disc > gross {
 		disc = gross
 	}
-	return disc, reason
+	return disc, rule.Reason
+}
+
+func resolveStudentDiscountsBatch(ctx context.Context, exec shared.SQLExecutor, studentIDs []int, feeTypeID int, academicYear string) map[int]studentDiscountRule {
+	out := make(map[int]studentDiscountRule, len(studentIDs))
+	if len(studentIDs) == 0 {
+		return out
+	}
+	query := `
+		SELECT student_id, discount_type, discount_value, COALESCE(reason,'')
+		FROM student_fee_discounts
+		WHERE student_id IN (` + shared.Placeholders(len(studentIDs)) + `)
+			AND fee_type_id = ? AND is_active = 1
+			AND (academic_year = '' OR academic_year = ?)
+		ORDER BY CASE WHEN academic_year = ? THEN 0 ELSE 1 END, id DESC`
+	args := make([]any, 0, len(studentIDs)+3)
+	for _, sid := range studentIDs {
+		args = append(args, sid)
+	}
+	args = append(args, feeTypeID, academicYear, academicYear)
+
+	rows, err := exec.QueryContext(ctx, query, args...)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var sid int
+		var rule studentDiscountRule
+		if rows.Scan(&sid, &rule.DiscountType, &rule.DiscountValue, &rule.Reason) == nil {
+			if _, exists := out[sid]; !exists {
+				out[sid] = rule
+			}
+		}
+	}
+	return out
+}
+
+func resolveStudentDiscount(db *sql.DB, studentID, feeTypeID int, academicYear string, gross float64) (float64, string) {
+	rules := resolveStudentDiscountsBatch(context.Background(), db, []int{studentID}, feeTypeID, academicYear)
+	rule, ok := rules[studentID]
+	if !ok {
+		return 0, ""
+	}
+	return computeDiscountAmount(rule, gross)
 }
 
 // === FEE TYPES, TARIFFS & DISCOUNTS ===
@@ -341,28 +383,33 @@ func AdminGenerateClassInvoices(db *sql.DB) echo.HandlerFunc {
 
 		created := 0
 		periodClean := strings.TrimSpace(req.Period)
-		for _, sid := range sids {
-			discAmt, discReason := resolveStudentDiscount(db, sid, req.FeeTypeID, req.AcademicYear, grossAmt)
-			netAmt := grossAmt - discAmt
-			invNo := fmt.Sprintf("TAG-%s-%s", time.Now().Format("200601"), randomHex(3))
+		dueDateClean := strings.TrimSpace(req.DueDate)
+		insertVerb := shared.DetectDialect(db).InsertIgnoreVerb()
+		insertSQL := insertVerb + ` INTO student_invoices
+			(invoice_no, student_id, class_id, academic_year, fee_type_id, period, gross_amount, discount_amount, discount_reason, amount, paid_amount, status, due_date)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'unpaid', ?)`
+		monthPrefix := time.Now().Format("200601")
 
-			var res sql.Result
-			if config.IsMySQL() {
-				res, err = db.Exec(`INSERT IGNORE INTO student_invoices
-					(invoice_no, student_id, class_id, academic_year, fee_type_id, period, gross_amount, discount_amount, discount_reason, amount, paid_amount, status, due_date)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'unpaid', ?)`,
-					invNo, sid, req.ClassID, req.AcademicYear, req.FeeTypeID, periodClean, grossAmt, discAmt, discReason, netAmt, strings.TrimSpace(req.DueDate))
-			} else {
-				res, err = db.Exec(`INSERT OR IGNORE INTO student_invoices
-					(invoice_no, student_id, class_id, academic_year, fee_type_id, period, gross_amount, discount_amount, discount_reason, amount, paid_amount, status, due_date)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'unpaid', ?)`,
-					invNo, sid, req.ClassID, req.AcademicYear, req.FeeTypeID, periodClean, grossAmt, discAmt, discReason, netAmt, strings.TrimSpace(req.DueDate))
-			}
-			if err == nil {
+		err = shared.WithTx(c.Request().Context(), db, func(ctx context.Context, tx *sql.Tx) error {
+			discountsByStudent := resolveStudentDiscountsBatch(ctx, tx, sids, req.FeeTypeID, req.AcademicYear)
+			for _, sid := range sids {
+				discAmt, discReason := computeDiscountAmount(discountsByStudent[sid], grossAmt)
+				netAmt := grossAmt - discAmt
+				invNo := fmt.Sprintf("TAG-%s-%s", monthPrefix, randomHex(3))
+
+				res, execErr := tx.ExecContext(ctx, insertSQL,
+					invNo, sid, req.ClassID, req.AcademicYear, req.FeeTypeID, periodClean, grossAmt, discAmt, discReason, netAmt, dueDateClean)
+				if execErr != nil {
+					return execErr
+				}
 				if aff, _ := res.RowsAffected(); aff > 0 {
 					created++
 				}
 			}
+			return nil
+		})
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal membuat tagihan massal: " + err.Error()})
 		}
 		recordFinanceActivity(db, c, "GENERATE_INVOICES", "student_invoices", req.ClassID,
 			fmt.Sprintf("Generate %d tagihan kelas #%d periode %s (TA %s)", created, req.ClassID, periodClean, req.AcademicYear), req)
@@ -499,7 +546,8 @@ func executeCheckoutTx(db *sql.DB, studentID int, method, note, recordedBy strin
 	if len(items) == 0 {
 		return "", 0, "", fmt.Errorf("pilih minimal satu tagihan")
 	}
-	if strings.TrimSpace(method) == "" {
+	method = strings.ToLower(strings.TrimSpace(method))
+	if method == "" {
 		method = "cash"
 	}
 	if strings.TrimSpace(recordedBy) == "" {
@@ -715,10 +763,11 @@ func AdminRecordPayment(db *sql.DB) echo.HandlerFunc {
 func AdminListTransactions(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		q := strings.TrimSpace(c.QueryParam("q"))
-		method := strings.TrimSpace(c.QueryParam("method"))
+		method := strings.ToLower(strings.TrimSpace(c.QueryParam("method")))
 		status := strings.TrimSpace(c.QueryParam("status"))
 		startDate := strings.TrimSpace(c.QueryParam("start_date"))
 		endDate := strings.TrimSpace(c.QueryParam("end_date"))
+		page := shared.ParsePageRequest(c, shared.DefaultPageLimit, true)
 
 		query := `
 			SELECT pt.id, pt.receipt_no, pt.student_id, COALESCE(s.nis,''), COALESCE(s.name,''), COALESCE(cl.name,''),
@@ -744,14 +793,29 @@ func AdminListTransactions(db *sql.DB) echo.HandlerFunc {
 			query += " AND pt.voided_at IS NOT NULL AND pt.voided_at != ''"
 		}
 		if startDate != "" {
-			query += " AND DATE(pt.paid_at) >= ?"
-			args = append(args, startDate)
+			if sParsed, err := time.Parse("2006-01-02", startDate); err == nil {
+				sBound, _ := shared.HalfOpenDateRange(sParsed, sParsed)
+				query += " AND pt.paid_at >= ?"
+				args = append(args, sBound)
+			}
 		}
 		if endDate != "" {
-			query += " AND DATE(pt.paid_at) <= ?"
-			args = append(args, endDate)
+			if eParsed, err := time.Parse("2006-01-02", endDate); err == nil {
+				_, eBound := shared.HalfOpenDateRange(eParsed, eParsed)
+				query += " AND pt.paid_at < ?"
+				args = append(args, eBound)
+			}
 		}
-		query += " ORDER BY pt.id DESC LIMIT 200"
+		if curClause, curArgs, err := shared.CursorCondition("pt.id", page.Cursor, page.Desc); err == nil && curClause != "" {
+			query += " AND " + curClause
+			args = append(args, curArgs...)
+		}
+		dir := "DESC"
+		if !page.Desc {
+			dir = "ASC"
+		}
+		query += fmt.Sprintf(" ORDER BY pt.id %s LIMIT ?", dir)
+		args = append(args, page.FetchLimit())
 
 		rows, err := db.Query(query, args...)
 		if err != nil {
@@ -759,25 +823,28 @@ func AdminListTransactions(db *sql.DB) echo.HandlerFunc {
 		}
 		defer rows.Close()
 		var list []models.PaymentTransaction
-		var totalValid, totalVoided float64
 		for rows.Next() {
 			var t models.PaymentTransaction
 			if rows.Scan(&t.ID, &t.ReceiptNo, &t.StudentID, &t.StudentNIS, &t.StudentName, &t.ClassName,
 				&t.TotalAmount, &t.Method, &t.Note, &t.RecordedBy, &t.PaidAt, &t.VoidedAt, &t.VoidReason, &t.VoidedBy) == nil {
-				if t.VoidedAt != "" {
-					totalVoided += t.TotalAmount
-				} else {
-					totalValid += t.TotalAmount
-				}
 				list = append(list, t)
 			}
 		}
-		if list == nil {
-			list = []models.PaymentTransaction{}
+		pageRes := shared.BuildKeysetPage(list, page.Limit, func(t models.PaymentTransaction) int64 { return int64(t.ID) })
+		var totalValid, totalVoided float64
+		for _, t := range pageRes.Items {
+			if t.VoidedAt != "" {
+				totalVoided += t.TotalAmount
+			} else {
+				totalValid += t.TotalAmount
+			}
 		}
 		return c.JSON(http.StatusOK, map[string]interface{}{
 			"status":       "success",
-			"data":         list,
+			"data":         pageRes.Items,
+			"meta":         shared.PageMeta{NextCursor: pageRes.NextCursor, HasMore: pageRes.HasMore, Limit: pageRes.Limit},
+			"next_cursor":  pageRes.NextCursor,
+			"has_more":     pageRes.HasMore,
 			"total_valid":  totalValid,
 			"total_voided": totalVoided,
 		})
@@ -1414,29 +1481,45 @@ func AdminGetStudentFinanceDetail(db *sql.DB) echo.HandlerFunc {
 	}
 }
 
-// AdminGetAccountingLedger returns immutable double-entry journal lines with balance verification.
+// AdminGetAccountingLedger returns immutable double-entry journal lines with keyset pagination and balance verification.
 func AdminGetAccountingLedger(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		startDate := strings.TrimSpace(c.QueryParam("start_date"))
 		endDate := strings.TrimSpace(c.QueryParam("end_date"))
 		accCode := strings.TrimSpace(c.QueryParam("account_code"))
+		page := shared.ParsePageRequest(c, shared.DefaultPageLimit, true)
 
-		query := `SELECT id, tx_ref, entry_date, account_code, account_name, debit, credit, COALESCE(description,''), COALESCE(created_by,''), COALESCE(created_at,'')
-			FROM finance_journal_entries WHERE 1=1`
-		var args []interface{}
+		baseWhere := " WHERE 1=1"
+		var baseArgs []interface{}
 		if startDate != "" {
-			query += " AND entry_date >= ?"
-			args = append(args, startDate)
+			baseWhere += " AND entry_date >= ?"
+			baseArgs = append(baseArgs, startDate)
 		}
 		if endDate != "" {
-			query += " AND entry_date <= ?"
-			args = append(args, endDate)
+			baseWhere += " AND entry_date <= ?"
+			baseArgs = append(baseArgs, endDate)
 		}
 		if accCode != "" {
-			query += " AND account_code = ?"
-			args = append(args, accCode)
+			baseWhere += " AND account_code = ?"
+			baseArgs = append(baseArgs, accCode)
 		}
-		query += " ORDER BY id DESC LIMIT 300"
+
+		var totalDebit, totalCredit float64
+		_ = db.QueryRow("SELECT COALESCE(SUM(debit), 0), COALESCE(SUM(credit), 0) FROM finance_journal_entries"+baseWhere, baseArgs...).Scan(&totalDebit, &totalCredit)
+
+		query := `SELECT id, tx_ref, entry_date, account_code, account_name, debit, credit, COALESCE(description,''), COALESCE(created_by,''), COALESCE(created_at,'')
+			FROM finance_journal_entries` + baseWhere
+		args := append([]interface{}{}, baseArgs...)
+		if curClause, curArgs, err := shared.CursorCondition("id", page.Cursor, page.Desc); err == nil && curClause != "" {
+			query += " AND " + curClause
+			args = append(args, curArgs...)
+		}
+		dir := "DESC"
+		if !page.Desc {
+			dir = "ASC"
+		}
+		query += fmt.Sprintf(" ORDER BY id %s LIMIT ?", dir)
+		args = append(args, page.FetchLimit())
 
 		rows, err := db.Query(query, args...)
 		if err != nil {
@@ -1445,21 +1528,19 @@ func AdminGetAccountingLedger(db *sql.DB) echo.HandlerFunc {
 		defer rows.Close()
 
 		var list []models.FinanceJournalEntry
-		var totalDebit, totalCredit float64
 		for rows.Next() {
 			var j models.FinanceJournalEntry
 			if rows.Scan(&j.ID, &j.TxRef, &j.EntryDate, &j.AccountCode, &j.AccountName, &j.Debit, &j.Credit, &j.Description, &j.CreatedBy, &j.CreatedAt) == nil {
-				totalDebit += j.Debit
-				totalCredit += j.Credit
 				list = append(list, j)
 			}
 		}
-		if list == nil {
-			list = []models.FinanceJournalEntry{}
-		}
+		pageRes := shared.BuildKeysetPage(list, page.Limit, func(j models.FinanceJournalEntry) int64 { return int64(j.ID) })
 		return c.JSON(http.StatusOK, map[string]interface{}{
 			"status":       "success",
-			"data":         list,
+			"data":         pageRes.Items,
+			"meta":         shared.PageMeta{NextCursor: pageRes.NextCursor, HasMore: pageRes.HasMore, Limit: pageRes.Limit},
+			"next_cursor":  pageRes.NextCursor,
+			"has_more":     pageRes.HasMore,
 			"total_debit":  totalDebit,
 			"total_credit": totalCredit,
 			"is_balanced":  math.Abs(totalDebit-totalCredit) < 0.01,
@@ -1467,11 +1548,13 @@ func AdminGetAccountingLedger(db *sql.DB) echo.HandlerFunc {
 	}
 }
 
-// AdminListFinanceActivityLogs returns user activity audit logs for all Finance & Savings actions.
+// AdminListFinanceActivityLogs returns cursor-paginated user activity audit logs for all Finance & Savings actions.
 func AdminListFinanceActivityLogs(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		q := strings.TrimSpace(c.QueryParam("q"))
 		action := strings.TrimSpace(c.QueryParam("action"))
+		page := shared.ParsePageRequest(c, shared.DefaultPageLimit, true)
+
 		query := `SELECT id, actor, action, entity_type, entity_id, summary, COALESCE(details_json,'{}'), COALESCE(ip_address,''), COALESCE(created_at,'')
 			FROM finance_activity_logs WHERE 1=1`
 		var args []interface{}
@@ -1484,7 +1567,16 @@ func AdminListFinanceActivityLogs(db *sql.DB) echo.HandlerFunc {
 			query += " AND (actor LIKE ? OR summary LIKE ? OR action LIKE ?)"
 			args = append(args, like, like, like)
 		}
-		query += " ORDER BY id DESC LIMIT 200"
+		if curClause, curArgs, err := shared.CursorCondition("id", page.Cursor, page.Desc); err == nil && curClause != "" {
+			query += " AND " + curClause
+			args = append(args, curArgs...)
+		}
+		dir := "DESC"
+		if !page.Desc {
+			dir = "ASC"
+		}
+		query += fmt.Sprintf(" ORDER BY id %s LIMIT ?", dir)
+		args = append(args, page.FetchLimit())
 
 		rows, err := db.Query(query, args...)
 		if err != nil {
@@ -1510,10 +1602,14 @@ func AdminListFinanceActivityLogs(db *sql.DB) echo.HandlerFunc {
 				list = append(list, r)
 			}
 		}
-		if list == nil {
-			list = []actRow{}
-		}
-		return c.JSON(http.StatusOK, map[string]interface{}{"status": "success", "data": list})
+		pageRes := shared.BuildKeysetPage(list, page.Limit, func(r actRow) int64 { return int64(r.ID) })
+		return c.JSON(http.StatusOK, map[string]interface{}{
+			"status":      "success",
+			"data":        pageRes.Items,
+			"meta":        shared.PageMeta{NextCursor: pageRes.NextCursor, HasMore: pageRes.HasMore, Limit: pageRes.Limit},
+			"next_cursor": pageRes.NextCursor,
+			"has_more":    pageRes.HasMore,
+		})
 	}
 }
 
@@ -1604,28 +1700,32 @@ func AdminGetFinanceDashboard(db *sql.DB) echo.HandlerFunc {
 			preset = "this_month"
 		}
 		startDate, endDate := resolveDashboardDateRange(preset, strings.TrimSpace(c.QueryParam("start_date")), strings.TrimSpace(c.QueryParam("end_date")))
+		rangeStart, rangeEndExcl, rangeErr := shared.DateRangeStrings(startDate, endDate)
+		if rangeErr != nil {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": rangeErr.Error()})
+		}
 
 		var incInvoices, savDeposit, savWithdraw, totalExpenses, totalReceivables float64
 		_ = db.QueryRow(`SELECT COALESCE(SUM(total_amount), 0) FROM payment_transactions
-			WHERE (voided_at IS NULL OR voided_at = '') AND DATE(paid_at) >= ? AND DATE(paid_at) <= ?`, startDate, endDate).Scan(&incInvoices)
+			WHERE (voided_at IS NULL OR voided_at = '') AND paid_at >= ? AND paid_at < ?`, rangeStart, rangeEndExcl).Scan(&incInvoices)
 		_ = db.QueryRow(`SELECT COALESCE(SUM(amount), 0) FROM student_savings_transactions
-			WHERE tx_type = 'deposit' AND DATE(created_at) >= ? AND DATE(created_at) <= ?`, startDate, endDate).Scan(&savDeposit)
+			WHERE tx_type = 'deposit' AND created_at >= ? AND created_at < ?`, rangeStart, rangeEndExcl).Scan(&savDeposit)
 		_ = db.QueryRow(`SELECT COALESCE(SUM(amount), 0) FROM student_savings_transactions
-			WHERE tx_type = 'withdraw' AND DATE(created_at) >= ? AND DATE(created_at) <= ?`, startDate, endDate).Scan(&savWithdraw)
+			WHERE tx_type = 'withdraw' AND created_at >= ? AND created_at < ?`, rangeStart, rangeEndExcl).Scan(&savWithdraw)
 		_ = db.QueryRow(`SELECT COALESCE(SUM(amount), 0) FROM finance_expenses
 			WHERE expense_date >= ? AND expense_date <= ?`, startDate, endDate).Scan(&totalExpenses)
 		_ = db.QueryRow(`SELECT COALESCE(SUM(amount - paid_amount), 0) FROM student_invoices
 			WHERE status IN ('unpaid','partial')`).Scan(&totalReceivables)
 
-		// Breakdown income by payment method
+		// Breakdown income by payment method (SARGable GROUP BY without LOWER())
 		byMethod := map[string]float64{"cash": 0, "transfer": 0, "qris": 0}
-		if mRows, err := db.Query(`SELECT LOWER(method), COALESCE(SUM(total_amount), 0) FROM payment_transactions
-			WHERE (voided_at IS NULL OR voided_at = '') AND DATE(paid_at) >= ? AND DATE(paid_at) <= ? GROUP BY LOWER(method)`, startDate, endDate); err == nil {
+		if mRows, err := db.Query(`SELECT method, COALESCE(SUM(total_amount), 0) FROM payment_transactions
+			WHERE (voided_at IS NULL OR voided_at = '') AND paid_at >= ? AND paid_at < ? GROUP BY method`, rangeStart, rangeEndExcl); err == nil {
 			for mRows.Next() {
 				var m string
 				var amt float64
 				if mRows.Scan(&m, &amt) == nil {
-					byMethod[m] = amt
+					byMethod[strings.ToLower(strings.TrimSpace(m))] += amt
 				}
 			}
 			mRows.Close()
@@ -1658,14 +1758,19 @@ func AdminGetFinanceDashboard(db *sql.DB) echo.HandlerFunc {
 			Amount    float64 `json:"amount"`
 		}
 		var cashflow []cashflowItem
-		if pRows, err := db.Query(`SELECT DATE(pt.paid_at), pt.receipt_no, COALESCE(s.name,''), pt.method, pt.total_amount
+		if pRows, err := db.Query(`SELECT COALESCE(pt.paid_at, ''), pt.receipt_no, COALESCE(s.name,''), pt.method, pt.total_amount
 			FROM payment_transactions pt JOIN students s ON s.id = pt.student_id
-			WHERE (pt.voided_at IS NULL OR pt.voided_at = '') AND DATE(pt.paid_at) >= ? AND DATE(pt.paid_at) <= ?
-			ORDER BY pt.id DESC LIMIT 50`, startDate, endDate); err == nil {
+			WHERE (pt.voided_at IS NULL OR pt.voided_at = '') AND pt.paid_at >= ? AND pt.paid_at < ?
+			ORDER BY pt.id DESC LIMIT 50`, rangeStart, rangeEndExcl); err == nil {
 			for pRows.Next() {
 				var it cashflowItem
-				var sName string
-				if pRows.Scan(&it.Date, &it.Ref, &sName, &it.Method, &it.Amount) == nil {
+				var paidAt, sName string
+				if pRows.Scan(&paidAt, &it.Ref, &sName, &it.Method, &it.Amount) == nil {
+					if len(paidAt) >= 10 {
+						it.Date = paidAt[:10]
+					} else {
+						it.Date = paidAt
+					}
 					it.Direction = "in"
 					it.Category = "Pembayaran Tagihan"
 					it.Label = sName
@@ -1674,14 +1779,19 @@ func AdminGetFinanceDashboard(db *sql.DB) echo.HandlerFunc {
 			}
 			pRows.Close()
 		}
-		if sRows, err := db.Query(`SELECT DATE(st.created_at), st.tx_no, st.tx_type, COALESCE(s.name,''), st.amount
+		if sRows, err := db.Query(`SELECT COALESCE(st.created_at, ''), st.tx_no, st.tx_type, COALESCE(s.name,''), st.amount
 			FROM student_savings_transactions st JOIN students s ON s.id = st.student_id
-			WHERE DATE(st.created_at) >= ? AND DATE(st.created_at) <= ?
-			ORDER BY st.id DESC LIMIT 50`, startDate, endDate); err == nil {
+			WHERE st.created_at >= ? AND st.created_at < ?
+			ORDER BY st.id DESC LIMIT 50`, rangeStart, rangeEndExcl); err == nil {
 			for sRows.Next() {
 				var it cashflowItem
-				var txType, sName string
-				if sRows.Scan(&it.Date, &it.Ref, &txType, &sName, &it.Amount) == nil {
+				var createdAt, txType, sName string
+				if sRows.Scan(&createdAt, &it.Ref, &txType, &sName, &it.Amount) == nil {
+					if len(createdAt) >= 10 {
+						it.Date = createdAt[:10]
+					} else {
+						it.Date = createdAt
+					}
 					it.Method = "cash"
 					it.Label = sName
 					if txType == "deposit" {

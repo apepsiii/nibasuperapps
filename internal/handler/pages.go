@@ -107,8 +107,8 @@ func StudentProfile(db *sql.DB) echo.HandlerFunc {
 
 		// Calculate points (dual track + legacy)
 		var achPts, violPts, legacyPts, englishXP int
-		_ = db.QueryRow(`SELECT COALESCE(SUM(points), 0) FROM student_achievement_points WHERE student_id = ?`, s.ID).Scan(&achPts)
-		_ = db.QueryRow(`SELECT COALESCE(SUM(points), 0) FROM student_violation_points WHERE student_id = ?`, s.ID).Scan(&violPts)
+		_ = db.QueryRow(`SELECT COALESCE(SUM(points), 0) FROM student_achievement_points WHERE student_id = ? AND deleted_at IS NULL`, s.ID).Scan(&achPts)
+		_ = db.QueryRow(`SELECT COALESCE(SUM(points), 0) FROM student_violation_points WHERE student_id = ? AND deleted_at IS NULL`, s.ID).Scan(&violPts)
 		_ = db.QueryRow(`SELECT COALESCE(SUM(points_change), 0) FROM student_points WHERE student_id = ?`, s.ID).Scan(&legacyPts)
 		_ = db.QueryRow(`SELECT COALESCE(total_xp, 0) FROM english_streaks WHERE student_id = ?`, s.ID).Scan(&englishXP)
 

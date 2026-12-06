@@ -6,6 +6,8 @@ import (
 	"strconv"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 type BankQuestionRequest struct {
@@ -32,28 +34,68 @@ func GetQuestionBank(db *sql.DB) echo.HandlerFunc {
 		if err != nil {
 			return c.JSON(500, map[string]string{"message": "Gagal mengambil bank soal"})
 		}
-		defer rows.Close()
-		out := make([]map[string]interface{}, 0)
+		type bankQuestion struct {
+			ID           int
+			SubjectID    int64
+			QuestionText string
+			Points       int
+			CreatedAt    string
+		}
+		questions := make([]bankQuestion, 0)
+		questionIDs := make([]int, 0)
 		for rows.Next() {
-			var id, points int
+			var qItem bankQuestion
 			var subjectID sql.NullInt64
-			var text, created string
-			if rows.Scan(&id, &subjectID, &text, &points, &created) != nil {
+			if rows.Scan(&qItem.ID, &subjectID, &qItem.QuestionText, &qItem.Points, &qItem.CreatedAt) != nil {
 				continue
 			}
-			options := []map[string]interface{}{}
-			or, _ := db.Query(`SELECT id,option_text,is_correct FROM lms_question_bank_options WHERE bank_question_id=?`, id)
-			if or != nil {
+			qItem.SubjectID = subjectID.Int64
+			questions = append(questions, qItem)
+			questionIDs = append(questionIDs, qItem.ID)
+		}
+		rows.Close()
+
+		// Batch-fetch options for all retrieved questions to avoid N+1 queries.
+		optionsByQID := make(map[int][]map[string]interface{}, len(questionIDs))
+		if len(questionIDs) > 0 {
+			optQuery := `SELECT id, bank_question_id, option_text, is_correct
+				FROM lms_question_bank_options
+				WHERE bank_question_id IN (` + shared.Placeholders(len(questionIDs)) + `)
+				ORDER BY id ASC`
+			optArgs := make([]interface{}, len(questionIDs))
+			for i, id := range questionIDs {
+				optArgs[i] = id
+			}
+			if or, optErr := db.Query(optQuery, optArgs...); optErr == nil {
 				for or.Next() {
-					var oid, correct int
+					var oid, qid, correct int
 					var otext string
-					if or.Scan(&oid, &otext, &correct) == nil {
-						options = append(options, map[string]interface{}{"id": oid, "text": otext, "is_correct": correct == 1})
+					if or.Scan(&oid, &qid, &otext, &correct) == nil {
+						optionsByQID[qid] = append(optionsByQID[qid], map[string]interface{}{
+							"id":         oid,
+							"text":       otext,
+							"is_correct": correct == 1,
+						})
 					}
 				}
 				or.Close()
 			}
-			out = append(out, map[string]interface{}{"id": id, "subject_id": subjectID.Int64, "question_text": text, "points": points, "created_at": created, "options": options})
+		}
+
+		out := make([]map[string]interface{}, 0, len(questions))
+		for _, qItem := range questions {
+			opts := optionsByQID[qItem.ID]
+			if opts == nil {
+				opts = []map[string]interface{}{}
+			}
+			out = append(out, map[string]interface{}{
+				"id":            qItem.ID,
+				"subject_id":    qItem.SubjectID,
+				"question_text": qItem.QuestionText,
+				"points":        qItem.Points,
+				"created_at":    qItem.CreatedAt,
+				"options":       opts,
+			})
 		}
 		return c.JSON(http.StatusOK, out)
 	}

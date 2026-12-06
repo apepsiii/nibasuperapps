@@ -7,6 +7,8 @@ import (
 
 	"github.com/jung-kurt/gofpdf"
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 type ReportRecord struct {
@@ -169,6 +171,10 @@ func queryDailyReport(db *sql.DB, date, reportType, classID string) ReportData {
 
 	var query string
 	var args []interface{}
+	dayStart, dayEndExcl, err := shared.DateRangeStrings(date, date)
+	if err != nil {
+		return data
+	}
 
 	if reportType == "student" {
 		query = `
@@ -180,20 +186,20 @@ func queryDailyReport(db *sql.DB, date, reportType, classID string) ReportData {
 			FROM students s
 			LEFT JOIN classes c ON s.class_id = c.id
 			LEFT JOIN attendance_logs al_in ON ((al_in.student_id > 0 AND al_in.student_id = s.id) OR (s.rfid_uid != '' AND al_in.rfid_uid = s.rfid_uid))
-			    AND DATE(al_in.timestamp) = ?
+			    AND al_in.timestamp >= ? AND al_in.timestamp < ?
 			    AND al_in.id = (
 			        SELECT MAX(id) FROM attendance_logs 
-			        WHERE ((student_id > 0 AND student_id = s.id) OR (s.rfid_uid != '' AND rfid_uid = s.rfid_uid)) AND DATE(timestamp) = ? AND status != 'Pulang'
+			        WHERE ((student_id > 0 AND student_id = s.id) OR (s.rfid_uid != '' AND rfid_uid = s.rfid_uid)) AND timestamp >= ? AND timestamp < ? AND status != 'Pulang'
 			    )
 			LEFT JOIN attendance_logs al_out ON ((al_out.student_id > 0 AND al_out.student_id = s.id) OR (s.rfid_uid != '' AND al_out.rfid_uid = s.rfid_uid))
-			    AND DATE(al_out.timestamp) = ?
+			    AND al_out.timestamp >= ? AND al_out.timestamp < ?
 			    AND al_out.id = (
 			        SELECT MAX(id) FROM attendance_logs 
-			        WHERE ((student_id > 0 AND student_id = s.id) OR (s.rfid_uid != '' AND rfid_uid = s.rfid_uid)) AND DATE(timestamp) = ? AND status = 'Pulang'
+			        WHERE ((student_id > 0 AND student_id = s.id) OR (s.rfid_uid != '' AND rfid_uid = s.rfid_uid)) AND timestamp >= ? AND timestamp < ? AND status = 'Pulang'
 			    )
 			WHERE s.status = 'active'
 		`
-		args = append(args, date, date, date, date)
+		args = append(args, dayStart, dayEndExcl, dayStart, dayEndExcl, dayStart, dayEndExcl, dayStart, dayEndExcl)
 
 		if classID != "" {
 			query += " AND s.class_id = ?"
@@ -209,21 +215,21 @@ func queryDailyReport(db *sql.DB, date, reportType, classID string) ReportData {
 			       COALESCE(al_out.timestamp, '') as time_out,
 			       COALESCE(al_in.note, '') as note
 			FROM staff st
-			LEFT JOIN attendance_logs al_in ON st.rfid_uid = al_in.rfid_uid 
-			    AND DATE(al_in.timestamp) = ?
+			LEFT JOIN attendance_logs al_in ON ((al_in.staff_id > 0 AND al_in.staff_id = st.id) OR (st.rfid_uid != '' AND st.rfid_uid = al_in.rfid_uid))
+			    AND al_in.timestamp >= ? AND al_in.timestamp < ?
 			    AND al_in.id = (
 			        SELECT MAX(id) FROM attendance_logs 
-			        WHERE rfid_uid = st.rfid_uid AND DATE(timestamp) = ? AND status != 'Pulang'
+			        WHERE ((staff_id > 0 AND staff_id = st.id) OR (st.rfid_uid != '' AND rfid_uid = st.rfid_uid)) AND timestamp >= ? AND timestamp < ? AND status != 'Pulang'
 			    )
-			LEFT JOIN attendance_logs al_out ON st.rfid_uid = al_out.rfid_uid 
-			    AND DATE(al_out.timestamp) = ?
+			LEFT JOIN attendance_logs al_out ON ((al_out.staff_id > 0 AND al_out.staff_id = st.id) OR (st.rfid_uid != '' AND st.rfid_uid = al_out.rfid_uid))
+			    AND al_out.timestamp >= ? AND al_out.timestamp < ?
 			    AND al_out.id = (
 			        SELECT MAX(id) FROM attendance_logs 
-			        WHERE rfid_uid = st.rfid_uid AND DATE(timestamp) = ? AND status = 'Pulang'
+			        WHERE ((staff_id > 0 AND staff_id = st.id) OR (st.rfid_uid != '' AND rfid_uid = st.rfid_uid)) AND timestamp >= ? AND timestamp < ? AND status = 'Pulang'
 			    )
 			ORDER BY st.name
 		`
-		args = append(args, date, date, date, date)
+		args = append(args, dayStart, dayEndExcl, dayStart, dayEndExcl, dayStart, dayEndExcl, dayStart, dayEndExcl)
 	}
 
 	rows, _ := db.Query(query, args...)
@@ -283,6 +289,10 @@ func queryPeriodReport(db *sql.DB, startDate, endDate, reportType, classID strin
 
 	var query string
 	var args []interface{}
+	rangeStart, rangeEndExcl, err := shared.DateRangeStrings(startDate, endDate)
+	if err != nil {
+		return data
+	}
 
 	if reportType == "student" {
 		query = `
@@ -295,10 +305,10 @@ func queryPeriodReport(db *sql.DB, startDate, endDate, reportType, classID strin
 			FROM students s
 			LEFT JOIN classes c ON s.class_id = c.id
 			LEFT JOIN attendance_logs al ON ((al.student_id > 0 AND al.student_id = s.id) OR (s.rfid_uid != '' AND al.rfid_uid = s.rfid_uid))
-			    AND DATE(al.timestamp) BETWEEN ? AND ?
+			    AND al.timestamp >= ? AND al.timestamp < ?
 			WHERE s.status = 'active'
 		`
-		args = append(args, startDate, endDate)
+		args = append(args, rangeStart, rangeEndExcl)
 
 		if classID != "" {
 			query += " AND s.class_id = ?"
@@ -315,18 +325,22 @@ func queryPeriodReport(db *sql.DB, startDate, endDate, reportType, classID strin
 			    SUM(CASE WHEN al.status = 'Izin' THEN 1 ELSE 0 END) as permission,
 			    SUM(CASE WHEN al.status = 'Alpha' THEN 1 ELSE 0 END) as absent
 			FROM staff st
-			LEFT JOIN attendance_logs al ON st.rfid_uid = al.rfid_uid 
-			    AND DATE(al.timestamp) BETWEEN ? AND ?
+			LEFT JOIN attendance_logs al ON ((al.staff_id > 0 AND al.staff_id = st.id) OR (st.rfid_uid != '' AND st.rfid_uid = al.rfid_uid))
+			    AND al.timestamp >= ? AND al.timestamp < ?
 			GROUP BY st.id ORDER BY st.name
 		`
-		args = append(args, startDate, endDate)
+		args = append(args, rangeStart, rangeEndExcl)
 	}
 
-	rows, _ := db.Query(query, args...)
+	totalDays := calculateSchoolDays(db, startDate, endDate)
+
+	rows, err := db.Query(query, args...)
+	if err != nil {
+		return data
+	}
 	defer rows.Close()
 
 	no := 1
-	totalDays := calculateSchoolDays(db, startDate, endDate)
 
 	for rows.Next() {
 		var record ReportRecord
