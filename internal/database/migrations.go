@@ -17,6 +17,8 @@ func DefaultMigrations() []Migration {
 		migration002bHRRoomsAndCoverBackfill(),
 		migration003PastoralWellbeingMedical(),
 		migration003bPastoralPermissionsBackfill(),
+		migration004FinanceBigintPPDBParent(),
+		migration004bFinancePPDBParentSeed(),
 	}
 }
 

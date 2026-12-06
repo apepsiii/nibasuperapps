@@ -17,11 +17,12 @@ import (
 // Migration defines a single idempotent, versioned schema/data step across
 // SQLite and MySQL 8+.
 type Migration struct {
-	Version string
-	Name    string
-	SQLite  []string
-	MySQL   []string
-	Up      func(ctx context.Context, exec shared.SQLExecutor, dialect shared.Dialect) error
+	Version          string
+	Name             string
+	SQLite           []string
+	MySQL            []string
+	SQLiteDisableFK  bool
+	Up               func(ctx context.Context, exec shared.SQLExecutor, dialect shared.Dialect) error
 }
 
 // AppliedMigration represents a record stored in schema_migrations.
@@ -248,6 +249,64 @@ func (m *Migrator) applyOne(ctx context.Context, mig Migration, checksum string)
 	// MySQL runs each step directly on db and records schema_migrations after success.
 	if m.dialect.IsMySQL() {
 		return runSteps(m.db)
+	}
+	if mig.SQLiteDisableFK {
+		conn, err := m.db.Conn(ctx)
+		if err != nil {
+			return fmt.Errorf("acquire sqlite conn for migration %s: %w", mig.Version, err)
+		}
+		defer conn.Close()
+
+		var fkWasOn int
+		_ = conn.QueryRowContext(ctx, "PRAGMA foreign_keys").Scan(&fkWasOn)
+		if _, err := conn.ExecContext(ctx, "PRAGMA foreign_keys = OFF"); err != nil {
+			return fmt.Errorf("disable sqlite foreign_keys for migration %s: %w", mig.Version, err)
+		}
+		defer func() {
+			if fkWasOn == 1 {
+				_, _ = conn.ExecContext(context.Background(), "PRAGMA foreign_keys = ON")
+			}
+		}()
+
+		tx, err := conn.BeginTx(ctx, nil)
+		if err != nil {
+			return fmt.Errorf("begin sqlite tx for migration %s: %w", mig.Version, err)
+		}
+		committed := false
+		defer func() {
+			if !committed {
+				_ = tx.Rollback()
+			}
+		}()
+
+		if err := runSteps(tx); err != nil {
+			return err
+		}
+
+		// Verify no foreign key integrity issues were introduced by table rebuilds.
+		fkRows, fkErr := tx.QueryContext(ctx, "PRAGMA foreign_key_check")
+		if fkErr != nil {
+			return fmt.Errorf("sqlite foreign_key_check for migration %s: %w", mig.Version, fkErr)
+		}
+		defer fkRows.Close()
+		if fkRows.Next() {
+			var tbl, parent string
+			var rowid, fkid int64
+			_ = fkRows.Scan(&tbl, &rowid, &parent, &fkid)
+			return fmt.Errorf("migration %s introduced foreign key violation in table %q (rowid=%d -> %q)", mig.Version, tbl, rowid, parent)
+		}
+		if err := fkRows.Err(); err != nil {
+			return fmt.Errorf("iterate foreign_key_check for migration %s: %w", mig.Version, err)
+		}
+		if err := fkRows.Close(); err != nil {
+			return err
+		}
+
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("commit sqlite tx for migration %s: %w", mig.Version, err)
+		}
+		committed = true
+		return nil
 	}
 	return shared.WithTx(ctx, m.db, func(ctx context.Context, tx *sql.Tx) error {
 		return runSteps(tx)
