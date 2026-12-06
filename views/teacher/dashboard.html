@@ -160,6 +160,29 @@
             </div>
         </section>
 
+        <!-- Section: Tugas Guru Pengganti (Inval) & Izin Mengajar -->
+        <section id="teacher-cover-section" class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                        <i data-lucide="user-check" class="w-4 h-4 text-indigo-500"></i>
+                        <span>Tugas Guru Pengganti (Inval) &amp; Pengajuan Izin</span>
+                    </h3>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Akses sementara isi presensi &amp; jurnal kelas pengganti, atau ajukan izin mengajar ke Kurikulum</p>
+                </div>
+                <button type="button" onclick="openTeacherLeaveModal()"
+                    class="px-3.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-auto">
+                    <i data-lucide="calendar-off" class="w-3.5 h-3.5"></i>
+                    <span>Ajukan Izin / Cuti</span>
+                </button>
+            </div>
+            <div id="teacherCoverGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            <div id="teacherLeaveHistory" class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-4 hidden">
+                <div class="text-xs font-bold text-zinc-900 dark:text-zinc-100 mb-2">Riwayat Pengajuan Izin Saya</div>
+                <div id="teacherLeaveList" class="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs"></div>
+            </div>
+        </section>
+
         <!-- Section: Kelas yang Diampu -->
         <div class="space-y-4">
             <div class="flex items-center justify-between">
@@ -301,6 +324,46 @@
         </div>
     </div>
 
+    <!-- Modal Pengajuan Izin Guru -->
+    <div id="teacherLeaveModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h4 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Ajukan Izin / Cuti Mengajar</h4>
+                <button type="button" onclick="document.getElementById('teacherLeaveModal').classList.add('hidden')" class="text-zinc-400 hover:text-zinc-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="submitTeacherLeave(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Jenis Izin</label>
+                    <select id="tLeaveType" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs">
+                        <option value="izin">Izin Pribadi</option>
+                        <option value="sakit">Sakit</option>
+                        <option value="dinas_luar">Dinas Luar</option>
+                        <option value="pelatihan">Pelatihan / Workshop</option>
+                        <option value="cuti">Cuti</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Tanggal Mulai</label>
+                        <input type="date" id="tLeaveStart" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Tanggal Selesai</label>
+                        <input type="date" id="tLeaveEnd" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-2 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Alasan &amp; Titipan Tugas</label>
+                    <textarea id="tLeaveReason" rows="3" required placeholder="Tuliskan alasan dan materi/tugas untuk guru pengganti..." class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('teacherLeaveModal').classList.add('hidden')" class="px-3 py-2 text-xs rounded-lg border border-zinc-200 dark:border-zinc-700">Batal</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">Kirim Pengajuan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         // Theme initialization
         if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
@@ -335,6 +398,8 @@
                 document.getElementById('teacherNIP').textContent = data.profile.nip ? `NIP. ${data.profile.nip}` : 'Staff Pengajar';
 
                 renderClasses(data.assignments || []);
+                renderTeacherCovers(data.cover_assignments || []);
+                loadTeacherLeaves();
                 loadTeacherTimetable();
                 loadTeacherJournals();
                 loadTeacherAgenda();
@@ -356,6 +421,90 @@
 
         function escapeTTTeacher(str) {
             return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+        }
+
+        function renderTeacherCovers(covers) {
+            const grid = document.getElementById('teacherCoverGrid');
+            if (!grid) return;
+            if (!covers || covers.length === 0) {
+                grid.innerHTML = '<div class="col-span-full p-4 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 text-xs text-zinc-500">Belum ada penugasan guru pengganti (inval) untuk Anda saat ini.</div>';
+                return;
+            }
+            grid.innerHTML = covers.map(c => `
+                <div class="bg-white dark:bg-zinc-900/60 border border-indigo-200/80 dark:border-indigo-900/50 rounded-xl p-4 space-y-2.5 shadow-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold uppercase">Inval • ${escapeTTTeacher(c.cover_date)}</span>
+                        <span class="text-[11px] font-mono text-zinc-500">${escapeTTTeacher(c.start_time)}-${escapeTTTeacher(c.end_time)}</span>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-zinc-900 dark:text-zinc-100">${escapeTTTeacher(c.class_name)} — ${escapeTTTeacher(c.subject_name)}</div>
+                        <div class="text-[11px] text-zinc-500 mt-0.5">Menggantikan: <strong class="text-zinc-800 dark:text-zinc-200">${escapeTTTeacher(c.absent_staff_name)}</strong></div>
+                    </div>
+                    ${c.instruction_note ? `<div class="text-[11px] p-2 rounded-lg bg-zinc-50 dark:bg-zinc-950/50 text-zinc-600 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-800">${escapeTTTeacher(c.instruction_note)}</div>` : ''}
+                    <a href="/guru/class/${c.assignment_id}?cover_id=${c.cover_id}&cover_date=${encodeURIComponent(c.cover_date)}"
+                        class="inline-flex w-full items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">
+                        <span>Buka Kelas &amp; Isi Jurnal/Absen</span>
+                    </a>
+                </div>
+            `).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function openTeacherLeaveModal() {
+            const today = new Date().toISOString().slice(0, 10);
+            document.getElementById('tLeaveStart').value = today;
+            document.getElementById('tLeaveEnd').value = today;
+            document.getElementById('tLeaveReason').value = '';
+            document.getElementById('teacherLeaveModal').classList.remove('hidden');
+        }
+
+        async function submitTeacherLeave(e) {
+            e.preventDefault();
+            const res = await fetch('/api/guru/leave-requests', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    leave_type: document.getElementById('tLeaveType').value,
+                    start_date: document.getElementById('tLeaveStart').value,
+                    end_date: document.getElementById('tLeaveEnd').value,
+                    reason: document.getElementById('tLeaveReason').value.trim()
+                })
+            });
+            const json = await res.json();
+            if (!res.ok) {
+                Swal.fire('Gagal', json.message || 'Gagal mengajukan izin', 'error');
+                return;
+            }
+            document.getElementById('teacherLeaveModal').classList.add('hidden');
+            Swal.fire({ icon: 'success', title: 'Terkirim', text: json.message, timer: 1400, showConfirmButton: false });
+            loadTeacherLeaves();
+        }
+
+        async function loadTeacherLeaves() {
+            try {
+                const res = await fetch('/api/guru/leave-requests');
+                if (!res.ok) return;
+                const json = await res.json();
+                const items = json.data || [];
+                const wrap = document.getElementById('teacherLeaveHistory');
+                const list = document.getElementById('teacherLeaveList');
+                if (!wrap || !list) return;
+                if (items.length === 0) {
+                    wrap.classList.add('hidden');
+                    return;
+                }
+                wrap.classList.remove('hidden');
+                list.innerHTML = items.map(lv => `
+                    <div class="py-2 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="font-semibold uppercase">${escapeTTTeacher(lv.leave_type)}</span>
+                            <span class="font-mono text-zinc-500 ml-1.5">${escapeTTTeacher(lv.start_date)} s/d ${escapeTTTeacher(lv.end_date)}</span>
+                            <div class="text-[11px] text-zinc-500">${escapeTTTeacher(lv.reason)}</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${lv.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : (lv.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700')}">${escapeTTTeacher(lv.status)}</span>
+                    </div>
+                `).join('');
+            } catch (_) {}
         }
 
         function setTeacherTTFilter(mode) {

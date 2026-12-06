@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -10,24 +11,31 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/hr"
 )
 
 func teacherAssignmentOwned(db *sql.DB, assignmentID, teacherID int) bool {
-	var count int
-	_ = db.QueryRow("SELECT COUNT(*) FROM teacher_assignments WHERE id = ? AND staff_id = ?", assignmentID, teacherID).Scan(&count)
-	return count > 0
+	acc, err := hr.ResolveTeacherAssignmentAccess(context.Background(), db, teacherID, assignmentID)
+	return err == nil && acc.Allowed
 }
 
 func GetTeacherJournals(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		teacherID := TeacherIDFromCtx(c)
+		aidFilter, _ := strconv.Atoi(strings.TrimSpace(c.QueryParam("assignment_id")))
 		rows, err := db.Query(`SELECT j.id,j.assignment_id,j.meeting_id,j.journal_date,j.meeting_order,j.lesson_topic,
 		COALESCE(j.learning_objectives,''),COALESCE(j.teaching_method,''),COALESCE(j.learning_media,''),COALESCE(j.activities,''),
 		COALESCE(j.assessment,''),COALESCE(j.student_issues,''),COALESCE(j.follow_up,''),COALESCE(j.attendance_summary,'{}'),j.status,
 		COALESCE(j.rejection_reason,''),COALESCE(j.submitted_at,''),COALESCE(j.approved_by,''),COALESCE(j.approved_at,''),j.created_at,j.updated_at,
 		ta.subject_id,s.name,c.name,ta.academic_year,ta.semester
 		FROM teacher_journals j JOIN teacher_assignments ta ON ta.id=j.assignment_id JOIN subjects s ON s.id=ta.subject_id JOIN classes c ON c.id=ta.class_id
-		WHERE ta.staff_id=? AND (?='' OR j.journal_date>=?) AND (?='' OR j.journal_date<=?) ORDER BY j.journal_date DESC,j.meeting_order DESC`, teacherID, c.QueryParam("start"), c.QueryParam("start"), c.QueryParam("end"), c.QueryParam("end"))
+		WHERE (ta.staff_id=? OR EXISTS (
+			SELECT 1 FROM teacher_cover_assignments tca
+			JOIN class_timetables ct ON ct.id = tca.timetable_id
+			WHERE ct.assignment_id = ta.id AND tca.substitute_staff_id = ? AND tca.status IN ('assigned', 'completed')
+		)) AND (?=0 OR j.assignment_id=?) AND (?='' OR j.journal_date>=?) AND (?='' OR j.journal_date<=?) ORDER BY j.journal_date DESC,j.meeting_order DESC`,
+			teacherID, teacherID, aidFilter, aidFilter, c.QueryParam("start"), c.QueryParam("start"), c.QueryParam("end"), c.QueryParam("end"))
 		if err != nil {
 			return c.JSON(500, map[string]string{"message": "Gagal mengambil jurnal"})
 		}
@@ -55,7 +63,8 @@ func CreateTeacherJournal(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		teacherID := TeacherIDFromCtx(c)
 		aid, _ := strconv.Atoi(c.FormValue("assignment_id"))
-		if aid <= 0 || !teacherAssignmentOwned(db, aid, teacherID) {
+		acc, accErr := hr.ResolveTeacherAssignmentAccess(c.Request().Context(), db, teacherID, aid)
+		if aid <= 0 || accErr != nil || !acc.Allowed {
 			return c.JSON(403, map[string]string{"message": "Akses ditolak"})
 		}
 		date := strings.TrimSpace(c.FormValue("journal_date"))
@@ -101,6 +110,10 @@ func CreateTeacherJournal(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(409, map[string]string{"message": "Jurnal pada tanggal dan pertemuan tersebut sudah ada"})
 		}
 		id, _ := res.LastInsertId()
+		if acc.IsCover {
+			tname, _ := c.Get("teacher_name").(string)
+			hr.RecordTeacherCoverActionAudit(c.Request().Context(), db, teacherID, tname, "CREATE", "teacher_journal", int(id), acc, c.RealIP(), c.Request().UserAgent())
+		}
 		return c.JSON(201, map[string]interface{}{"id": id, "message": "Jurnal berhasil disimpan"})
 	}
 }
@@ -111,8 +124,12 @@ func UpdateTeacherJournal(db *sql.DB) echo.HandlerFunc {
 		teacherID := TeacherIDFromCtx(c)
 		var aid int
 		var status string
-		if db.QueryRow(`SELECT j.assignment_id,j.status FROM teacher_journals j JOIN teacher_assignments ta ON ta.id=j.assignment_id WHERE j.id=? AND ta.staff_id=?`, id, teacherID).Scan(&aid, &status) != nil {
+		if db.QueryRow(`SELECT j.assignment_id,j.status FROM teacher_journals j WHERE j.id=?`, id).Scan(&aid, &status) != nil {
 			return c.JSON(404, map[string]string{"message": "Jurnal tidak ditemukan"})
+		}
+		acc, accErr := hr.ResolveTeacherAssignmentAccess(c.Request().Context(), db, teacherID, aid)
+		if accErr != nil || !acc.Allowed {
+			return c.JSON(403, map[string]string{"message": "Akses ditolak"})
 		}
 		if status == "approved" || status == "submitted" {
 			return c.JSON(409, map[string]string{"message": "Jurnal sudah dikirim dan tidak dapat diedit"})
@@ -120,6 +137,10 @@ func UpdateTeacherJournal(db *sql.DB) echo.HandlerFunc {
 		_, err := db.Exec(`UPDATE teacher_journals SET lesson_topic=?,learning_objectives=?,teaching_method=?,learning_media=?,activities=?,assessment=?,student_issues=?,follow_up=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`, c.FormValue("lesson_topic"), c.FormValue("learning_objectives"), c.FormValue("teaching_method"), c.FormValue("learning_media"), c.FormValue("activities"), c.FormValue("assessment"), c.FormValue("student_issues"), c.FormValue("follow_up"), id)
 		if err != nil {
 			return c.JSON(500, map[string]string{"message": "Gagal memperbarui jurnal"})
+		}
+		if acc.IsCover {
+			tname, _ := c.Get("teacher_name").(string)
+			hr.RecordTeacherCoverActionAudit(c.Request().Context(), db, teacherID, tname, "UPDATE", "teacher_journal", id, acc, c.RealIP(), c.Request().UserAgent())
 		}
 		return c.JSON(200, map[string]string{"message": "Jurnal diperbarui"})
 	}
@@ -129,13 +150,25 @@ func SubmitTeacherJournal(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		id, _ := strconv.Atoi(c.Param("id"))
 		teacherID := TeacherIDFromCtx(c)
-		res, err := db.Exec(`UPDATE teacher_journals SET status='submitted',submitted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('draft','rejected') AND assignment_id IN (SELECT id FROM teacher_assignments WHERE staff_id=?)`, id, teacherID)
+		var aid int
+		if db.QueryRow(`SELECT assignment_id FROM teacher_journals WHERE id=?`, id).Scan(&aid) != nil {
+			return c.JSON(404, map[string]string{"message": "Jurnal tidak ditemukan"})
+		}
+		acc, accErr := hr.ResolveTeacherAssignmentAccess(c.Request().Context(), db, teacherID, aid)
+		if accErr != nil || !acc.Allowed {
+			return c.JSON(403, map[string]string{"message": "Akses ditolak"})
+		}
+		res, err := db.Exec(`UPDATE teacher_journals SET status='submitted',submitted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('draft','rejected')`, id)
 		if err != nil {
 			return c.JSON(500, map[string]string{"message": "Gagal mengirim jurnal"})
 		}
 		n, _ := res.RowsAffected()
 		if n == 0 {
 			return c.JSON(409, map[string]string{"message": "Jurnal tidak ditemukan atau tidak dapat dikirim"})
+		}
+		if acc.IsCover {
+			tname, _ := c.Get("teacher_name").(string)
+			hr.RecordTeacherCoverActionAudit(c.Request().Context(), db, teacherID, tname, "UPDATE", "teacher_journal", id, acc, c.RealIP(), c.Request().UserAgent())
 		}
 		return c.JSON(200, map[string]string{"message": "Jurnal dikirim untuk persetujuan"})
 	}

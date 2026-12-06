@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/hr"
 )
 
 // --- LMS MEETINGS (SESI PERTEMUAN KBM) ---
@@ -22,13 +24,9 @@ func GetTeacherMeetings(db *sql.DB) echo.HandlerFunc {
 
 		teacherID := TeacherIDFromCtx(c)
 
-		// Verify teacher has access to this assignment
-		var count int
-		_ = db.QueryRow(
-			"SELECT COUNT(*) FROM teacher_assignments WHERE id = ? AND staff_id = ?",
-			assignmentID, teacherID,
-		).Scan(&count)
-		if count == 0 {
+		// Verify teacher has access to this assignment (owner or active substitute cover)
+		acc, err := hr.ResolveTeacherAssignmentAccess(c.Request().Context(), db, teacherID, assignmentID)
+		if err != nil || !acc.Allowed {
 			return c.JSON(http.StatusForbidden, map[string]string{"message": "Anda tidak memiliki akses ke kelas ini"})
 		}
 
@@ -174,12 +172,8 @@ func CreateTeacherMeeting(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "ID penugasan tidak valid"})
 		}
 
-		var count int
-		_ = db.QueryRow(
-			"SELECT COUNT(*) FROM teacher_assignments WHERE id = ? AND staff_id = ?",
-			assignmentID, teacherID,
-		).Scan(&count)
-		if count == 0 {
+		acc, err := hr.ResolveTeacherAssignmentAccess(c.Request().Context(), db, teacherID, assignmentID)
+		if err != nil || !acc.Allowed {
 			return c.JSON(http.StatusForbidden, map[string]string{"message": "Akses ditolak"})
 		}
 
@@ -214,6 +208,10 @@ func CreateTeacherMeeting(db *sql.DB) echo.HandlerFunc {
 		}
 
 		id, _ := res.LastInsertId()
+		if acc.IsCover {
+			tname, _ := c.Get("teacher_name").(string)
+			hr.RecordTeacherCoverActionAudit(c.Request().Context(), db, teacherID, tname, "CREATE", "lms_meeting", int(id), acc, c.RealIP(), c.Request().UserAgent())
+		}
 		return c.JSON(http.StatusCreated, map[string]interface{}{
 			"message": "Pertemuan KBM berhasil dibuat",
 			"id":      id,
@@ -233,18 +231,12 @@ func GetMeetingAttendance(db *sql.DB) echo.HandlerFunc {
 
 		teacherID := TeacherIDFromCtx(c)
 
-		// Get class_id and verify ownership
-		var classID, assignmentID int
-		var title string
-		err = db.QueryRow(`
-			SELECT m.assignment_id, ta.class_id, m.title
-			FROM lms_meetings m
-			JOIN teacher_assignments ta ON ta.id = m.assignment_id
-			WHERE m.id = ? AND ta.staff_id = ?
-		`, meetingID, teacherID).Scan(&assignmentID, &classID, &title)
-		if err != nil {
+		// Get class_id and verify ownership or active cover assignment
+		assignmentID, classID, title, acc, err := hr.ResolveMeetingAccess(c.Request().Context(), db, teacherID, meetingID)
+		if err != nil || !acc.Allowed {
 			return c.JSON(http.StatusForbidden, map[string]string{"message": "Pertemuan tidak ditemukan atau akses ditolak"})
 		}
+		_ = assignmentID
 
 		// Fetch all students in the class with their attendance status
 		rows, err := db.Query(`
@@ -311,15 +303,9 @@ func SaveMeetingAttendance(db *sql.DB) echo.HandlerFunc {
 
 		teacherID := TeacherIDFromCtx(c)
 
-		// Verify teacher ownership
-		var count int
-		_ = db.QueryRow(`
-			SELECT COUNT(*)
-			FROM lms_meetings m
-			JOIN teacher_assignments ta ON ta.id = m.assignment_id
-			WHERE m.id = ? AND ta.staff_id = ?
-		`, meetingID, teacherID).Scan(&count)
-		if count == 0 {
+		// Verify teacher ownership or active cover assignment
+		_, _, _, acc, err := hr.ResolveMeetingAccess(c.Request().Context(), db, teacherID, meetingID)
+		if err != nil || !acc.Allowed {
 			return c.JSON(http.StatusForbidden, map[string]string{"message": "Akses ditolak"})
 		}
 
@@ -370,6 +356,11 @@ func SaveMeetingAttendance(db *sql.DB) echo.HandlerFunc {
 
 		if err := tx.Commit(); err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan perubahan presensi"})
+		}
+
+		if acc.IsCover {
+			tname, _ := c.Get("teacher_name").(string)
+			hr.RecordTeacherCoverActionAudit(c.Request().Context(), db, teacherID, tname, "UPDATE", "lms_attendance", meetingID, acc, c.RealIP(), c.Request().UserAgent())
 		}
 
 		return c.JSON(http.StatusOK, map[string]string{"message": "Presensi KBM berhasil disimpan"})

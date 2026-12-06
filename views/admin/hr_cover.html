@@ -1,0 +1,684 @@
+{{template "admin_head" .}}
+
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+        <div>
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight flex items-center gap-2">
+                <i data-lucide="briefcase" class="w-5 h-5 text-zinc-600 dark:text-zinc-300"></i>
+                <span>HR Staf, Izin &amp; Cover Manager</span>
+            </h1>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                Kelola kepegawaian GTK, persetujuan cuti/izin staf, penugasan guru pengganti (inval) serumpun, serta master ruangan &amp; rumpun mapel.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/60 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60 overflow-x-auto">
+            <button type="button" onclick="switchHRTab('cover')" id="hr-tab-btn-cover"
+                class="hr-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs transition-all whitespace-nowrap">
+                Cover Manager
+            </button>
+            <button type="button" onclick="switchHRTab('leaves')" id="hr-tab-btn-leaves"
+                class="hr-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all whitespace-nowrap">
+                Izin &amp; Cuti Staf
+            </button>
+            <button type="button" onclick="switchHRTab('staff')" id="hr-tab-btn-staff"
+                class="hr-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all whitespace-nowrap">
+                Direktori HR GTK
+            </button>
+            <button type="button" onclick="switchHRTab('master')" id="hr-tab-btn-master"
+                class="hr-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all whitespace-nowrap">
+                Ruangan &amp; Rumpun
+            </button>
+        </div>
+    </div>
+
+    <!-- TAB 1: COVER MANAGER -->
+    <section id="hr-view-cover" class="hr-view-panel space-y-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-0.5">Dari Tanggal</label>
+                    <input type="date" id="cover-filter-start" onchange="loadCoverSlots()"
+                        class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-0.5">Sampai Tanggal</label>
+                    <input type="date" id="cover-filter-end" onchange="loadCoverSlots()"
+                        class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-0.5">Status</label>
+                    <select id="cover-filter-status" onchange="loadCoverSlots()"
+                        class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="">Semua Status</option>
+                        <option value="needed">Butuh Pengganti (needed)</option>
+                        <option value="assigned">Sudah Ditugaskan (assigned)</option>
+                        <option value="completed">Selesai (completed)</option>
+                        <option value="cancelled">Dibatalkan</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="openDetectCoverModal()"
+                    class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
+                    <i data-lucide="calendar-search" class="w-3.5 h-3.5"></i>
+                    <span>Deteksi &amp; Tugaskan Manual</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-500">
+                        <tr>
+                            <th class="px-4 py-3 font-semibold">Tanggal &amp; Jam</th>
+                            <th class="px-4 py-3 font-semibold">Kelas / Mapel</th>
+                            <th class="px-4 py-3 font-semibold">Guru Berhalangan</th>
+                            <th class="px-4 py-3 font-semibold">Guru Pengganti (Inval)</th>
+                            <th class="px-4 py-3 font-semibold">Status</th>
+                            <th class="px-4 py-3 font-semibold text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cover-slots-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Memuat jadwal cover...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 2: IZIN & CUTI STAF -->
+    <section id="hr-view-leaves" class="hr-view-panel hidden space-y-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <select id="leave-filter-status" onchange="loadLeaveRequests()"
+                    class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                    <option value="">Semua Status</option>
+                    <option value="pending">Menunggu Persetujuan</option>
+                    <option value="approved">Disetujui</option>
+                    <option value="rejected">Ditolak</option>
+                </select>
+            </div>
+            <button type="button" onclick="openCreateLeaveModal()"
+                class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Catat Izin / Cuti Staf</span>
+            </button>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-500">
+                        <tr>
+                            <th class="px-4 py-3 font-semibold">Staf / Guru</th>
+                            <th class="px-4 py-3 font-semibold">Jenis &amp; Rentang</th>
+                            <th class="px-4 py-3 font-semibold">Alasan</th>
+                            <th class="px-4 py-3 font-semibold">Slot Cover</th>
+                            <th class="px-4 py-3 font-semibold">Status</th>
+                            <th class="px-4 py-3 font-semibold text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaves-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Memuat pengajuan izin...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 3: DIREKTORI HR GTK -->
+    <section id="hr-view-staff" class="hr-view-panel hidden space-y-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex items-center justify-between gap-3">
+            <div class="relative w-full sm:w-80">
+                <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="hr-staff-search" oninput="renderStaffDirectory()" placeholder="Cari nama, NIP, NIY, atau NUPTK..."
+                    class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg pl-9 pr-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+            </div>
+            <span id="hr-staff-count" class="text-xs font-mono text-zinc-500 dark:text-zinc-400">0 Staf</span>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-500">
+                        <tr>
+                            <th class="px-4 py-3 font-semibold">Nama &amp; NIP</th>
+                            <th class="px-4 py-3 font-semibold">Jenis PTK / Status</th>
+                            <th class="px-4 py-3 font-semibold">NUPTK / NIY / NRG</th>
+                            <th class="px-4 py-3 font-semibold">Beban JP</th>
+                            <th class="px-4 py-3 font-semibold">Dokumen</th>
+                            <th class="px-4 py-3 font-semibold text-right">Detail HR</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hr-staff-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Memuat direktori staf...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 4: MASTER RUANGAN & RUMPUN MAPEL -->
+    <section id="hr-view-master" class="hr-view-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Rumpun Mapel -->
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Rumpun Mata Pelajaran (MGMP)</h2>
+                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Dipakai Cover Manager untuk memprioritaskan guru pengganti serumpun.</p>
+                </div>
+                <button type="button" onclick="openDepartmentModal()"
+                    class="px-3 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">
+                    + Rumpun
+                </button>
+            </div>
+            <div id="departments-list" class="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs"></div>
+        </div>
+
+        <!-- Master Ruangan -->
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Master Ruangan Terpadu</h2>
+                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Tersinkron dengan lokasi aset Sarpras untuk jadwal kelas &amp; bengkel.</p>
+                </div>
+                <button type="button" onclick="openRoomModal()"
+                    class="px-3 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">
+                    + Ruangan
+                </button>
+            </div>
+            <div id="rooms-list" class="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs"></div>
+        </div>
+    </section>
+</div>
+
+<!-- Modal Assign Cover Candidate -->
+<div id="assignCoverModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+            <div>
+                <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Pilih Guru Pengganti (Inval)</h3>
+                <p id="assignCoverSlotInfo" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5"></p>
+            </div>
+            <button type="button" onclick="closeAssignCoverModal()" class="p-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <div class="p-5 space-y-4 overflow-y-auto flex-1">
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Catatan / Titipan Tugas KBM</label>
+                <textarea id="assignCoverNote" rows="2" placeholder="Misal: Lanjutkan latihan soal halaman 42..."
+                    class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100"></textarea>
+            </div>
+            <div>
+                <div class="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-2">Kandidat Guru (Urutan Prioritas Serumpun &amp; Jam Kosong)</div>
+                <div id="coverCandidatesList" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Create Leave Request -->
+<div id="createLeaveModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <form onsubmit="submitLeaveRequest(event)" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-xl">
+        <div class="flex items-center justify-between pb-2 border-b border-zinc-100 dark:border-zinc-800">
+            <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Catat Izin / Cuti Staf</h3>
+            <button type="button" onclick="document.getElementById('createLeaveModal').classList.add('hidden')" class="text-zinc-400 hover:text-zinc-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="space-y-3">
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Pilih Staf / Guru</label>
+                <select id="leave-staff-id" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100"></select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Jenis</label>
+                    <select id="leave-type" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="izin">Izin</option>
+                        <option value="sakit">Sakit</option>
+                        <option value="dinas_luar">Dinas Luar</option>
+                        <option value="cuti">Cuti</option>
+                        <option value="pelatihan">Pelatihan</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Mulai</label>
+                    <input type="date" id="leave-start" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Selesai</label>
+                    <input type="date" id="leave-end" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Alasan / Keterangan</label>
+                <textarea id="leave-reason" rows="3" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100"></textarea>
+            </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="document.getElementById('createLeaveModal').classList.add('hidden')" class="px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium">Batal</button>
+            <button type="submit" class="px-4 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">Simpan Pengajuan</button>
+        </div>
+    </form>
+</div>
+
+<!-- Modal Detect Slots Manual -->
+<div id="detectCoverModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-xl max-h-[85vh] flex flex-col">
+        <div class="flex items-center justify-between pb-2 border-b border-zinc-100 dark:border-zinc-800">
+            <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Deteksi Jadwal Guru &amp; Tugaskan Cover</h3>
+            <button type="button" onclick="document.getElementById('detectCoverModal').classList.add('hidden')" class="text-zinc-400 hover:text-zinc-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <select id="detect-staff-id" class="sm:col-span-2 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs"></select>
+            <input type="date" id="detect-start-date" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+            <button type="button" onclick="runDetectSlots()" class="px-3 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">Cari Slot</button>
+        </div>
+        <div id="detect-slots-result" class="overflow-y-auto flex-1 space-y-2 text-xs"></div>
+    </div>
+</div>
+
+<script>
+    let hrStaffList = [];
+    let currentAssignContext = null;
+
+    function hrEsc(s) {
+        return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function switchHRTab(tab) {
+        document.querySelectorAll('.hr-view-panel').forEach(el => el.classList.add('hidden'));
+        const panel = document.getElementById('hr-view-' + tab);
+        if (panel) panel.classList.remove('hidden');
+
+        document.querySelectorAll('.hr-tab-btn').forEach(btn => {
+            btn.classList.remove('bg-white', 'dark:bg-zinc-900', 'text-zinc-900', 'dark:text-zinc-100', 'shadow-xs', 'font-semibold');
+            btn.classList.add('text-zinc-600', 'dark:text-zinc-400', 'font-medium');
+        });
+        const activeBtn = document.getElementById('hr-tab-btn-' + tab);
+        if (activeBtn) {
+            activeBtn.classList.add('bg-white', 'dark:bg-zinc-900', 'text-zinc-900', 'dark:text-zinc-100', 'shadow-xs', 'font-semibold');
+            activeBtn.classList.remove('text-zinc-600', 'dark:text-zinc-400', 'font-medium');
+        }
+        if (tab === 'cover') loadCoverSlots();
+        if (tab === 'leaves') loadLeaveRequests();
+        if (tab === 'staff') loadStaffDirectory();
+        if (tab === 'master') { loadDepartments(); loadRooms(); }
+    }
+
+    function coverStatusBadge(status) {
+        const map = {
+            needed: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50',
+            assigned: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/50',
+            completed: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50',
+            cancelled: 'bg-zinc-100 text-zinc-500 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700'
+        };
+        const cls = map[status] || map.needed;
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${cls}">${hrEsc(status)}</span>`;
+    }
+
+    async function loadStaffDirectory() {
+        try {
+            const res = await fetch('/admin/hr/staff');
+            const json = await res.json();
+            if (!res.ok) return;
+            hrStaffList = json.data || [];
+            renderStaffDirectory();
+            const opts = '<option value="">-- Pilih Staf / Guru --</option>' + hrStaffList.map(s => `<option value="${s.id}">${hrEsc(s.name)} (${hrEsc(s.ptk_type || s.role)})</option>`).join('');
+            ['leave-staff-id', 'detect-staff-id'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = opts;
+            });
+        } catch (e) { console.error(e); }
+    }
+
+    function renderStaffDirectory() {
+        const q = (document.getElementById('hr-staff-search')?.value || '').toLowerCase().trim();
+        const filtered = hrStaffList.filter(s => !q || (s.name + ' ' + s.nip + ' ' + s.niy_nigk + ' ' + s.nuptk).toLowerCase().includes(q));
+        const cntEl = document.getElementById('hr-staff-count');
+        if (cntEl) cntEl.textContent = `${filtered.length} Staf`;
+        const tbody = document.getElementById('hr-staff-tbody');
+        if (!tbody) return;
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Tidak ada data staf</td></tr>';
+            return;
+        }
+        tbody.innerHTML = filtered.map(s => `
+            <tr class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30">
+                <td class="px-4 py-3">
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">${hrEsc(s.name)}</div>
+                    <div class="text-[11px] font-mono text-zinc-500">NIP: ${hrEsc(s.nip || '-')}</div>
+                </td>
+                <td class="px-4 py-3">
+                    <div class="font-medium text-zinc-800 dark:text-zinc-200">${hrEsc(s.ptk_type)}</div>
+                    <div class="text-[11px] text-zinc-500">${hrEsc(s.employment_status)}${s.is_certified_educator ? ' • Serdik' : ''}</div>
+                </td>
+                <td class="px-4 py-3 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
+                    <div>NUPTK: ${hrEsc(s.nuptk || '-')}</div>
+                    <div>NIY: ${hrEsc(s.niy_nigk || '-')}</div>
+                </td>
+                <td class="px-4 py-3 font-mono">${s.assigned_weekly_jp} / ${s.base_teaching_hours} JP</td>
+                <td class="px-4 py-3 font-mono">${s.document_count} berkas</td>
+                <td class="px-4 py-3 text-right">
+                    <a href="/admin/staff/${s.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium">
+                        <span>Kelola HR</span>
+                    </a>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function loadCoverSlots() {
+        const s = document.getElementById('cover-filter-start')?.value || '';
+        const e = document.getElementById('cover-filter-end')?.value || '';
+        const st = document.getElementById('cover-filter-status')?.value || '';
+        const params = new URLSearchParams();
+        if (s) params.set('start_date', s);
+        if (e) params.set('end_date', e);
+        if (st) params.set('status', st);
+        const tbody = document.getElementById('cover-slots-tbody');
+        try {
+            const res = await fetch('/admin/cover/slots?' + params.toString());
+            const json = await res.json();
+            const items = json.data || [];
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Belum ada jadwal guru pengganti pada filter ini.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = items.map(it => `
+                <tr class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30">
+                    <td class="px-4 py-3">
+                        <div class="font-mono font-semibold text-zinc-900 dark:text-zinc-100">${hrEsc(it.cover_date)} (${hrEsc(it.day_name)})</div>
+                        <div class="text-[11px] font-mono text-zinc-500">${hrEsc(it.start_time)} - ${hrEsc(it.end_time)} • ${hrEsc(it.room_name || '-')}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="font-semibold text-zinc-900 dark:text-zinc-100">${hrEsc(it.class_name)} — ${hrEsc(it.subject_name)}</div>
+                        <div class="text-[11px] text-zinc-500">${hrEsc(it.department_name || 'Umum')}</div>
+                    </td>
+                    <td class="px-4 py-3 font-medium text-zinc-800 dark:text-zinc-200">${hrEsc(it.absent_staff_name)}</td>
+                    <td class="px-4 py-3">
+                        ${it.substitute_staff_name ? `<span class="font-semibold text-indigo-700 dark:text-indigo-300">${hrEsc(it.substitute_staff_name)}</span>` : '<span class="text-amber-600 font-medium">Belum ditentukan</span>'}
+                    </td>
+                    <td class="px-4 py-3">${coverStatusBadge(it.status)}</td>
+                    <td class="px-4 py-3 text-right space-x-1">
+                        <button type="button" onclick="openAssignCoverModal(${it.cover_id}, '${hrEsc(it.cover_date)}', ${it.timetable_id}, '${hrEsc(it.class_name + ' - ' + it.subject_name + ' (' + it.start_time + '-' + it.end_time + ')')}', \`${hrEsc(it.instruction_note)}\`)"
+                            class="px-2.5 py-1 rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 text-[11px] font-semibold">
+                            Pilih Pengganti
+                        </button>
+                        ${it.status === 'assigned' ? `<button type="button" onclick="setCoverStatus(${it.cover_id}, 'completed')" class="px-2 py-1 rounded-md border border-emerald-300 text-emerald-700 dark:text-emerald-300 text-[11px]">Selesai</button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        } catch (err) { console.error(err); }
+    }
+
+    async function openAssignCoverModal(coverID, coverDate, timetableID, label, existingNote) {
+        currentAssignContext = { coverID, coverDate, timetableID };
+        document.getElementById('assignCoverSlotInfo').textContent = `${coverDate} • ${label}`;
+        document.getElementById('assignCoverNote').value = existingNote || '';
+        const listEl = document.getElementById('coverCandidatesList');
+        listEl.innerHTML = '<div class="text-xs text-zinc-400 py-4 text-center">Mencari guru kosong serumpun...</div>';
+        document.getElementById('assignCoverModal').classList.remove('hidden');
+
+        const params = new URLSearchParams();
+        if (coverID > 0) params.set('cover_id', coverID);
+        params.set('cover_date', coverDate);
+        params.set('timetable_id', timetableID);
+        const res = await fetch('/admin/cover/candidates?' + params.toString());
+        const json = await res.json();
+        const cands = json.data || [];
+        if (cands.length === 0) {
+            listEl.innerHTML = '<div class="text-xs text-zinc-400 py-4 text-center">Tidak ada kandidat staf tersedia.</div>';
+            return;
+        }
+        listEl.innerHTML = cands.map(c => `
+            <div class="p-3 rounded-xl border ${c.is_available ? 'border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/30' : 'border-rose-200/60 dark:border-rose-900/40 bg-rose-50/30 dark:bg-rose-950/20 opacity-75'} flex items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-semibold text-xs text-zinc-900 dark:text-zinc-100">${hrEsc(c.name)}</span>
+                        ${c.is_same_department ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-[10px] font-bold">Serumpun</span>' : ''}
+                        <span class="text-[10px] font-mono text-zinc-500">Inval minggu ini: ${c.weekly_cover_count}x • ${c.weekly_teaching_jp} JP</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-500 mt-0.5">${hrEsc(c.department_names || c.ptk_type)}${c.conflict_reason ? ' • <span class="text-rose-600 font-medium">' + hrEsc(c.conflict_reason) + '</span>' : ''}</div>
+                </div>
+                <button type="button" ${c.is_available ? '' : 'disabled'} onclick="confirmAssignCover(${c.staff_id})"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold ${c.is_available ? 'bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-200 text-zinc-400 cursor-not-allowed'}">
+                    Tugaskan
+                </button>
+            </div>
+        `).join('');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function closeAssignCoverModal() {
+        document.getElementById('assignCoverModal').classList.add('hidden');
+    }
+
+    async function confirmAssignCover(subStaffID) {
+        if (!currentAssignContext) return;
+        const note = document.getElementById('assignCoverNote').value.trim();
+        const res = await fetch('/admin/cover/assign', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                cover_id: currentAssignContext.coverID || 0,
+                cover_date: currentAssignContext.coverDate,
+                timetable_id: currentAssignContext.timetableID,
+                substitute_staff_id: subStaffID,
+                instruction_note: note
+            })
+        });
+        const json = await res.json();
+        if (!res.ok) {
+            Swal.fire('Gagal', json.message || 'Gagal menugaskan guru pengganti', 'error');
+            return;
+        }
+        closeAssignCoverModal();
+        document.getElementById('detectCoverModal').classList.add('hidden');
+        Swal.fire({ icon: 'success', title: 'Berhasil', text: json.message, timer: 1400, showConfirmButton: false });
+        loadCoverSlots();
+    }
+
+    async function setCoverStatus(coverID, status) {
+        const res = await fetch(`/admin/cover/${coverID}/status`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+        });
+        if (res.ok) loadCoverSlots();
+    }
+
+    async function loadLeaveRequests() {
+        const status = document.getElementById('leave-filter-status')?.value || '';
+        const params = new URLSearchParams();
+        if (status) params.set('status', status);
+        const res = await fetch('/admin/hr/leaves?' + params.toString());
+        const json = await res.json();
+        const items = json.data || [];
+        const tbody = document.getElementById('leaves-tbody');
+        if (items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Belum ada pengajuan izin/cuti staf.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = items.map(lv => `
+            <tr class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30">
+                <td class="px-4 py-3">
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">${hrEsc(lv.staff_name)}</div>
+                    <div class="text-[11px] font-mono text-zinc-500">${hrEsc(lv.staff_nip || '-')}</div>
+                </td>
+                <td class="px-4 py-3">
+                    <div class="font-semibold uppercase text-[11px]">${hrEsc(lv.leave_type)}</div>
+                    <div class="font-mono text-[11px] text-zinc-500">${hrEsc(lv.start_date)} s/d ${hrEsc(lv.end_date)}</div>
+                </td>
+                <td class="px-4 py-3 max-w-xs truncate" title="${hrEsc(lv.reason)}">${hrEsc(lv.reason)}</td>
+                <td class="px-4 py-3 font-mono text-[11px]">${lv.covered_slots} / ${lv.affected_slots} slot</td>
+                <td class="px-4 py-3">${coverStatusBadge(lv.status === 'pending' ? 'needed' : (lv.status === 'approved' ? 'completed' : 'cancelled')).replace('needed', 'pending').replace('completed', 'approved').replace('cancelled', 'rejected')}</td>
+                <td class="px-4 py-3 text-right space-x-1">
+                    ${lv.status === 'pending' ? `
+                        <button type="button" onclick="approveLeave(${lv.id})" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Setujui</button>
+                        <button type="button" onclick="rejectLeave(${lv.id})" class="px-2.5 py-1 rounded-md border border-rose-300 text-rose-600 text-[11px] font-semibold">Tolak</button>
+                    ` : `<span class="text-[11px] text-zinc-400">${hrEsc(lv.approved_by_name || '-')}</span>`}
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function openCreateLeaveModal() {
+        const today = new Date().toISOString().slice(0, 10);
+        document.getElementById('leave-start').value = today;
+        document.getElementById('leave-end').value = today;
+        document.getElementById('leave-reason').value = '';
+        document.getElementById('createLeaveModal').classList.remove('hidden');
+    }
+
+    async function submitLeaveRequest(e) {
+        e.preventDefault();
+        const res = await fetch('/admin/hr/leaves', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                staff_id: parseInt(document.getElementById('leave-staff-id').value, 10),
+                leave_type: document.getElementById('leave-type').value,
+                start_date: document.getElementById('leave-start').value,
+                end_date: document.getElementById('leave-end').value,
+                reason: document.getElementById('leave-reason').value.trim()
+            })
+        });
+        const json = await res.json();
+        if (!res.ok) {
+            Swal.fire('Gagal', json.message || 'Gagal mencatat izin', 'error');
+            return;
+        }
+        document.getElementById('createLeaveModal').classList.add('hidden');
+        Swal.fire({ icon: 'success', title: 'Tercatat', text: json.message, timer: 1300, showConfirmButton: false });
+        loadLeaveRequests();
+    }
+
+    async function approveLeave(id) {
+        const res = await fetch(`/admin/hr/leaves/${id}/approve`, { method: 'POST' });
+        const json = await res.json();
+        if (!res.ok) { Swal.fire('Gagal', json.message || 'Error', 'error'); return; }
+        const slots = (json.data && json.data.affected_slots) || [];
+        Swal.fire('Disetujui', `${slots.length} slot jadwal mengajar terdampak telah masuk ke Cover Manager.`, 'success');
+        loadLeaveRequests();
+        if (slots.length > 0) switchHRTab('cover');
+    }
+
+    async function rejectLeave(id) {
+        const res = await fetch(`/admin/hr/leaves/${id}/reject`, { method: 'POST' });
+        if (res.ok) loadLeaveRequests();
+    }
+
+    function openDetectCoverModal() {
+        document.getElementById('detect-start-date').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('detect-slots-result').innerHTML = '<div class="text-zinc-400 text-center py-4">Pilih guru dan tanggal untuk mendeteksi jadwal mengajar.</div>';
+        document.getElementById('detectCoverModal').classList.remove('hidden');
+    }
+
+    async function runDetectSlots() {
+        const sid = document.getElementById('detect-staff-id').value;
+        const dt = document.getElementById('detect-start-date').value;
+        if (!sid || !dt) return;
+        const res = await fetch(`/admin/cover/detect-slots?staff_id=${sid}&start_date=${dt}&end_date=${dt}`);
+        const json = await res.json();
+        const slots = json.data || [];
+        const el = document.getElementById('detect-slots-result');
+        if (slots.length === 0) {
+            el.innerHTML = '<div class="text-zinc-400 text-center py-4">Tidak ada jadwal mengajar pada tanggal tersebut.</div>';
+            return;
+        }
+        el.innerHTML = slots.map(sl => `
+            <div class="p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+                <div>
+                    <div class="font-semibold">${hrEsc(sl.class_name)} — ${hrEsc(sl.subject_name)}</div>
+                    <div class="text-[11px] font-mono text-zinc-500">${hrEsc(sl.cover_date)} • ${hrEsc(sl.start_time)}-${hrEsc(sl.end_time)}</div>
+                </div>
+                <button type="button" onclick="openAssignCoverModal(${sl.cover_id || 0}, '${hrEsc(sl.cover_date)}', ${sl.timetable_id}, '${hrEsc(sl.class_name + ' - ' + sl.subject_name)}', '')"
+                    class="px-3 py-1 bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 rounded-md text-[11px] font-semibold">
+                    Pilih Pengganti
+                </button>
+            </div>
+        `).join('');
+    }
+
+    async function loadDepartments() {
+        const res = await fetch('/admin/academic/departments');
+        const json = await res.json();
+        const el = document.getElementById('departments-list');
+        el.innerHTML = (json.data || []).map(d => `
+            <div class="py-2.5 flex items-center justify-between">
+                <div>
+                    <span class="font-mono font-bold text-zinc-900 dark:text-zinc-100">${hrEsc(d.code)}</span>
+                    <span class="ml-2 text-zinc-700 dark:text-zinc-300">${hrEsc(d.name)}</span>
+                </div>
+                <span class="text-[11px] font-mono text-zinc-500">${d.subject_count || 0} mapel</span>
+            </div>
+        `).join('') || '<p class="py-4 text-zinc-400">Belum ada rumpun.</p>';
+    }
+
+    async function loadRooms() {
+        const res = await fetch('/admin/academic/rooms');
+        const json = await res.json();
+        const el = document.getElementById('rooms-list');
+        el.innerHTML = (json.data || []).map(r => `
+            <div class="py-2.5 flex items-center justify-between">
+                <div>
+                    <span class="font-mono font-bold text-zinc-900 dark:text-zinc-100">${hrEsc(r.code)}</span>
+                    <span class="ml-2 text-zinc-700 dark:text-zinc-300">${hrEsc(r.name)}</span>
+                </div>
+                <span class="text-[11px] font-mono text-zinc-500">${hrEsc(r.room_type)} • Kap ${r.capacity}</span>
+            </div>
+        `).join('') || '<p class="py-4 text-zinc-400">Belum ada ruangan.</p>';
+    }
+
+    async function openDepartmentModal() {
+        const { value: v } = await Swal.fire({
+            title: 'Tambah Rumpun Mapel',
+            html: '<input id="swal-dept-code" class="swal2-input" placeholder="Kode (mis. RPL)">' +
+                  '<input id="swal-dept-name" class="swal2-input" placeholder="Nama Rumpun">',
+            showCancelButton: true,
+            preConfirm: () => ({
+                code: document.getElementById('swal-dept-code').value.trim(),
+                name: document.getElementById('swal-dept-name').value.trim()
+            })
+        });
+        if (!v || !v.code || !v.name) return;
+        const res = await fetch('/admin/academic/departments', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v)
+        });
+        if (res.ok) loadDepartments();
+    }
+
+    async function openRoomModal() {
+        const { value: v } = await Swal.fire({
+            title: 'Tambah Ruangan',
+            html: '<input id="swal-room-code" class="swal2-input" placeholder="Kode (mis. R-101)">' +
+                  '<input id="swal-room-name" class="swal2-input" placeholder="Nama Ruangan">' +
+                  '<input id="swal-room-cap" type="number" class="swal2-input" value="36" placeholder="Kapasitas">',
+            showCancelButton: true,
+            preConfirm: () => ({
+                code: document.getElementById('swal-room-code').value.trim(),
+                name: document.getElementById('swal-room-name').value.trim(),
+                room_type: 'classroom',
+                capacity: parseInt(document.getElementById('swal-room-cap').value || '36', 10),
+                is_schedulable: true,
+                is_active: true
+            })
+        });
+        if (!v || !v.code || !v.name) return;
+        const res = await fetch('/admin/academic/rooms', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v)
+        });
+        if (res.ok) loadRooms();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadStaffDirectory();
+        loadCoverSlots();
+    });
+</script>
+
+{{template "admin_footer" .}}

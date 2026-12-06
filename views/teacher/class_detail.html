@@ -105,6 +105,15 @@
     <!-- Main Content -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <!-- Class Hero Banner -->
+        <div id="coverModeBanner" class="hidden rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50 dark:bg-indigo-950/40 px-4 py-3 text-xs text-indigo-900 dark:text-indigo-200 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <i data-lucide="user-check" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+                <div>
+                    <span class="font-bold">Mode Guru Pengganti (Inval)</span>
+                    <span id="coverModeDetail" class="ml-1.5 text-indigo-700 dark:text-indigo-300"></span>
+                </div>
+            </div>
+        </div>
         <div class="relative rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-xs h-36 sm:h-44 flex items-end">
             <img id="classBannerImg" src="/assets/banners/general.svg" alt="Banner Kelas" class="absolute inset-0 w-full h-full object-cover opacity-60">
             <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent"></div>
@@ -813,7 +822,22 @@
                     return;
                 }
                 const profile = await res.json();
-                const currentAssignment = (profile.assignments || []).find(a => a.id == assignmentID);
+                let currentAssignment = (profile.assignments || []).find(a => a.id == assignmentID);
+                let activeCover = null;
+                if (!currentAssignment) {
+                    activeCover = (profile.cover_assignments || []).find(c => c.assignment_id == assignmentID);
+                    if (activeCover) {
+                        currentAssignment = {
+                            id: activeCover.assignment_id,
+                            class_name: activeCover.class_name,
+                            subject_code: activeCover.subject_code,
+                            subject_name: activeCover.subject_name,
+                            academic_year: 'Cover',
+                            semester: 1,
+                            banner_url: activeCover.banner_url
+                        };
+                    }
+                }
 
                 if (!currentAssignment) {
                     Swal.fire({
@@ -825,6 +849,15 @@
                         window.location.href = '/guru/dashboard';
                     });
                     return;
+                }
+
+                if (activeCover) {
+                    const banner = document.getElementById('coverModeBanner');
+                    const det = document.getElementById('coverModeDetail');
+                    if (banner && det) {
+                        det.textContent = `Menggantikan ${activeCover.absent_staff_name} pada ${activeCover.cover_date}${activeCover.instruction_note ? ' • Catatan: ' + activeCover.instruction_note : ''}`;
+                        banner.classList.remove('hidden');
+                    }
                 }
 
                 document.getElementById('classNameTitle').textContent = `Kelas ${currentAssignment.class_name}`;

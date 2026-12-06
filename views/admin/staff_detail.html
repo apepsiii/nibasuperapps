@@ -149,6 +149,113 @@
     </div>
 </div>
 
+<!-- Profil HR & GTK Dapodik + Dokumen Kepegawaian (V2-016) -->
+<div id="staff-hr-card" class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-6 mt-4 page-section no-print">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-zinc-800 mb-5">
+        <div>
+            <h3 class="font-bold text-sm sm:text-base text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <i data-lucide="id-card" class="w-4 h-4 text-zinc-500"></i>
+                <span>Profil HR &amp; Kepegawaian GTK Dapodik</span>
+            </h3>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Data NUPTK, NIY/NIGK Yayasan, NRG, status kepegawaian, wajib JTM, dan arsip SK/dokumen.</p>
+        </div>
+        <span id="hr-teaching-load-badge" class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 text-xs font-mono text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">Beban: - JP</span>
+    </div>
+
+    <div id="hr-access-notice" class="hidden p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-800/50 dark:text-amber-300 text-xs"></div>
+
+    <div id="hr-panels" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <form onsubmit="saveStaffHRProfile(event)" class="lg:col-span-2 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">NIK (KTP)</label>
+                    <input type="text" id="hr-nik" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">NUPTK</label>
+                    <input type="text" id="hr-nuptk" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">NIY / NIGK Yayasan</label>
+                    <input type="text" id="hr-niy" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">NRG (Sertifikasi)</label>
+                    <input type="text" id="hr-nrg" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">Jenis PTK</label>
+                    <select id="hr-ptk-type" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="Guru Mapel">Guru Mapel</option>
+                        <option value="Guru Produktif">Guru Produktif</option>
+                        <option value="Guru BK">Guru BK</option>
+                        <option value="Kepala Sekolah">Kepala Sekolah</option>
+                        <option value="TU">TU</option>
+                        <option value="Pustakawan">Pustakawan</option>
+                        <option value="Laboran">Laboran</option>
+                        <option value="Petugas UKS">Petugas UKS</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">Status Kepegawaian</label>
+                    <select id="hr-emp-status" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="GTY">GTY (Guru Tetap Yayasan)</option>
+                        <option value="GTT">GTT (Guru Tidak Tetap)</option>
+                        <option value="PTY">PTY (Pegawai Tetap Yayasan)</option>
+                        <option value="PNS">PNS</option>
+                        <option value="PPPK">PPPK</option>
+                        <option value="Kontrak">Kontrak</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">Jabatan / Tugas</label>
+                    <input type="text" id="hr-job-title" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">Unit / Departemen</label>
+                    <input type="text" id="hr-department" placeholder="Kurikulum / RPL / TU" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">Wajib JTM / Minggu</label>
+                    <input type="number" min="0" id="hr-base-hours" value="24" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">TMT Pengangkatan</label>
+                    <input type="date" id="hr-tmt" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">Pendidikan Terakhir</label>
+                    <input type="text" id="hr-last-edu" placeholder="S1 / S2" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div class="flex items-end pb-1.5">
+                    <label class="inline-flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                        <input type="checkbox" id="hr-certified" class="rounded border-zinc-300 dark:border-zinc-700">
+                        <span>Sertifikat Pendidik (Serdik)</span>
+                    </label>
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button type="submit" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold shadow-xs transition-all">
+                    Simpan Profil HR GTK
+                </button>
+            </div>
+        </form>
+
+        <!-- Dokumen Kepegawaian -->
+        <div class="space-y-3 border-t lg:border-t-0 lg:border-l border-zinc-100 dark:border-zinc-800 pt-4 lg:pt-0 lg:pl-5">
+            <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold text-zinc-900 dark:text-zinc-100">Dokumen &amp; SK Kepegawaian</h4>
+                <button type="button" onclick="promptAddStaffDoc()" class="px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-700 text-[11px] font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                    + Tambah
+                </button>
+            </div>
+            <div id="hr-documents-list" class="space-y-2 text-xs">
+                <div class="text-zinc-400 text-[11px]">Memuat dokumen...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <style>
     @media print {
         @page { size: A4; margin: 1cm; }
@@ -251,6 +358,109 @@
     }
 
     loadCalendar();
+
+    async function loadStaffHRProfile() {
+        try {
+            const res = await fetch(`/admin/hr/staff/${USER_ID}/profile`);
+            if (res.status === 403) {
+                document.getElementById('hr-panels').classList.add('hidden');
+                const notice = document.getElementById('hr-access-notice');
+                notice.textContent = 'Anda tidak memiliki hak akses HR untuk melihat detail kepegawaian staf ini.';
+                notice.classList.remove('hidden');
+                return;
+            }
+            if (!res.ok) return;
+            const json = await res.json();
+            const b = json.data;
+            if (!b) return;
+            const p = b.profile || {};
+            document.getElementById('hr-teaching-load-badge').textContent = `Beban: ${b.teaching_load_jp || 0} / ${p.base_teaching_hours || 24} JP`;
+            document.getElementById('hr-nik').value = p.nik || '';
+            document.getElementById('hr-nuptk').value = p.nuptk || '';
+            document.getElementById('hr-niy').value = p.niy_nigk || '';
+            document.getElementById('hr-nrg').value = p.nrg || '';
+            document.getElementById('hr-ptk-type').value = p.ptk_type || 'Guru Mapel';
+            document.getElementById('hr-emp-status').value = p.employment_status || 'GTY';
+            document.getElementById('hr-job-title').value = p.job_title || '';
+            document.getElementById('hr-department').value = p.department || '';
+            document.getElementById('hr-base-hours').value = p.base_teaching_hours ?? 24;
+            document.getElementById('hr-tmt').value = p.tmt_pengangkatan || '';
+            document.getElementById('hr-last-edu').value = p.last_education || '';
+            document.getElementById('hr-certified').checked = !!p.is_certified_educator;
+
+            const docsEl = document.getElementById('hr-documents-list');
+            const docs = b.documents || [];
+            if (docs.length === 0) {
+                docsEl.innerHTML = '<div class="text-zinc-400 text-[11px] py-3">Belum ada dokumen kepegawaian.</div>';
+            } else {
+                docsEl.innerHTML = docs.map(d => `
+                    <div class="p-2.5 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/30 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-zinc-900 dark:text-zinc-100 truncate">${d.title}</div>
+                            <div class="text-[10px] font-mono text-zinc-500">${d.doc_type} ${d.doc_number ? '• ' + d.doc_number : ''}</div>
+                        </div>
+                        <button type="button" onclick="deleteStaffDoc(${d.id})" class="text-rose-600 hover:underline text-[11px] shrink-0">Hapus</button>
+                    </div>
+                `).join('');
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    async function saveStaffHRProfile(e) {
+        e.preventDefault();
+        const res = await fetch(`/admin/hr/staff/${USER_ID}/profile`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nik: document.getElementById('hr-nik').value.trim(),
+                nuptk: document.getElementById('hr-nuptk').value.trim(),
+                niy_nigk: document.getElementById('hr-niy').value.trim(),
+                nrg: document.getElementById('hr-nrg').value.trim(),
+                ptk_type: document.getElementById('hr-ptk-type').value,
+                employment_status: document.getElementById('hr-emp-status').value,
+                job_title: document.getElementById('hr-job-title').value.trim(),
+                department: document.getElementById('hr-department').value.trim(),
+                base_teaching_hours: parseInt(document.getElementById('hr-base-hours').value || '24', 10),
+                tmt_pengangkatan: document.getElementById('hr-tmt').value,
+                last_education: document.getElementById('hr-last-edu').value.trim(),
+                is_certified_educator: document.getElementById('hr-certified').checked
+            })
+        });
+        const json = await res.json();
+        if (!res.ok) {
+            Swal.fire('Gagal', json.message || 'Gagal menyimpan profil HR', 'error');
+            return;
+        }
+        Swal.fire({ icon: 'success', title: 'Tersimpan', text: json.message, timer: 1300, showConfirmButton: false });
+        loadStaffHRProfile();
+    }
+
+    async function promptAddStaffDoc() {
+        const { value: v } = await Swal.fire({
+            title: 'Tambah Dokumen Kepegawaian',
+            html: '<select id="swal-doc-type" class="swal2-input"><option value="sk_pengangkatan">SK Pengangkatan</option><option value="ijazah">Ijazah</option><option value="serdik">Sertifikat Pendidik</option><option value="ktp">KTP</option><option value="pelatihan">Sertifikat Pelatihan</option></select>' +
+                  '<input id="swal-doc-title" class="swal2-input" placeholder="Judul Dokumen (wajib)">' +
+                  '<input id="swal-doc-no" class="swal2-input" placeholder="Nomor SK / Dokumen">',
+            showCancelButton: true,
+            preConfirm: () => ({
+                doc_type: document.getElementById('swal-doc-type').value,
+                title: document.getElementById('swal-doc-title').value.trim(),
+                doc_number: document.getElementById('swal-doc-no').value.trim()
+            })
+        });
+        if (!v || !v.title) return;
+        const res = await fetch(`/admin/hr/staff/${USER_ID}/documents`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v)
+        });
+        if (res.ok) loadStaffHRProfile();
+    }
+
+    async function deleteStaffDoc(docID) {
+        const res = await fetch(`/admin/hr/staff/${USER_ID}/documents/${docID}`, { method: 'DELETE' });
+        if (res.ok) loadStaffHRProfile();
+    }
+
+    loadStaffHRProfile();
 </script>
 
 {{template "admin_footer" .}}
