@@ -1,0 +1,378 @@
+{{template "admin_head" .}}
+
+<div class="space-y-6">
+    <!-- Header & Tabs -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+        <div>
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight flex items-center gap-2">
+                <i data-lucide="users-round" class="w-5 h-5 text-zinc-700 dark:text-zinc-300"></i>
+                <span>Ekskul Berkuota, Kohort &amp; Sanksi Formal</span>
+            </h1>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                Pendaftaran ekskul berkuota anti-overbook &amp; presensi kegiatan, manajemen kohort khusus (PIP/KIP/Beasiswa/LKS), dan pencatatan sanksi formal SP1–SP3/Skorsing.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/60 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60 overflow-x-auto">
+            <button type="button" onclick="switchPastoralTab('ekskul')" id="pas-tab-btn-ekskul"
+                class="pas-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs whitespace-nowrap">
+                Ekskul &amp; Presensi
+            </button>
+            <button type="button" onclick="switchPastoralTab('registers')" id="pas-tab-btn-registers"
+                class="pas-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
+                Kohort Khusus
+            </button>
+            <button type="button" onclick="switchPastoralTab('disciplinary')" id="pas-tab-btn-disciplinary"
+                class="pas-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
+                Sanksi Formal (SP)
+            </button>
+        </div>
+    </div>
+
+    <!-- TAB 1: EKSKUL BERKUOTA & PRESENSI -->
+    <section id="pas-view-ekskul" class="pas-view-panel space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="ekskul-cards-grid"></div>
+
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Daftarkan Siswa ke Ekskul (Anti-Overbook)</h3>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <select id="ek-enroll-ekskul" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5"></select>
+                    <select id="ek-enroll-student" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5"></select>
+                    <button type="button" onclick="enrollEkskul()"
+                        class="px-3.5 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold">Daftarkan</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase text-zinc-500">
+                        <tr>
+                            <th class="px-3 py-2.5">Ekskul</th>
+                            <th class="px-3 py-2.5">Siswa</th>
+                            <th class="px-3 py-2.5">Tahun Ajaran</th>
+                            <th class="px-3 py-2.5">Status</th>
+                            <th class="px-3 py-2.5 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ek-enrollments-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Presensi Kegiatan Ekskul -->
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Catat Presensi Kegiatan Ekskul</h3>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <select id="ek-att-ekskul" onchange="loadEkskulAttendanceSheet()" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5"></select>
+                    <input type="date" id="ek-att-date" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5">
+                    <button type="button" onclick="saveEkskulAttendances()"
+                        class="px-3.5 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold">Simpan Presensi</button>
+                </div>
+            </div>
+            <div id="ek-att-list" class="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs"></div>
+        </div>
+    </section>
+
+    <!-- TAB 2: KOHORT KHUSUS (CUSTOM REGISTERS) -->
+    <section id="pas-view-registers" class="pas-view-panel hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-500">Daftar Kohort / Register</h3>
+                    <button type="button" onclick="openNewRegisterPrompt()" class="px-2.5 py-1 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded text-[11px] font-semibold">+ Kohort</button>
+                </div>
+                <div id="reg-list" class="space-y-1.5 text-xs"></div>
+            </div>
+            <div class="lg:col-span-2 bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 id="reg-members-title" class="text-xs font-bold uppercase tracking-wider text-zinc-500">Anggota Kohort</h3>
+                    <div class="flex items-center gap-2 text-xs">
+                        <select id="reg-add-student" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5"></select>
+                        <input type="text" id="reg-add-notes" placeholder="Catatan..." class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 w-36">
+                        <button type="button" onclick="addRegisterMember()" class="px-3 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold">Tambah</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase text-zinc-500">
+                            <tr><th class="px-3 py-2">Siswa</th><th class="px-3 py-2">Catatan</th><th class="px-3 py-2 text-right">Aksi</th></tr>
+                        </thead>
+                        <tbody id="reg-members-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 3: SANKSI FORMAL (SP1/SP2/SP3/SKORSING) -->
+    <section id="pas-view-disciplinary" class="pas-view-panel hidden space-y-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+            <select id="disc-filter-type" onchange="loadDisciplinary(true)" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                <option value="">Semua Jenis Sanksi</option>
+                <option value="sp1">SP 1</option><option value="sp2">SP 2</option><option value="sp3">SP 3</option>
+                <option value="suspension">Skorsing (Suspension)</option>
+                <option value="withdrawal">Pengunduran Diri</option><option value="expulsion">Dikeluarkan</option>
+            </select>
+            <button type="button" onclick="openDisciplinaryPrompt()" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold">+ Terbitkan Sanksi Formal</button>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase text-zinc-500">
+                        <tr>
+                            <th class="px-4 py-3">Siswa</th>
+                            <th class="px-4 py-3">Sanksi &amp; No. Surat</th>
+                            <th class="px-4 py-3">Tanggal</th>
+                            <th class="px-4 py-3">Pertimbangan</th>
+                            <th class="px-4 py-3 text-right">Konfirmasi Ortu</th>
+                        </tr>
+                    </thead>
+                    <tbody id="disc-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    let currentRegisterID = 0;
+    let studentOptionsCache = [];
+
+    function esc(s) { return !s ? '' : String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    function switchPastoralTab(tab) {
+        document.querySelectorAll('.pas-view-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('pas-view-' + tab).classList.remove('hidden');
+        document.querySelectorAll('.pas-tab-btn').forEach(b => {
+            b.className = 'pas-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 whitespace-nowrap';
+        });
+        document.getElementById('pas-tab-btn-' + tab).className = 'pas-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs whitespace-nowrap';
+        if (tab === 'registers') loadRegisters();
+        if (tab === 'disciplinary') loadDisciplinary();
+    }
+
+    async function initPickers() {
+        document.getElementById('ek-att-date').value = new Date().toISOString().slice(0, 10);
+        const res = await fetch('/admin/pastoral/student-options?limit=100');
+        if (res.ok) {
+            const json = await res.json();
+            studentOptionsCache = json.data || [];
+            const opts = '<option value="">Pilih Siswa...</option>' + studentOptionsCache.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.nis)})</option>`).join('');
+            document.getElementById('ek-enroll-student').innerHTML = opts;
+            document.getElementById('reg-add-student').innerHTML = opts;
+        }
+    }
+
+    async function loadEkskul() {
+        const [qRes, eRes] = await Promise.all([
+            fetch('/admin/pastoral/extracurriculars'),
+            fetch('/admin/pastoral/extracurriculars/enrollments')
+        ]);
+        if (qRes.ok) {
+            const qJson = await qRes.json();
+            const eks = qJson.data || [];
+            document.getElementById('ekskul-cards-grid').innerHTML = eks.map(x => `
+                <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-zinc-900 dark:text-zinc-100">${esc(x.name)}</span>
+                        <span class="px-2 py-0.5 rounded font-mono text-[10px] font-semibold ${x.max_quota > 0 && x.active_enrolled >= x.max_quota ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'}">${x.active_enrolled} / ${x.max_quota || '∞'}</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-500">Pembina: ${esc(x.coach_name || '-')} · ${esc(x.schedule_info || x.category)}</div>
+                </div>
+            `).join('');
+            const opts = eks.map(x => `<option value="${x.id}">${esc(x.name)} (${x.active_enrolled}/${x.max_quota || '∞'})</option>`).join('');
+            document.getElementById('ek-enroll-ekskul').innerHTML = opts;
+            document.getElementById('ek-att-ekskul').innerHTML = opts;
+            loadEkskulAttendanceSheet();
+        }
+        if (eRes.ok) {
+            const eJson = await eRes.json();
+            const rows = eJson.data || [];
+            document.getElementById('ek-enrollments-tbody').innerHTML = rows.map(r => `
+                <tr>
+                    <td class="px-3 py-2 font-semibold">${esc(r.extracurricular_name)}</td>
+                    <td class="px-3 py-2">${esc(r.student_name)} <span class="text-zinc-400">(${esc(r.student_nis)})</span></td>
+                    <td class="px-3 py-2">${esc(r.academic_year_name)}</td>
+                    <td class="px-3 py-2">${esc(r.status)}</td>
+                    <td class="px-3 py-2 text-right">${r.status === 'active' ? `<button type="button" onclick="withdrawEkskul(${r.id})" class="text-rose-600 hover:underline">Mundur</button>` : '-'}</td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    async function enrollEkskul() {
+        const res = await fetch('/admin/pastoral/extracurriculars/enroll', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                extracurricular_id: parseInt(document.getElementById('ek-enroll-ekskul').value || '0', 10),
+                student_id: parseInt(document.getElementById('ek-enroll-student').value || '0', 10)
+            })
+        });
+        const json = await res.json();
+        if (!res.ok) { Swal.fire('Gagal', json.message || 'Gagal mendaftar', 'error'); return; }
+        loadEkskul();
+    }
+
+    async function withdrawEkskul(id) {
+        const res = await fetch(`/admin/pastoral/extracurriculars/enrollments/${id}/withdraw`, { method: 'POST' });
+        if (res.ok) loadEkskul();
+    }
+
+    async function loadEkskulAttendanceSheet() {
+        const ekID = document.getElementById('ek-att-ekskul').value;
+        if (!ekID) return;
+        const res = await fetch(`/admin/pastoral/extracurriculars/enrollments?extracurricular_id=${ekID}&status=active`);
+        if (!res.ok) return;
+        const json = await res.json();
+        const list = json.data || [];
+        document.getElementById('ek-att-list').innerHTML = list.map(m => `
+            <div class="py-2 flex items-center justify-between gap-2 ek-att-row" data-student-id="${m.student_id}">
+                <span>${esc(m.student_name)} (${esc(m.student_nis)})</span>
+                <select class="ek-att-status bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded px-2 py-1">
+                    <option value="H">Hadir (H)</option><option value="S">Sakit (S)</option><option value="I">Izin (I)</option><option value="A">Alpa (A)</option>
+                </select>
+            </div>
+        `).join('') || '<div class="py-4 text-zinc-400">Belum ada anggota aktif.</div>';
+    }
+
+    async function saveEkskulAttendances() {
+        const items = Array.from(document.querySelectorAll('.ek-att-row')).map(row => ({
+            student_id: parseInt(row.dataset.studentId, 10),
+            status: row.querySelector('.ek-att-status').value
+        }));
+        if (!items.length) return;
+        const res = await fetch('/admin/pastoral/extracurriculars/attendances', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                extracurricular_id: parseInt(document.getElementById('ek-att-ekskul').value, 10),
+                session_date: document.getElementById('ek-att-date').value,
+                items
+            })
+        });
+        const json = await res.json();
+        if (res.ok) Swal.fire('Tersimpan', `Presensi ${items.length} siswa disimpan`, 'success');
+        else Swal.fire('Gagal', json.message || 'Gagal menyimpan presensi', 'error');
+    }
+
+    async function loadRegisters() {
+        const res = await fetch('/admin/pastoral/registers');
+        if (!res.ok) return;
+        const json = await res.json();
+        const regs = json.data || [];
+        document.getElementById('reg-list').innerHTML = regs.map(r => `
+            <button type="button" onclick="selectRegister(${r.id}, '${esc(r.name)}')"
+                class="w-full text-left px-3 py-2 rounded-lg border border-zinc-200/80 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 flex items-center justify-between">
+                <div><div class="font-semibold">${esc(r.name)}</div><div class="text-[10px] font-mono text-zinc-400">${esc(r.code)}</div></div>
+                <span class="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-mono text-[10px]">${r.member_count}</span>
+            </button>
+        `).join('');
+        if (!currentRegisterID && regs.length) selectRegister(regs[0].id, regs[0].name);
+    }
+
+    async function selectRegister(id, name) {
+        currentRegisterID = id;
+        document.getElementById('reg-members-title').textContent = 'Anggota Kohort: ' + name;
+        const res = await fetch(`/admin/pastoral/registers/${id}/members`);
+        if (!res.ok) return;
+        const json = await res.json();
+        document.getElementById('reg-members-tbody').innerHTML = (json.data || []).map(m => `
+            <tr>
+                <td class="px-3 py-2 font-semibold">${esc(m.student_name)} <span class="text-zinc-400">(${esc(m.student_nis)})</span></td>
+                <td class="px-3 py-2 text-zinc-500">${esc(m.notes || '-')}</td>
+                <td class="px-3 py-2 text-right"><button type="button" onclick="removeRegisterMember(${m.student_id})" class="text-rose-600 hover:underline">Hapus</button></td>
+            </tr>
+        `).join('') || '<tr><td colspan="3" class="px-3 py-4 text-zinc-400">Belum ada anggota.</td></tr>';
+    }
+
+    async function addRegisterMember() {
+        if (!currentRegisterID) return;
+        const sid = parseInt(document.getElementById('reg-add-student').value || '0', 10);
+        if (!sid) return;
+        const res = await fetch(`/admin/pastoral/registers/${currentRegisterID}/members`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ student_id: sid, notes: document.getElementById('reg-add-notes').value.trim() })
+        });
+        if (res.ok) { loadRegisters(); selectRegister(currentRegisterID, document.getElementById('reg-members-title').textContent.replace('Anggota Kohort: ', '')); }
+    }
+
+    async function removeRegisterMember(sid) {
+        const res = await fetch(`/admin/pastoral/registers/${currentRegisterID}/members/${sid}`, { method: 'DELETE' });
+        if (res.ok) { loadRegisters(); selectRegister(currentRegisterID, document.getElementById('reg-members-title').textContent.replace('Anggota Kohort: ', '')); }
+    }
+
+    async function openNewRegisterPrompt() {
+        const { value: v } = await Swal.fire({
+            title: 'Buat Kohort Khusus Baru',
+            html: '<input id="swal-reg-code" class="swal2-input" placeholder="Kode (mis. PRESTASI_IT)">' +
+                  '<input id="swal-reg-name" class="swal2-input" placeholder="Nama Kohort">',
+            showCancelButton: true,
+            preConfirm: () => ({
+                code: document.getElementById('swal-reg-code').value.trim(),
+                name: document.getElementById('swal-reg-name').value.trim(),
+                category: 'general'
+            })
+        });
+        if (!v || !v.code || !v.name) return;
+        const res = await fetch('/admin/pastoral/registers', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(v) });
+        if (res.ok) loadRegisters();
+    }
+
+    async function loadDisciplinary() {
+        const t = document.getElementById('disc-filter-type').value;
+        const res = await fetch('/admin/pastoral/disciplinary' + (t ? '?action_type=' + t : ''));
+        if (!res.ok) return;
+        const json = await res.json();
+        document.getElementById('disc-tbody').innerHTML = (json.data || []).map(d => `
+            <tr>
+                <td class="px-4 py-3 font-semibold">${esc(d.student_name)} <span class="text-zinc-400">(${esc(d.student_nis)})</span></td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-bold uppercase text-[10px]">${esc(d.action_type)}</span> <span class="font-mono text-[11px] text-zinc-500">${esc(d.letter_number)}</span></td>
+                <td class="px-4 py-3 font-mono text-[11px]">${esc(d.start_date)}${d.end_date ? ' s/d ' + esc(d.end_date) : ''}</td>
+                <td class="px-4 py-3">${esc(d.reason)}</td>
+                <td class="px-4 py-3 text-right">
+                    <button type="button" onclick="toggleDiscAck(${d.id}, ${!d.parent_acknowledged})" class="px-2 py-1 rounded border text-[11px] ${d.parent_acknowledged ? 'border-emerald-300 text-emerald-700' : 'border-zinc-200 text-zinc-600'}">
+                        ${d.parent_acknowledged ? 'Sudah Diketahui Ortu' : 'Tandai Diketahui Ortu'}
+                    </button>
+                </td>
+            </tr>
+        `).join('') || '<tr><td colspan="5" class="px-4 py-8 text-center text-zinc-400">Belum ada catatan sanksi formal.</td></tr>';
+    }
+
+    async function openDisciplinaryPrompt() {
+        const stuOpts = studentOptionsCache.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.nis)})</option>`).join('');
+        const { value: v } = await Swal.fire({
+            title: 'Terbitkan Sanksi Formal',
+            html: `<select id="d-stu" class="swal2-input">${stuOpts}</select>` +
+                  `<select id="d-type" class="swal2-input"><option value="sp1">SP 1</option><option value="sp2">SP 2</option><option value="sp3">SP 3</option><option value="suspension">Skorsing</option><option value="withdrawal">Pengunduran Diri</option><option value="expulsion">Dikeluarkan</option></select>` +
+                  `<input id="d-no" class="swal2-input" placeholder="Nomor Surat (opsional)">` +
+                  `<input id="d-start" type="date" class="swal2-input" value="${new Date().toISOString().slice(0,10)}">` +
+                  `<textarea id="d-reason" class="swal2-textarea" placeholder="Alasan / Pertimbangan..."></textarea>`,
+            showCancelButton: true,
+            preConfirm: () => ({
+                student_id: parseInt(document.getElementById('d-stu').value, 10),
+                action_type: document.getElementById('d-type').value,
+                letter_number: document.getElementById('d-no').value.trim(),
+                start_date: document.getElementById('d-start').value,
+                reason: document.getElementById('d-reason').value.trim()
+            })
+        });
+        if (!v || !v.student_id || !v.reason) return;
+        const res = await fetch('/admin/pastoral/disciplinary', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(v) });
+        if (res.ok) loadDisciplinary();
+    }
+
+    async function toggleDiscAck(id, ack) {
+        const res = await fetch(`/admin/pastoral/disciplinary/${id}/ack`, {
+            method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ parent_acknowledged: ack })
+        });
+        if (res.ok) loadDisciplinary();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initPickers();
+        loadEkskul();
+    });
+</script>
+
+{{template "admin_footer" .}}

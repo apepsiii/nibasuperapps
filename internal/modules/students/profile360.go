@@ -13,16 +13,21 @@ import (
 
 // Profile360Permissions represents server-evaluated RBAC flags for Student Profile 360°.
 type Profile360Permissions struct {
-	CanViewBukuInduk  bool `json:"can_view_buku_induk"`
-	CanEditBukuInduk  bool `json:"can_edit_buku_induk"`
-	CanPrintBukuInduk bool `json:"can_print_buku_induk"`
-	CanViewAttendance bool `json:"can_view_attendance"`
-	CanViewAcademic   bool `json:"can_view_academic"`
-	CanViewPastoral   bool `json:"can_view_pastoral"`
-	CanResetPoints    bool `json:"can_reset_points"`
-	CanViewFinance    bool `json:"can_view_finance"`
-	CanViewWellbeing  bool `json:"can_view_wellbeing"`
-	CanViewMedical    bool `json:"can_view_medical"`
+	CanViewBukuInduk       bool `json:"can_view_buku_induk"`
+	CanEditBukuInduk       bool `json:"can_edit_buku_induk"`
+	CanPrintBukuInduk      bool `json:"can_print_buku_induk"`
+	CanViewAttendance      bool `json:"can_view_attendance"`
+	CanViewAcademic        bool `json:"can_view_academic"`
+	CanViewPastoral        bool `json:"can_view_pastoral"`
+	CanResetPoints         bool `json:"can_reset_points"`
+	CanViewFinance         bool `json:"can_view_finance"`
+	CanViewWellbeing       bool `json:"can_view_wellbeing"`
+	CanViewMedical         bool `json:"can_view_medical"`
+	CanViewExemptions      bool `json:"can_view_exemptions"`
+	CanViewDisciplinary    bool `json:"can_view_disciplinary"`
+	CanViewRegisters       bool `json:"can_view_registers"`
+	CanViewExtracurricular bool `json:"can_view_extracurricular"`
+	CanViewTahfidz         bool `json:"can_view_tahfidz"`
 }
 
 type Attendance360 struct {
@@ -114,6 +119,58 @@ type Medical360 struct {
 	RecentVisits      []MedicalVisitItem360 `json:"recent_visits,omitempty"`
 }
 
+type ExemptionItem360 struct {
+	ID             int    `json:"id"`
+	ExemptionScope string `json:"exemption_scope"`
+	StartDate      string `json:"start_date"`
+	EndDate        string `json:"end_date"`
+	Reason         string `json:"reason"`
+	IsActive       bool   `json:"is_active"`
+}
+
+type DisciplinaryItem360 struct {
+	ID                 int    `json:"id"`
+	ActionType         string `json:"action_type"`
+	LetterNumber       string `json:"letter_number"`
+	StartDate          string `json:"start_date"`
+	EndDate            string `json:"end_date,omitempty"`
+	Reason             string `json:"reason"`
+	ParentAcknowledged bool   `json:"parent_acknowledged"`
+}
+
+type RegisterItem360 struct {
+	RegisterID   int    `json:"register_id"`
+	RegisterCode string `json:"register_code"`
+	RegisterName string `json:"register_name"`
+	Notes        string `json:"notes,omitempty"`
+}
+
+type ExtracurricularItem360 struct {
+	ExtracurricularID int    `json:"extracurricular_id"`
+	Name              string `json:"name"`
+	Status            string `json:"status"`
+	EnrolledAt        string `json:"enrolled_at"`
+}
+
+type TahfidzLogItem360 struct {
+	ID             int    `json:"id"`
+	RecordedDate   string `json:"recorded_date"`
+	SurahName      string `json:"surah_name"`
+	AyatStart      int    `json:"ayat_start"`
+	AyatEnd        int    `json:"ayat_end"`
+	Juz            int    `json:"juz"`
+	SubmissionType string `json:"submission_type"`
+	QualityGrade   string `json:"quality_grade"`
+}
+
+type Tahfidz360 struct {
+	TotalEntries int                 `json:"total_entries"`
+	TotalAyat    int                 `json:"total_ayat"`
+	LatestJuz    int                 `json:"latest_juz"`
+	LatestSurah  string              `json:"latest_surah"`
+	RecentLogs   []TahfidzLogItem360 `json:"recent_logs"`
+}
+
 type BukuIndukSummary360 struct {
 	CompletenessScore int  `json:"completeness_score"`
 	IsDapodikReady    bool `json:"is_dapodik_ready"`
@@ -135,17 +192,22 @@ type FeedEvent360 struct {
 // Profile360Bundle is the RBAC-projected Student Profile 360° response.
 // Unpermitted domains remain nil and are omitted from JSON and HTML output.
 type Profile360Bundle struct {
-	Student          StudentCore           `json:"student"`
-	Permissions      Profile360Permissions `json:"permissions"`
-	ProjectedDomains []string              `json:"projected_domains"`
-	BukuIndukSummary *BukuIndukSummary360  `json:"buku_induk_summary,omitempty"`
-	Attendance       *Attendance360        `json:"attendance,omitempty"`
-	Academic         *Academic360          `json:"academic,omitempty"`
-	Pastoral         *Pastoral360          `json:"pastoral,omitempty"`
-	Finance          *Finance360           `json:"finance,omitempty"`
-	Wellbeing        *Wellbeing360         `json:"wellbeing,omitempty"`
-	Medical          *Medical360           `json:"medical,omitempty"`
-	SevenDayFeed     []FeedEvent360        `json:"seven_day_feed"`
+	Student          StudentCore              `json:"student"`
+	Permissions      Profile360Permissions    `json:"permissions"`
+	ProjectedDomains []string                 `json:"projected_domains"`
+	BukuIndukSummary *BukuIndukSummary360     `json:"buku_induk_summary,omitempty"`
+	Attendance       *Attendance360           `json:"attendance,omitempty"`
+	Academic         *Academic360             `json:"academic,omitempty"`
+	Pastoral         *Pastoral360             `json:"pastoral,omitempty"`
+	Finance          *Finance360              `json:"finance,omitempty"`
+	Wellbeing        *Wellbeing360            `json:"wellbeing,omitempty"`
+	Medical          *Medical360              `json:"medical,omitempty"`
+	Exemptions       []ExemptionItem360       `json:"exemptions,omitempty"`
+	Disciplinary     []DisciplinaryItem360    `json:"disciplinary,omitempty"`
+	CustomRegisters  []RegisterItem360        `json:"custom_registers,omitempty"`
+	Extracurriculars []ExtracurricularItem360 `json:"extracurriculars,omitempty"`
+	Tahfidz          *Tahfidz360              `json:"tahfidz,omitempty"`
+	SevenDayFeed     []FeedEvent360           `json:"seven_day_feed"`
 }
 
 func (s *Service) resolvePermissionSet(ctx context.Context, userID int) (map[string]bool, error) {
@@ -197,16 +259,21 @@ func (s *Service) GetProfile360(ctx context.Context, actor iam.ActorContext, stu
 	}
 
 	perms := Profile360Permissions{
-		CanViewBukuInduk:  permSet["students.buku_induk.read"],
-		CanEditBukuInduk:  permSet["students.buku_induk.write"],
-		CanPrintBukuInduk: permSet["students.buku_induk.print"],
-		CanViewAttendance: permSet["attendance.logs.read"] || permSet["attendance.prayer.manage"],
-		CanViewAcademic:   permSet["academic.master.read"],
-		CanViewPastoral:   permSet["pastoral.points.read"],
-		CanResetPoints:    permSet["pastoral.points.delete"],
-		CanViewFinance:    permSet["finance.invoices.read"] || permSet["finance.savings.read"],
-		CanViewWellbeing:  permSet["wellbeing.general_note.read"] || permSet["wellbeing.counseling.read"] || permSet["wellbeing.safeguarding.read"],
-		CanViewMedical:    permSet["medical.records.read"] || permSet["medical.emergency.read"],
+		CanViewBukuInduk:       permSet["students.buku_induk.read"],
+		CanEditBukuInduk:       permSet["students.buku_induk.write"],
+		CanPrintBukuInduk:      permSet["students.buku_induk.print"],
+		CanViewAttendance:      permSet["attendance.logs.read"] || permSet["attendance.prayer.manage"],
+		CanViewAcademic:        permSet["academic.master.read"],
+		CanViewPastoral:        permSet["pastoral.points.read"],
+		CanResetPoints:         permSet["pastoral.points.delete"],
+		CanViewFinance:         permSet["finance.invoices.read"] || permSet["finance.savings.read"],
+		CanViewWellbeing:       permSet["wellbeing.general_note.read"] || permSet["wellbeing.counseling.read"] || permSet["wellbeing.safeguarding.read"],
+		CanViewMedical:         permSet["medical.records.read"] || permSet["medical.emergency.read"],
+		CanViewExemptions:      permSet["medical.exemption.read"] || permSet["medical.records.read"] || permSet["medical.emergency.read"],
+		CanViewDisciplinary:    permSet["pastoral.disciplinary.read"],
+		CanViewRegisters:       permSet["pastoral.register.read"],
+		CanViewExtracurricular: permSet["pastoral.extracurricular.read"] || permSet["academic.master.read"],
+		CanViewTahfidz:         permSet["pastoral.tahfidz.read"],
 	}
 
 	bundle := Profile360Bundle{
@@ -285,6 +352,39 @@ func (s *Service) GetProfile360(ctx context.Context, actor iam.ActorContext, stu
 		sensitiveAccessed = append(sensitiveAccessed, "medical")
 		med := s.loadMedical360(ctx, studentID, permSet, feedStartTS, feedEndTS, castType, &bundle.SevenDayFeed)
 		bundle.Medical = &med
+	}
+
+	// 8. Activity Exemptions PJOK/Bengkel (strictly omitted for Bendahara / Superadmin)
+	if perms.CanViewExemptions {
+		bundle.ProjectedDomains = append(bundle.ProjectedDomains, "exemptions")
+		sensitiveAccessed = append(sensitiveAccessed, "exemptions")
+		bundle.Exemptions = s.loadExemptions360(ctx, studentID, feedStartDate, feedEndDateExcl, castType, &bundle.SevenDayFeed)
+	}
+
+	// 9. Disciplinary Actions SP1/SP2/SP3/Skorsing
+	if perms.CanViewDisciplinary {
+		bundle.ProjectedDomains = append(bundle.ProjectedDomains, "disciplinary")
+		sensitiveAccessed = append(sensitiveAccessed, "disciplinary")
+		bundle.Disciplinary = s.loadDisciplinary360(ctx, studentID, feedStartDate, feedEndDateExcl, castType, &bundle.SevenDayFeed)
+	}
+
+	// 10. Custom Registers (Kohort Khusus)
+	if perms.CanViewRegisters {
+		bundle.ProjectedDomains = append(bundle.ProjectedDomains, "custom_registers")
+		bundle.CustomRegisters = s.loadRegisters360(ctx, studentID)
+	}
+
+	// 11. Extracurricular Enrollments
+	if perms.CanViewExtracurricular {
+		bundle.ProjectedDomains = append(bundle.ProjectedDomains, "extracurriculars")
+		bundle.Extracurriculars = s.loadExtracurriculars360(ctx, studentID, castType)
+	}
+
+	// 12. Tahfidz & Mutabaah Yaumiyah
+	if perms.CanViewTahfidz {
+		bundle.ProjectedDomains = append(bundle.ProjectedDomains, "tahfidz")
+		th := s.loadTahfidz360(ctx, studentID, feedStartDate, feedEndDateExcl, castType, &bundle.SevenDayFeed)
+		bundle.Tahfidz = &th
 	}
 
 	// Sort 7-day feed newest first
@@ -591,15 +691,23 @@ func (s *Service) loadFinance360(ctx context.Context, studentID int, permSet map
 }
 
 func (s *Service) loadWellbeing360(ctx context.Context, userID, studentID int, permSet map[string]bool, feedStartTS, feedEndTS, castType string, feed *[]FeedEvent360) Wellbeing360 {
-	maxTier := 1
-	tierScope := "Tier 1 (Umum)"
+	maxTier := 0
+	tierScope := ""
+	if permSet["wellbeing.general_note.read"] {
+		maxTier = 1
+		tierScope = "Tier 1 (Umum)"
+	}
 	if permSet["wellbeing.counseling.read"] {
 		maxTier = 2
 		tierScope = "Tier 1-2 (Konseling)"
 	}
+	canCheckTier3 := 0
 	if permSet["wellbeing.safeguarding.read"] {
 		maxTier = 3
+		canCheckTier3 = 1
 		tierScope = "Tier 1-3 (Safeguarding + ACL)"
+	} else if permSet["wellbeing.counseling.read"] {
+		canCheckTier3 = 1
 	}
 
 	wb := Wellbeing360{
@@ -616,16 +724,19 @@ func (s *Service) loadWellbeing360(ctx context.Context, userID, studentID int, p
 		       COALESCE(wc.summary_neutral, ''), COALESCE(CAST(wc.updated_at AS %s), '')
 		FROM wellbeing_cases wc
 		WHERE wc.student_id = ?
-		  AND wc.sensitivity_tier <= ?
 		  AND (
-		      wc.sensitivity_tier < 3
-		      OR wc.opened_by_user_id = ?
-		      OR wc.lead_counselor_user_id = ?
-		      OR EXISTS (SELECT 1 FROM wellbeing_case_acl acl WHERE acl.case_id = wc.id AND acl.user_id = ?)
+		      (wc.sensitivity_tier < 3 AND wc.sensitivity_tier <= ?)
+		      OR (
+		          wc.sensitivity_tier = 3 AND ? = 1 AND (
+		              wc.opened_by_user_id = ?
+		              OR wc.lead_counselor_user_id = ?
+		              OR EXISTS (SELECT 1 FROM wellbeing_case_acl acl WHERE acl.case_id = wc.id AND acl.user_id = ?)
+		          )
+		      )
 		  )
 		ORDER BY wc.updated_at DESC
 		LIMIT 10
-	`, castType), studentID, maxTier, userID, userID, userID)
+	`, castType), studentID, maxTier, canCheckTier3, userID, userID, userID)
 	if err == nil {
 		defer rows.Close()
 		for rows.Next() {
@@ -693,4 +804,170 @@ func (s *Service) loadMedical360(ctx context.Context, studentID int, permSet map
 		}
 	}
 	return med
+}
+
+func (s *Service) loadExemptions360(ctx context.Context, studentID int, feedStartDate, feedEndDateExcl, castType string, feed *[]FeedEvent360) []ExemptionItem360 {
+	out := make([]ExemptionItem360, 0)
+	if !s.tableExists(ctx, "student_activity_exemptions") {
+		return out
+	}
+	rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+		SELECT id, exemption_scope, CAST(start_date AS %s), CAST(end_date AS %s), reason, is_active
+		FROM student_activity_exemptions
+		WHERE student_id = ?
+		ORDER BY id DESC
+		LIMIT 10
+	`, castType, castType), studentID)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var it ExemptionItem360
+			var active int
+			if rows.Scan(&it.ID, &it.ExemptionScope, &it.StartDate, &it.EndDate, &it.Reason, &active) == nil {
+				it.IsActive = active == 1
+				out = append(out, it)
+				if it.StartDate >= feedStartDate && it.StartDate < feedEndDateExcl {
+					*feed = append(*feed, FeedEvent360{
+						Domain:     "medical",
+						Title:      "Dispensasi Fisik: " + it.ExemptionScope,
+						Subtitle:   it.Reason,
+						Status:     fmt.Sprintf("%s s/d %s", it.StartDate, it.EndDate),
+						OccurredAt: it.StartDate + " 00:00:00",
+						BadgeTone:  "amber",
+					})
+				}
+			}
+		}
+	}
+	return out
+}
+
+func (s *Service) loadDisciplinary360(ctx context.Context, studentID int, feedStartDate, feedEndDateExcl, castType string, feed *[]FeedEvent360) []DisciplinaryItem360 {
+	out := make([]DisciplinaryItem360, 0)
+	if !s.tableExists(ctx, "student_disciplinary_actions") {
+		return out
+	}
+	rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+		SELECT id, action_type, COALESCE(letter_number, ''), CAST(start_date AS %s),
+		       COALESCE(CAST(end_date AS %s), ''), reason, parent_acknowledged
+		FROM student_disciplinary_actions
+		WHERE student_id = ?
+		ORDER BY id DESC
+		LIMIT 10
+	`, castType, castType), studentID)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var it DisciplinaryItem360
+			var ack int
+			if rows.Scan(&it.ID, &it.ActionType, &it.LetterNumber, &it.StartDate, &it.EndDate, &it.Reason, &ack) == nil {
+				it.ParentAcknowledged = ack == 1
+				out = append(out, it)
+				if it.StartDate >= feedStartDate && it.StartDate < feedEndDateExcl {
+					*feed = append(*feed, FeedEvent360{
+						Domain:     "disciplinary",
+						Title:      "Sanksi Formal: " + strings.ToUpper(it.ActionType),
+						Subtitle:   it.Reason,
+						Status:     it.LetterNumber,
+						OccurredAt: it.StartDate + " 00:00:00",
+						BadgeTone:  "rose",
+					})
+				}
+			}
+		}
+	}
+	return out
+}
+
+func (s *Service) loadRegisters360(ctx context.Context, studentID int) []RegisterItem360 {
+	out := make([]RegisterItem360, 0)
+	if !s.tableExists(ctx, "custom_register_members") {
+		return out
+	}
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT cr.id, cr.code, cr.name, COALESCE(crm.notes, '')
+		FROM custom_register_members crm
+		JOIN custom_registers cr ON cr.id = crm.register_id
+		WHERE crm.student_id = ?
+		ORDER BY cr.name ASC
+	`, studentID)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var it RegisterItem360
+			if rows.Scan(&it.RegisterID, &it.RegisterCode, &it.RegisterName, &it.Notes) == nil {
+				out = append(out, it)
+			}
+		}
+	}
+	return out
+}
+
+func (s *Service) loadExtracurriculars360(ctx context.Context, studentID int, castType string) []ExtracurricularItem360 {
+	out := make([]ExtracurricularItem360, 0)
+	if !s.tableExists(ctx, "extracurricular_enrollments") {
+		return out
+	}
+	rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+		SELECT ee.extracurricular_id, COALESCE(e.name, ''), ee.status, COALESCE(CAST(ee.enrolled_at AS %s), '')
+		FROM extracurricular_enrollments ee
+		JOIN extracurriculars e ON e.id = ee.extracurricular_id
+		WHERE ee.student_id = ?
+		ORDER BY ee.id DESC
+	`, castType), studentID)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var it ExtracurricularItem360
+			if rows.Scan(&it.ExtracurricularID, &it.Name, &it.Status, &it.EnrolledAt) == nil {
+				out = append(out, it)
+			}
+		}
+	}
+	return out
+}
+
+func (s *Service) loadTahfidz360(ctx context.Context, studentID int, feedStartDate, feedEndDateExcl, castType string, feed *[]FeedEvent360) Tahfidz360 {
+	th := Tahfidz360{RecentLogs: make([]TahfidzLogItem360, 0)}
+	if !s.tableExists(ctx, "student_tahfidz_logs") {
+		return th
+	}
+	_ = s.db.QueryRowContext(ctx, `
+		SELECT COUNT(*),
+		       COALESCE(SUM(CASE WHEN submission_type IN ('ziyadah', 'murajaah', 'tasmi') THEN (ayat_end - ayat_start + 1) ELSE 0 END), 0)
+		FROM student_tahfidz_logs
+		WHERE student_id = ?
+	`, studentID).Scan(&th.TotalEntries, &th.TotalAyat)
+
+	rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+		SELECT id, CAST(recorded_date AS %s), surah_name, ayat_start, ayat_end, juz, submission_type, COALESCE(quality_grade, 'Lancar')
+		FROM student_tahfidz_logs
+		WHERE student_id = ?
+		ORDER BY id DESC
+		LIMIT 10
+	`, castType), studentID)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var it TahfidzLogItem360
+			if rows.Scan(&it.ID, &it.RecordedDate, &it.SurahName, &it.AyatStart, &it.AyatEnd, &it.Juz, &it.SubmissionType, &it.QualityGrade) == nil {
+				if th.LatestSurah == "" {
+					th.LatestSurah = it.SurahName
+					th.LatestJuz = it.Juz
+				}
+				th.RecentLogs = append(th.RecentLogs, it)
+				if it.RecordedDate >= feedStartDate && it.RecordedDate < feedEndDateExcl {
+					*feed = append(*feed, FeedEvent360{
+						Domain:     "tahfidz",
+						Title:      fmt.Sprintf("Tahfidz (%s): %s", it.SubmissionType, it.SurahName),
+						Subtitle:   fmt.Sprintf("Juz %d • Ayat %d-%d (%s)", it.Juz, it.AyatStart, it.AyatEnd, it.QualityGrade),
+						Status:     it.QualityGrade,
+						OccurredAt: it.RecordedDate + " 00:00:00",
+						BadgeTone:  "emerald",
+					})
+				}
+			}
+		}
+	}
+	return th
 }

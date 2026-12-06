@@ -521,6 +521,103 @@
             </div>
         </div>
         {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewExemptions}}
+        <!-- Projected Activity Exemptions (PJOK/Bengkel) -->
+        <div id="profile360-exemptions-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5 space-y-2">
+            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-amber-500"></i>
+                <span>Dispensasi PJOK &amp; Praktik Bengkel</span>
+            </h3>
+            {{if .Profile360.Exemptions}}
+            <div class="space-y-1.5 text-xs">
+                {{range .Profile360.Exemptions}}
+                <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-zinc-50 dark:bg-zinc-800/40">
+                    <div><strong class="uppercase">{{.ExemptionScope}}</strong> — {{.Reason}}</div>
+                    <span class="font-mono text-[11px] text-zinc-500">{{.StartDate}} s/d {{.EndDate}}</span>
+                </div>
+                {{end}}
+            </div>
+            {{else}}<p class="text-xs text-zinc-400">Tidak ada dispensasi aktif/tercatat.</p>{{end}}
+        </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewDisciplinary}}
+        <!-- Projected Disciplinary Actions (SP1/SP2/SP3/Skorsing) -->
+        <div id="profile360-disciplinary-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-rose-200/80 dark:border-rose-900/50 shadow-xs p-5 space-y-2">
+            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <i data-lucide="file-warning" class="w-4 h-4 text-rose-600"></i>
+                <span>Riwayat Sanksi Formal (SP / Skorsing)</span>
+            </h3>
+            {{if .Profile360.Disciplinary}}
+            <div class="space-y-1.5 text-xs">
+                {{range .Profile360.Disciplinary}}
+                <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-rose-50/50 dark:bg-rose-950/20">
+                    <div><strong class="uppercase text-rose-700 dark:text-rose-300">{{.ActionType}}</strong> {{if .LetterNumber}}({{.LetterNumber}}){{end}} — {{.Reason}}</div>
+                    <span class="font-mono text-[11px] text-zinc-500">{{.StartDate}}</span>
+                </div>
+                {{end}}
+            </div>
+            {{else}}<p class="text-xs text-zinc-400">Tidak ada catatan sanksi formal.</p>{{end}}
+        </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewRegisters}}
+        <!-- Projected Custom Registers (Kohort Khusus) -->
+        <div id="profile360-registers-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5 space-y-2">
+            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <i data-lucide="tags" class="w-4 h-4 text-sky-600"></i>
+                <span>Kohort &amp; Register Khusus</span>
+            </h3>
+            {{if .Profile360.CustomRegisters}}
+            <div class="flex flex-wrap gap-1.5">
+                {{range .Profile360.CustomRegisters}}
+                <span class="px-2.5 py-1 rounded-full bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-semibold">{{.RegisterName}}</span>
+                {{end}}
+            </div>
+            {{else}}<p class="text-xs text-zinc-400">Belum terdaftar pada kohort khusus.</p>{{end}}
+        </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewExtracurricular}}
+        <!-- Projected Extracurricular Enrollments -->
+        <div id="profile360-ekskul-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5 space-y-2">
+            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <i data-lucide="trophy" class="w-4 h-4 text-indigo-600"></i>
+                <span>Keikutsertaan Ekstrakurikuler</span>
+            </h3>
+            {{if .Profile360.Extracurriculars}}
+            <div class="flex flex-wrap gap-1.5">
+                {{range .Profile360.Extracurriculars}}
+                <span class="px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-[11px] font-semibold">{{.Name}} ({{.Status}})</span>
+                {{end}}
+            </div>
+            {{else}}<p class="text-xs text-zinc-400">Belum terdaftar di ekstrakurikuler.</p>{{end}}
+        </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewTahfidz .Profile360.Tahfidz}}
+        <!-- Projected Tahfidz & Mutabaah Yaumiyah -->
+        <div id="profile360-tahfidz-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-emerald-200/80 dark:border-emerald-900/50 shadow-xs p-5 space-y-2">
+            <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                    <i data-lucide="book-open-check" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Tahfidz &amp; Mutabaah Yaumiyah</span>
+                </h3>
+                <span class="text-[11px] font-mono text-emerald-700 dark:text-emerald-300">{{.Profile360.Tahfidz.TotalEntries}} setoran · {{.Profile360.Tahfidz.TotalAyat}} ayat</span>
+            </div>
+            {{if .Profile360.Tahfidz.RecentLogs}}
+            <div class="space-y-1 text-xs">
+                {{range .Profile360.Tahfidz.RecentLogs}}
+                <div class="flex items-center justify-between py-1 border-b border-zinc-100 dark:border-zinc-800 last:border-0">
+                    <span><strong class="uppercase text-[10px] text-emerald-600">{{.SubmissionType}}</strong> {{.SurahName}} ({{.AyatStart}}-{{.AyatEnd}}) · Juz {{.Juz}}</span>
+                    <span class="font-mono text-[11px] text-zinc-500">{{.RecordedDate}}</span>
+                </div>
+                {{end}}
+            </div>
+            {{else}}<p class="text-xs text-zinc-400">Belum ada setoran tahfidz tercatat.</p>{{end}}
+        </div>
+        {{end}}
     </div>
 
     {{if and .Profile360 .Profile360.Permissions.CanViewBukuInduk}}
