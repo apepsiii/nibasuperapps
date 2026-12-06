@@ -15,6 +15,8 @@ func DefaultMigrations() []Migration {
 		migration001cPeriodAndPointsConsolidation(),
 		migration002HRRoomsAndCover(),
 		migration002bHRRoomsAndCoverBackfill(),
+		migration003PastoralWellbeingMedical(),
+		migration003bPastoralPermissionsBackfill(),
 	}
 }
 
