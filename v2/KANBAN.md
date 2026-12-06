@@ -19,7 +19,7 @@
 | **Epic 3: Perbaikan Anti-Pattern Query & Legacy Cleanup** | `v2.3.0` | 3 | 3 | ✅ Selesai |
 | **Epic 4: HR Staf, Cover Manager & Student Profile 360°** | `v2.4.0` | 3 | 3 | ✅ Selesai |
 | **Epic 5: Pastoral (BK 3-Tier, UKS, Ekskul, Kohort, Tahfidz)** | `v2.5.0` | 5 | 5 | ✅ Selesai |
-| **Epic 6: PPDB Auto-Billing, Payment Gateway & Parent Portal** | `v3.0.0` | 4 | 3 | 🚧 In Progress |
+| **Epic 6: PPDB Auto-Billing, Payment Gateway & Parent Portal** | `v3.0.0` | 4 | 4 | ✅ Selesai |
 | **Epic 7: Standar e-Rapor SMK, Local Agent & NIBA Central BI** | `v3.0.0` | 4 | 0 | 🧊 Backlog |
 
 ---
@@ -53,6 +53,7 @@
 | `V2-023` | Epic 6 | Migrasi `004_v2_finance_bigint_ppdb_parent` & `004b` Seed (Dual-Engine SQLite rebuild + MySQL ALTER: konversi `REAL`/`DOUBLE` $\rightarrow$ `BIGINT` Rupiah & `DATE` di Keuangan & Sarpras, `finance_expense_id` cost link otomatis aset/perawatan ke `finance_expenses` + jurnal akuntansi, `coa_accounts` & `department_budgets`, serta UI COA/RAB shadcn Dark Mode) | [../internal/database/migration_004.go](../internal/database/migration_004.go), [../internal/database/migration_004_test.go](../internal/database/migration_004_test.go), [../internal/modules/finance/](../internal/modules/finance/), [../internal/handler/siakad_finance_pro.go](../internal/handler/siakad_finance_pro.go), [../internal/handler/asset_management.go](../internal/handler/asset_management.go), [../internal/handler/asset_borrowing.go](../internal/handler/asset_borrowing.go), [../views/admin/finance.html](../views/admin/finance.html), [../tests/v2_finance_coa_sarpras_test.go](../tests/v2_finance_coa_sarpras_test.go) | 2026-12-06 |
 | `V2-024` | Epic 6 | PPDB Pipeline, Kuota Jurusan/Gelombang (`ppdb_major_quotas`), Dokumen & Verifikasi Anti-IDOR (`ppdb_documents`), Auto-Billing Uang Formulir & Daftar Ulang (`BIGINT` + `ppdb_applicant_id`), Diskon Saudara Kandung via `student_guardians`, *Offer Letter*, Pelunasan Kasir Sebelum Konversi, & Konversi Atomik ke Buku Induk Dapodik + UKS + Kohort KIP + Tabungan | [../internal/modules/admissions/](../internal/modules/admissions/), [../internal/handler/siakad_phase5.go](../internal/handler/siakad_phase5.go), [../internal/handler/siakad_finance_pro.go](../internal/handler/siakad_finance_pro.go), [../internal/router/router.go](../internal/router/router.go), [../views/ppdb.html](../views/ppdb.html), [../views/admin/ppdb_admin.html](../views/admin/ppdb_admin.html), [../views/print/offer_letter.html](../views/print/offer_letter.html), [../tests/v2_ppdb_admissions_test.go](../tests/v2_ppdb_admissions_test.go) | 2026-12-06 |
 | `V2-025` | Epic 6 | Payment Gateway Lokal (`payment_gateway_orders` + `payment_gateway_order_items`): Checkout VA/QRIS multi-tagihan SPP & PPDB anti-IDOR, webhook *fail-closed* HMAC-SHA256 & idempoten, *auto-reconcile* atomik ke `payment_transactions` + `fee_payments` + jurnal *double-entry* + `paid_rereg`, serta UI tab Payment Gateway & bayar PPDB | [../internal/modules/finance/](../internal/modules/finance/), [../internal/middleware/csrf.go](../internal/middleware/csrf.go), [../internal/router/router.go](../internal/router/router.go), [../views/admin/finance.html](../views/admin/finance.html), [../views/ppdb.html](../views/ppdb.html), [../tests/v2_payment_gateway_test.go](../tests/v2_payment_gateway_test.go) | 2026-12-06 |
+| `V2-026` | Epic 6 | Parent Portal Terpisah + *Parents' Evening Booking* + Broadcast Wizard: Autentikasi wali murid (`guardians.portal_pin_hash` + `parent_sessions`), portal multi-anak (`/parent/login` & `/parent/app` RBAC-projected + checkout VA/QRIS), booking slot konsultasi atomik anti-*double-book* (`409 Conflict`), Broadcast Wizard WA/Portal/Email terfilter (`arrears_only` / kelas / jurusan / kohort), & panel admin `/admin/portal` | [../internal/modules/portal/](../internal/modules/portal/), [../internal/middleware/csrf.go](../internal/middleware/csrf.go), [../internal/router/router.go](../internal/router/router.go), [../main.go](../main.go), [../views/parent/](../views/parent/), [../views/admin/portal_hub.html](../views/admin/portal_hub.html), [../views/admin/layout_sidebar.html](../views/admin/layout_sidebar.html), [../tests/v2_parent_portal_booking_broadcast_test.go](../tests/v2_parent_portal_booking_broadcast_test.go) | 2026-12-06 |
 
 ---
 
@@ -64,9 +65,7 @@
 
 ## 🚧 In Progress *(WIP Limit: Maks 2)*
 
-| ID | Epic | Tugas | Status | Tanggal |
-| :--- | :--- | :--- | :--- | :---: |
-| `V2-026` | Epic 6 | **Parent Portal Terpisah + *Parents' Evening Booking* + Broadcast Wizard:** Autentikasi wali murid (`guardians` + `parent_sessions`), portal multi-anak (`/parent/app`), *Parents' Evening Booking* anti-*double-book* (`409`), & Broadcast Wizard WA/Email/Portal terfilter. | In Progress | 2026-12-06 |
+*(Tidak ada tugas aktif — Epic 6 selesai, siap melanjutkan ke Epic 7 `V2-027`)*
 
 ---
 
