@@ -35,8 +35,21 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
   - Mengarahkan `PromoteStudents` (`student.go`) ke alur transaksi atomik `ProcessStudentPromotionTx` (`AdminProcessPromotion` di `siakad_phase1.go`) agar selalu mencatat riwayat `student_enrollments`.
   - Memigrasikan sisa saldo `student_points` ke tabel Dual-Track V2 (`student_achievement_points` / `student_violation_points`) secara idempoten (`recorded_by = 'legacy-migration-v2'`) tanpa memutus kompatibilitas portal v1.
 
-### Planned (`v2.4.0` – `v2.5.0` — Minor Releases)
-- HR Staf, Jadwal Blok SMK (`rooms`, `week_cycle`), *Cover Manager* (Guru Pengganti), & *Student Profile 360°*.
+### Added (`v2.4.0` — Epic 4: HR Staf, Cover Manager & Student Profile 360° on `feat/v2-hr-cover-profile360`)
+- **Migrasi `002_v2_hr_rooms_cover` & `002b` Backfill (`V2-015`, `internal/database/migration_002.go`):**
+  - 6 tabel baru Dual-Engine (SQLite & MySQL 8+): `staff_hr_profiles` (NUPTK, NIY/NIGK, NRG, PTK Type, TMT, JTM wajib), `staff_documents`, `staff_leave_requests`, `rooms` (tersinkron dari `asset_locations`), `subject_departments` (rumpun MGMP), dan `teacher_cover_assignments`.
+  - Standarisasi aditif kolom pada `majors` (Spektrum Keahlian SMK), `classes` (`grade_level` eksplisit, `rombel_type`, `default_room_id`), `subjects` (`department_id`, `curriculum_group`, `rapor_sort_order`, `weekly_jp`), `teacher_assignments` (`teaching_role`, `weekly_jp`, `sk_mengajar_no`), dan `class_timetables` (`room_id`, `week_cycle`).
+  - Seed otomatis 7 permission HR & Cover (`hr.staff.*`, `hr.leave.*`, `academic.cover.*`) untuk peran terkait serta backfill rumpun mapel, `rooms`, `grade_level`, dan `staff_hr_profiles`.
+- **Modul HR Staf & Cover Manager (`V2-016`, `internal/modules/hr/`, `views/admin/hr_cover.html`, `views/admin/staff_detail.html`, Portal Guru):**
+  - Manajemen profil HR GTK & dokumen kepegawaian pada `/admin/staff/:id` dan `/admin/hr`.
+  - Alur pengajuan cuti/izin staf (`staff_leave_requests`, termasuk dari Portal Guru `/api/guru/leave-requests`) dengan persetujuan atomik yang otomatis mendeteksi slot `class_timetables` terdampak ke `teacher_cover_assignments` dan menyinkronkan `attendance_logs`.
+  - Mesin rekomendasi kandidat guru pengganti yang memprioritaskan guru satu rumpun (`subject_departments`) tanpa bentrok jadwal mengajar, cuti, atau cover lain, lengkap dengan notifikasi guru dan audit log.
+  - Hak akses sementara Portal Guru untuk guru pengganti (`teacher_kbm.go`, `teacher_journal.go`, `teacher_portal.go`, `views/teacher/dashboard.html`, `views/teacher/class_detail.html`) guna mengisi presensi KBM & jurnal mengajar kelas inval (tercatat di `unified_audit_logs`).
+- **Student Profile 360° + *7-Day Feed* & *Server-Side Data Projection* (`V2-017`, `internal/modules/students/profile360.go`, `views/admin/student_detail.html`):**
+  - Endpoint `GET /api/v2/students/:id/profile360` dan perombakan `/admin/student/:id` dengan proyeksi data ketat di sisi server sebelum query/serialisasi JSON maupun HTML (memisahkan domain Keuangan, Pastoral, Akademik, Buku Induk, Wellbeing BK, dan Medis UKS sesuai matriks RBAC, termasuk *7-Day Activity Feed* yang ikut terfilter per peran).
+  - Pencatatan otomatis `VIEW_SENSITIVE` pada `unified_audit_logs` untuk akses profil sensitif, terverifikasi melalui `tests/v2_profile360_test.go` dan `tests/v2_hr_cover_test.go`.
+
+### Planned (`v2.5.0` — Minor Release)
 - Modul Pastoral: *Wellbeing/BK* (3-Tier + enkripsi Tier 3), *UKS/Medical Centre*, Izin PJOK/Bengkel, Ekskul berkuota, *Custom Registers*, & *Tahfidz/Mutabaah*.
 
 ### Planned (`v3.0.0` — Major Architectural Release)

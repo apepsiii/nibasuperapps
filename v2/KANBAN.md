@@ -17,7 +17,7 @@
 | **Epic 1: Fondasi Teknis, Versioned DB & Single Versioning** | `v2.2.0` | 3 | 3 | ✅ Selesai |
 | **Epic 2: Multi-User RBAC, Audit UU PDP & Buku Induk Dapodik** | `v2.2.0` | 4 | 4 | ✅ Selesai |
 | **Epic 3: Perbaikan Anti-Pattern Query & Legacy Cleanup** | `v2.3.0` | 3 | 3 | ✅ Selesai |
-| **Epic 4: HR Staf, Cover Manager & Student Profile 360°** | `v2.4.0` | 3 | 0 | 🧊 Backlog |
+| **Epic 4: HR Staf, Cover Manager & Student Profile 360°** | `v2.4.0` | 3 | 3 | ✅ Selesai |
 | **Epic 5: Pastoral (BK 3-Tier, UKS, Ekskul, Kohort, Tahfidz)** | `v2.5.0` | 5 | 0 | 🧊 Backlog |
 | **Epic 6: PPDB Auto-Billing, Payment Gateway & Parent Portal** | `v3.0.0` | 4 | 0 | 🧊 Backlog |
 | **Epic 7: Standar e-Rapor SMK, Local Agent & NIBA Central BI** | `v3.0.0` | 4 | 0 | 🧊 Backlog |
@@ -42,6 +42,9 @@
 | `V2-012` | Epic 3 | Refactor Query Non-SARGable & N+1 (`siakad_finance_pro.go`, `attendance.go`, `report.go`, `attendance_index.go`, `holiday.go`, `staff_attendance.go`, `student_portal.go`, `achievement_approval.go`, `audit_helper.go`, `english.go`, `prayer.go`, `siakad_phase3.go`, `lms_question_bank.go`, `siakad_phase2.go`) | [../internal/handler/siakad_finance_pro.go](../internal/handler/siakad_finance_pro.go), [../internal/handler/attendance.go](../internal/handler/attendance.go), [../internal/handler/report.go](../internal/handler/report.go), [../internal/handler/english.go](../internal/handler/english.go), [../internal/handler/prayer.go](../internal/handler/prayer.go), [../internal/handler/lms_question_bank.go](../internal/handler/lms_question_bank.go), [../internal/handler/siakad_phase2.go](../internal/handler/siakad_phase2.go), [../tests/v2_query_cleanup_test.go](../tests/v2_query_cleanup_test.go) | 2026-12-06 |
 | `V2-013` | Epic 3 | Keyset Pagination (`shared.PageRequest` pada log audit, jurnal keuangan, absensi harian, & log WA) + Atomic Batch Tx (`AdminGenerateClassInvoices` & `SyncLMSGradesToSubjectGrades`) | [../internal/handler/siakad_finance_pro.go](../internal/handler/siakad_finance_pro.go), [../internal/handler/attendance.go](../internal/handler/attendance.go), [../internal/handler/wa.go](../internal/handler/wa.go), [../views/admin.html](../views/admin.html), [../tests/v2_query_cleanup_test.go](../tests/v2_query_cleanup_test.go) | 2026-12-06 |
 | `V2-014` | Epic 3 | Konsolidasi Periode & Legacy Bridges (Migrasi `001c_v2_period_and_points_consolidation`: sinkronisasi `semesters` <-> `academic_years` + `academic_year_id`, bridge `PromoteStudents` -> `ProcessStudentPromotionTx`/`AdminProcessPromotion`, & migrasi idempoten sisa saldo `student_points` ke Dual-Track V2) | [../internal/database/migration_001c.go](../internal/database/migration_001c.go), [../internal/database/migration_001c_test.go](../internal/database/migration_001c_test.go), [../internal/handler/siakad_phase1.go](../internal/handler/siakad_phase1.go), [../internal/handler/student.go](../internal/handler/student.go), [../internal/handler/point_v2.go](../internal/handler/point_v2.go), [../tests/v2_query_cleanup_test.go](../tests/v2_query_cleanup_test.go) | 2026-12-06 |
+| `V2-015` | Epic 4 | Migrasi `002_v2_hr_rooms_cover` & `002b` Backfill (Dual-Engine SQLite & MySQL: `staff_hr_profiles`, `staff_documents`, `staff_leave_requests`, `rooms` sinkron `asset_locations`, `subject_departments`, `teacher_cover_assignments`, standarisasi `majors`, `classes`, `subjects`, `teacher_assignments`, `class_timetables`, serta seed permission HR/Cover) | [../internal/database/migration_002.go](../internal/database/migration_002.go), [../internal/database/migrations.go](../internal/database/migrations.go), [../internal/database/migration_002_test.go](../internal/database/migration_002_test.go) | 2026-12-06 |
+| `V2-016` | Epic 4 | Modul HR Staf & Cover Manager (Guru Pengganti): profil HR GTK/NIY/NRG, dokumen staf, pengajuan & persetujuan izin/cuti, deteksi slot terdampak otomatis, filter guru kosong serumpun, penugasan inval anti-bentrok, UI `/admin/hr` + `/admin/staff/:id` + Portal Guru (izin & akses sementara isi jurnal/presensi kelas inval tercatat di `unified_audit_logs` + RBAC) | [../internal/modules/hr/](../internal/modules/hr/), [../internal/handler/teacher_portal.go](../internal/handler/teacher_portal.go), [../internal/handler/teacher_kbm.go](../internal/handler/teacher_kbm.go), [../internal/handler/teacher_journal.go](../internal/handler/teacher_journal.go), [../views/admin/hr_cover.html](../views/admin/hr_cover.html), [../views/admin/staff_detail.html](../views/admin/staff_detail.html), [../views/teacher/dashboard.html](../views/teacher/dashboard.html), [../views/teacher/class_detail.html](../views/teacher/class_detail.html), [../tests/v2_hr_cover_test.go](../tests/v2_hr_cover_test.go) | 2026-12-06 |
+| `V2-017` | Epic 4 | Student Profile 360° + *7-Day Feed* dengan *Server-Side Data Projection* (proyeksi ketat berdasarkan matriks RBAC sebelum query/serialisasi JSON & HTML, pemisahan domain Keuangan/Pastoral/Wellbeing/Medical, pencatatan `VIEW_SENSITIVE` di `unified_audit_logs`, serta redesain UI `/admin/student/:id` & endpoint `/api/v2/students/:id/profile360`) | [../internal/modules/students/profile360.go](../internal/modules/students/profile360.go), [../internal/modules/students/handler.go](../internal/modules/students/handler.go), [../views/admin/student_detail.html](../views/admin/student_detail.html), [../tests/v2_profile360_test.go](../tests/v2_profile360_test.go) | 2026-12-06 |
 
 ---
 
@@ -53,24 +56,17 @@
 
 ## 🚧 In Progress *(WIP Limit: Maks 2)*
 
-*(Belum ada tugas aktif — Epic 3 telah selesai penuh)*
+*(Belum ada tugas aktif — Epic 4 telah selesai penuh)*
 
 ---
 
 ## 📋 Ready / Planned *(Sudah Siap Dikerjakan)*
 
-*(Epic 4 akan dijadwalkan pada siklus pengerjaan berikutnya)*
+*(Epic 5 akan dijadwalkan pada siklus pengerjaan berikutnya)*
 
 ---
 
 ## 🧊 Backlog
-
-### Epic 4 — HR Staf, Cover Manager & Student Profile 360° (`v2.4.0`)
-| ID | Tugas | Dependensi |
-| :--- | :--- | :---: |
-| `V2-015` | **Migrasi `002_v2_hr_rooms_cover` & Standar Akademik/HR:** Buat `staff_hr_profiles` (GTK Dapodik + NIY/NRG), `staff_documents`, `staff_leave_requests`, `rooms` (sinkron `asset_locations`), `subject_departments`, `teacher_cover_assignments`, plus standarisasi `majors` (Spektrum SMK), `classes` (`grade_level` eksplisit), `subjects` (`rapor_sort_order`/`weekly_jp`), & `teacher_assignments` (*team teaching* + JP). | `V2-010` |
-| `V2-016` | **Cover Manager (Guru Pengganti):** Deteksi slot mengajar guru cuti/izin, filter guru kosong serumpun, penugasan inval, & akses sementara isi jurnal/absensi di Portal Guru. | `V2-015` |
-| `V2-017` | **Student Profile 360° + *7-Day Feed*:** Rombak `/admin/student/:id` dengan *Server-Side Data Projection* (mematuhi RBAC & menyembunyikan data BK/UKS dari akun Keuangan). | `V2-010`, `V2-011` |
 
 ### Epic 5 — Pastoral, Wellbeing 3-Tier, UKS, Ekskul & Islam Terpadu (`v2.5.0`)
 | ID | Tugas | Dependensi |
