@@ -14,6 +14,7 @@ import (
 
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/database"
+	"nibasuperapps/internal/modules/shared"
 )
 
 var dbDriver string
@@ -2755,6 +2756,7 @@ func SeedSIAKADDefaults(db *sql.DB) {
 				activeYear, activeSem)
 		}
 	}
+	_ = database.SyncPeriods(context.Background(), db, shared.DetectDialect(db))
 }
 
 func seedSQLiteData(db *sql.DB) {
