@@ -9,6 +9,8 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"golang.org/x/crypto/bcrypt"
+
+	"nibasuperapps/internal/modules/hr"
 )
 
 const (
@@ -317,6 +319,16 @@ func GetTeacherProfile(db *sql.DB) echo.HandlerFunc {
 			}
 		}
 
+		coverAssignments, _ := hr.ListTeacherCoverAssignments(c.Request().Context(), db, teacherID)
+		if coverAssignments == nil {
+			coverAssignments = []hr.AffectedSlotDTO{}
+		}
+		for i := range coverAssignments {
+			if coverAssignments[i].BannerURL == "" {
+				coverAssignments[i].BannerURL = DefaultBannerForSubject("", coverAssignments[i].SubjectCode, coverAssignments[i].SubjectName)
+			}
+		}
+
 		return c.JSON(http.StatusOK, map[string]interface{}{
 			"profile": map[string]interface{}{
 				"id":     teacherID,
@@ -326,7 +338,8 @@ func GetTeacherProfile(db *sql.DB) echo.HandlerFunc {
 				"role":   role,
 				"gender": gender,
 			},
-			"assignments": assignments,
+			"assignments":       assignments,
+			"cover_assignments": coverAssignments,
 		})
 	}
 }

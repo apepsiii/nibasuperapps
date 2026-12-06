@@ -4,9 +4,12 @@ import (
 	"database/sql"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 func GetTodayEnglishQuest(db *sql.DB) echo.HandlerFunc {
@@ -177,17 +180,31 @@ func GetEnglishLeaderboard(db *sql.DB) echo.HandlerFunc {
 
 func GetEnglishProgressReport(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		month := c.QueryParam("month")
-		year := c.QueryParam("year")
-		if month == "" { month = time.Now().Format("01") }
-		if year == "" { year = time.Now().Format("2006") }
-		query := "SELECT s.id, s.name, COALESCE(c.name,''), COALESCE(st.current_streak,0), COALESCE(st.total_xp,0), COUNT(DISTINCT CASE WHEN es.status='approved' THEN es.id END), COUNT(DISTINCT es.id) FROM students s LEFT JOIN classes c ON s.class_id = c.id LEFT JOIN english_streaks st ON s.id = st.student_id LEFT JOIN english_submissions es ON s.id = es.student_id LEFT JOIN english_quests eq ON es.quest_id = eq.id AND strftime('%m', eq.date) = ? AND strftime('%Y', eq.date) = ? WHERE s.status = 'active'"
-		args := []interface{}{month, year}
+		now := time.Now()
+		monthInt := int(now.Month())
+		yearInt := now.Year()
+		if mStr := strings.TrimSpace(c.QueryParam("month")); mStr != "" {
+			mVal, mErr := strconv.Atoi(mStr)
+			if mErr != nil || mVal < 1 || mVal > 12 {
+				return c.JSON(http.StatusBadRequest, map[string]string{"message": "Parameter bulan tidak valid"})
+			}
+			monthInt = mVal
+		}
+		if yStr := strings.TrimSpace(c.QueryParam("year")); yStr != "" {
+			yVal, yErr := strconv.Atoi(yStr)
+			if yErr != nil || yVal <= 0 {
+				return c.JSON(http.StatusBadRequest, map[string]string{"message": "Parameter tahun tidak valid"})
+			}
+			yearInt = yVal
+		}
+		mStart, mEnd := shared.HalfOpenMonthRange(yearInt, time.Month(monthInt))
+		query := "SELECT s.id, s.name, COALESCE(c.name,''), COALESCE(st.current_streak,0), COALESCE(st.total_xp,0), COUNT(DISTINCT CASE WHEN eq.id IS NOT NULL AND es.status='approved' THEN es.id END), COUNT(DISTINCT CASE WHEN eq.id IS NOT NULL THEN es.id END) FROM students s LEFT JOIN classes c ON s.class_id = c.id LEFT JOIN english_streaks st ON s.id = st.student_id LEFT JOIN english_submissions es ON s.id = es.student_id LEFT JOIN english_quests eq ON es.quest_id = eq.id AND eq.date >= ? AND eq.date < ? WHERE s.status = 'active'"
+		args := []interface{}{mStart[:10], mEnd[:10]}
 		if cid := c.QueryParam("class_id"); cid != "" {
 			query += " AND s.class_id = ?"
 			args = append(args, cid)
 		}
-		query += " GROUP BY s.id ORDER BY COUNT(DISTINCT CASE WHEN es.status='approved' THEN es.id END) DESC"
+		query += " GROUP BY s.id, s.name, c.name, st.current_streak, st.total_xp ORDER BY COUNT(DISTINCT CASE WHEN eq.id IS NOT NULL AND es.status='approved' THEN es.id END) DESC"
 		rows, err := db.Query(query, args...)
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Terjadi kesalahan server"})

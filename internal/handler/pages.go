@@ -4,10 +4,13 @@ import (
 	"database/sql"
 	"html/template"
 	"net/http"
+	"time"
 
 	"github.com/labstack/echo/v4"
 
 	"nibasuperapps/internal/config"
+	"nibasuperapps/internal/modules/shared"
+	"nibasuperapps/internal/modules/students"
 	"nibasuperapps/pkg/qrcode"
 )
 
@@ -105,8 +108,8 @@ func StudentProfile(db *sql.DB) echo.HandlerFunc {
 
 		// Calculate points (dual track + legacy)
 		var achPts, violPts, legacyPts, englishXP int
-		_ = db.QueryRow(`SELECT COALESCE(SUM(points), 0) FROM student_achievement_points WHERE student_id = ?`, s.ID).Scan(&achPts)
-		_ = db.QueryRow(`SELECT COALESCE(SUM(points), 0) FROM student_violation_points WHERE student_id = ?`, s.ID).Scan(&violPts)
+		_ = db.QueryRow(`SELECT COALESCE(SUM(points), 0) FROM student_achievement_points WHERE student_id = ? AND deleted_at IS NULL`, s.ID).Scan(&achPts)
+		_ = db.QueryRow(`SELECT COALESCE(SUM(points), 0) FROM student_violation_points WHERE student_id = ? AND deleted_at IS NULL`, s.ID).Scan(&violPts)
 		_ = db.QueryRow(`SELECT COALESCE(SUM(points_change), 0) FROM student_points WHERE student_id = ?`, s.ID).Scan(&legacyPts)
 		_ = db.QueryRow(`SELECT COALESCE(total_xp, 0) FROM english_streaks WHERE student_id = ?`, s.ID).Scan(&englishXP)
 
@@ -115,7 +118,11 @@ func StudentProfile(db *sql.DB) echo.HandlerFunc {
 			totalPts = achPts - violPts
 		}
 
-		// Calculate attendance stats this month
+		// Calculate attendance stats this month using SARGable half-open date range
+		now := time.Now()
+		monthStartFull, monthEndFull := shared.HalfOpenMonthRange(now.Year(), now.Month())
+		monthStart := monthStartFull[:10]
+		monthEnd := monthEndFull[:10]
 		var presentDays, lateDays, permDays, sickDays, alphaDays int
 		_ = db.QueryRow(`
 			SELECT 
@@ -125,8 +132,8 @@ func StudentProfile(db *sql.DB) echo.HandlerFunc {
 				COALESCE(COUNT(CASE WHEN status LIKE 'Sakit%' THEN 1 END), 0),
 				COALESCE(COUNT(CASE WHEN status = 'Alpha' THEN 1 END), 0)
 			FROM attendance_logs
-			WHERE (student_id = ? OR rfid_uid = ?) AND strftime('%Y-%m', date) = strftime('%Y-%m', 'now')
-		`, s.ID, s.RFID).Scan(&presentDays, &lateDays, &permDays, &sickDays, &alphaDays)
+			WHERE (student_id = ? OR rfid_uid = ?) AND date >= ? AND date < ?
+		`, s.ID, s.RFID, monthStart, monthEnd).Scan(&presentDays, &lateDays, &permDays, &sickDays, &alphaDays)
 
 		totalAttended := presentDays + lateDays
 		totalAbsent := permDays + sickDays + alphaDays
@@ -139,10 +146,19 @@ func StudentProfile(db *sql.DB) echo.HandlerFunc {
 		// Generate QR card image
 		qrImage, _ := qrcode.GenerateStudentCard(config.GetDomain(), s.RFID, s.ID, s.NIS, s.Name, s.ClassName)
 
+		username, _ := c.Get("user").(string)
+		if username == "" {
+			username = "Admin"
+		}
+		roleName, _ := c.Get("role").(string)
+		if roleName == "" {
+			roleName = "Administrator"
+		}
+
 		data := map[string]interface{}{
 			"PageTitle":       "Detail Siswa - " + s.Name,
-			"Username":        "Admin",
-			"Role":            "Administrator",
+			"Username":        username,
+			"Role":            roleName,
 			"ID":              s.ID,
 			"Name":            s.Name,
 			"NIS":             s.NIS,
@@ -166,6 +182,15 @@ func StudentProfile(db *sql.DB) echo.HandlerFunc {
 			"AlphaDays":       alphaDays,
 			"TotalAbsentDays": totalAbsent,
 			"QRImage":         template.URL(qrImage),
+			"Profile360": students.Profile360Bundle{
+				Permissions: students.Profile360Permissions{
+					CanViewBukuInduk:  true,
+					CanPrintBukuInduk: true,
+					CanViewAttendance: true,
+					CanViewPastoral:   true,
+					CanResetPoints:    true,
+				},
+			},
 		}
 
 		return c.Render(http.StatusOK, "student_detail.html", data)

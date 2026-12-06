@@ -4,10 +4,13 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 type Holiday struct {
@@ -32,13 +35,19 @@ func GetHolidays(db *sql.DB) echo.HandlerFunc {
 		query := "SELECT id, date, name, type, description FROM holidays WHERE 1=1"
 		var args []interface{}
 
-		if year != "" {
-			query += " AND strftime('%Y', date) = ?"
-			args = append(args, year)
-		}
-		if month != "" {
-			query += " AND strftime('%m', date) = ?"
-			args = append(args, month)
+		if year != "" && month != "" {
+			if yInt, errY := strconv.Atoi(year); errY == nil {
+				if mInt, errM := strconv.Atoi(month); errM == nil && mInt >= 1 && mInt <= 12 {
+					mStart, mEnd := shared.HalfOpenMonthRange(yInt, time.Month(mInt))
+					query += " AND date >= ? AND date < ?"
+					args = append(args, mStart[:10], mEnd[:10])
+				}
+			}
+		} else if year != "" {
+			if yInt, errY := strconv.Atoi(year); errY == nil {
+				query += " AND date >= ? AND date < ?"
+				args = append(args, fmt.Sprintf("%04d-01-01", yInt), fmt.Sprintf("%04d-01-01", yInt+1))
+			}
 		}
 
 		query += " ORDER BY date ASC"
@@ -142,15 +151,43 @@ func GetSchoolSettings(db *sql.DB) echo.HandlerFunc {
 
 func UpdateSchoolSettings(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		var body map[string]string
+		var body map[string]interface{}
 		if err := c.Bind(&body); err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Invalid input"})
 		}
 
-		for k, v := range body {
+		for k, rawV := range body {
+			var v string
+			switch val := rawV.(type) {
+			case string:
+				v = val
+			case []interface{}:
+				parts := make([]string, 0, len(val))
+				for _, item := range val {
+					parts = append(parts, strings.TrimSpace(fmt.Sprint(item)))
+				}
+				v = strings.Join(parts, ",")
+			default:
+				v = fmt.Sprint(val)
+			}
+
 			_, err := db.Exec("INSERT INTO school_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value", k, v)
 			if err != nil {
 				return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
+			}
+
+			if k == "work_days" {
+				active := make(map[string]bool)
+				for _, tok := range strings.Split(v, ",") {
+					active[strings.TrimSpace(tok)] = true
+				}
+				for day := 1; day <= 7; day++ {
+					isWork := 0
+					if active[fmt.Sprintf("%d", day)] {
+						isWork = 1
+					}
+					_, _ = db.Exec(`UPDATE school_work_days SET is_work_day = ? WHERE day_of_week = ?`, isWork, day)
+				}
 			}
 		}
 
@@ -237,10 +274,11 @@ func GetWorkingDaysInMonth(db *sql.DB, year int, month time.Month) (int, error) 
 }
 
 func GetHolidaysForMonth(db *sql.DB, year int, month time.Month) (map[int]string, error) {
+	mStart, mEnd := shared.HalfOpenMonthRange(year, month)
 	query := `SELECT date, description FROM holidays 
-	          WHERE strftime('%Y', date) = ? AND strftime('%m', date) = ?`
+	          WHERE date >= ? AND date < ?`
 
-	rows, err := db.Query(query, year, month)
+	rows, err := db.Query(query, mStart[:10], mEnd[:10])
 	if err != nil {
 		return nil, err
 	}

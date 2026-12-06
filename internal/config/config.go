@@ -7,6 +7,8 @@ import (
 	"regexp"
 
 	"gopkg.in/yaml.v3"
+
+	"nibasuperapps/internal/version"
 )
 
 type AppConfig struct {
@@ -55,8 +57,9 @@ type AuthConfig struct {
 	AdminUser     string `yaml:"admin_user"`
 	AdminPass     string `yaml:"admin_password"`
 	CookieName    string `yaml:"cookie_name"`
-	SecretKey     string `yaml:"secret_key"`
-	WebhookSecret string `yaml:"webhook_secret"`
+	SecretKey              string `yaml:"secret_key"`
+	WebhookSecret          string `yaml:"webhook_secret"`
+	WellbeingEncryptionKey string `yaml:"wellbeing_encryption_key"`
 }
 
 var (
@@ -103,7 +106,7 @@ func Load(yamlData ...[]byte) error {
 		return err
 	}
 
-	AppVersion = getEnv("APP_VERSION", "v2.1.0")
+	AppVersion = version.String()
 	return nil
 }
 
@@ -128,7 +131,7 @@ func InitConfig() error {
 		return err
 	}
 
-	AppVersion = getEnv("APP_VERSION", "v1.3.0")
+	AppVersion = version.String()
 
 	return nil
 }
@@ -249,6 +252,19 @@ func GetWebhookSecret() string {
 		return config.Auth.WebhookSecret
 	}
 	return getEnv("WEBHOOK_SECRET", "")
+}
+
+// GetWellbeingEncryptionKey returns the 32-byte key (hex or base64) used for
+// AES-256-GCM at-rest encryption of Tier 3 Wellbeing safeguarding notes.
+// Env WELLBEING_ENCRYPTION_KEY takes precedence over config.yaml.
+func GetWellbeingEncryptionKey() string {
+	if envKey := os.Getenv("WELLBEING_ENCRYPTION_KEY"); envKey != "" {
+		return envKey
+	}
+	if config != nil && config.Auth.WellbeingEncryptionKey != "" {
+		return config.Auth.WellbeingEncryptionKey
+	}
+	return ""
 }
 
 func GetUploadPath() string {

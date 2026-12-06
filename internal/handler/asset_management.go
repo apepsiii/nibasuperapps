@@ -1,16 +1,21 @@
 package handler
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
 	qrcode "github.com/skip2/go-qrcode"
 
 	"nibasuperapps/internal/models"
+	v2Finance "nibasuperapps/internal/modules/finance"
+	"nibasuperapps/internal/modules/shared"
 )
 
 // =====================
@@ -238,9 +243,13 @@ func AddAsset(db *sql.DB) echo.HandlerFunc {
 		// Generate QR code content
 		qrContent := fmt.Sprintf("ASSET:%s", inventoryCode)
 
-		purchasePrice, _ := strconv.ParseFloat(purchasePriceStr, 64)
+		purchasePriceFloat, _ := strconv.ParseFloat(strings.TrimSpace(purchasePriceStr), 64)
+		purchasePrice := int64(math.Round(purchasePriceFloat))
+		if purchasePrice < 0 {
+			purchasePrice = 0
+		}
 		quantity, _ := strconv.Atoi(quantityStr)
-		if quantity == 0 {
+		if quantity <= 0 {
 			quantity = 1
 		}
 
@@ -262,29 +271,66 @@ func AddAsset(db *sql.DB) echo.HandlerFunc {
 		}
 
 		var createdBy *int
+		if uid, ok := c.Get("user_id").(int); ok && uid > 0 {
+			createdBy = &uid
+		}
+		recordedBy, _ := c.Get("user").(string)
+		if recordedBy == "" {
+			recordedBy = "Sarpras"
+		}
+		payMethod := c.FormValue("payment_method")
+		expDateStr := time.Now().Format("2006-01-02")
+		if acquisitionDate != nil {
+			expDateStr = acquisitionDate.Format("2006-01-02")
+		}
 
-		result, err := db.Exec(`
-			INSERT INTO assets (
-				inventory_code, qr_code, category_id, name, specification, brand, 
-				serial_number, acquisition_year, acquisition_date, purchase_price,
-				funding_source_id, location_id, pic_staff_id, condition, quantity, 
-				unit, notes, photo_url, is_borrowable, created_at, created_by
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		`, inventoryCode, qrContent, categoryID, name, specification, brand,
-			serialNumber, acquisitionYear, acquisitionDate, purchasePrice,
-			fundingSourceID, locationID, picStaffID, condition, quantity,
-			unit, notes, photoURL, isBorrowable, time.Now(), createdBy)
+		var assetID int64
+		var financeExpenseID *int64
+		err := shared.WithTx(c.Request().Context(), db, func(ctx context.Context, tx *sql.Tx) error {
+			var expID sql.NullInt64
+			if purchasePrice > 0 {
+				totalCost := purchasePrice * int64(quantity)
+				desc := fmt.Sprintf("Pengadaan Aset %s (%s x%d)", name, inventoryCode, quantity)
+				newExpID, _, expErr := v2Finance.RecordSarprasExpenseTx(
+					ctx, tx, "Pengadaan Aset Sarpras", "5103", "Belanja Pengadaan Aset Sarpras",
+					totalCost, payMethod, expDateStr, desc, recordedBy,
+				)
+				if expErr != nil {
+					return expErr
+				}
+				if newExpID > 0 {
+					expID = sql.NullInt64{Int64: newExpID, Valid: true}
+					financeExpenseID = &newExpID
+				}
+			}
+
+			result, insErr := tx.ExecContext(ctx, `
+				INSERT INTO assets (
+					inventory_code, qr_code, category_id, name, specification, brand, 
+					serial_number, acquisition_year, acquisition_date, purchase_price,
+					funding_source_id, location_id, pic_staff_id, condition, quantity, 
+					unit, notes, photo_url, is_borrowable, finance_expense_id, created_at, created_by
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			`, inventoryCode, qrContent, categoryID, name, specification, brand,
+				serialNumber, acquisitionYear, acquisitionDate, purchasePrice,
+				fundingSourceID, locationID, picStaffID, condition, quantity,
+				unit, notes, photoURL, isBorrowable, expID, time.Now(), createdBy)
+			if insErr != nil {
+				return insErr
+			}
+			assetID, _ = result.LastInsertId()
+			return nil
+		})
 
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Terjadi kesalahan server"})
 		}
 
-		assetID, _ := result.LastInsertId()
-
 		return c.JSON(http.StatusOK, map[string]interface{}{
-			"message":        "Asset added successfully",
-			"id":             assetID,
-			"inventory_code": inventoryCode,
+			"message":            "Asset added successfully",
+			"id":                 assetID,
+			"inventory_code":     inventoryCode,
+			"finance_expense_id": financeExpenseID,
 		})
 	}
 }
@@ -334,7 +380,11 @@ func UpdateAsset(db *sql.DB) echo.HandlerFunc {
 		}
 
 		acquisitionYear, _ := strconv.Atoi(acquisitionYearStr)
-		purchasePrice, _ := strconv.ParseFloat(purchasePriceStr, 64)
+		purchasePriceFloat, _ := strconv.ParseFloat(strings.TrimSpace(purchasePriceStr), 64)
+		purchasePrice := int64(math.Round(purchasePriceFloat))
+		if purchasePrice < 0 {
+			purchasePrice = 0
+		}
 		quantity, _ := strconv.Atoi(quantityStr)
 
 		isBorrowable := 0
@@ -467,12 +517,12 @@ func ScanAssetQRCode(db *sql.DB) echo.HandlerFunc {
 func GetAssetStats(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		var stats struct {
-			TotalAssets      int     `json:"total_assets"`
-			TotalValue       float64 `json:"total_value"`
-			GoodCondition    int     `json:"good_condition"`
-			NeedsRepair      int     `json:"needs_repair"`
-			ActiveBorrowings int     `json:"active_borrowings"`
-			OpenTickets      int     `json:"open_tickets"`
+			TotalAssets      int   `json:"total_assets"`
+			TotalValue       int64 `json:"total_value"`
+			GoodCondition    int   `json:"good_condition"`
+			NeedsRepair      int   `json:"needs_repair"`
+			ActiveBorrowings int   `json:"active_borrowings"`
+			OpenTickets      int   `json:"open_tickets"`
 		}
 
 		db.QueryRow("SELECT COUNT(*) FROM assets").Scan(&stats.TotalAssets)

@@ -17,14 +17,21 @@ func NewWhatsAppService(db *sql.DB) *WhatsAppService {
 }
 
 func (s *WhatsAppService) GetSettings() map[string]string {
-	rows, _ := s.db.Query("SELECT setting_key, setting_value FROM attendance_settings")
+	settings := make(map[string]string)
+	if s == nil || s.db == nil {
+		return settings
+	}
+	rows, err := s.db.Query("SELECT setting_key, setting_value FROM attendance_settings")
+	if err != nil || rows == nil {
+		return settings
+	}
 	defer rows.Close()
 
-	settings := make(map[string]string)
 	for rows.Next() {
 		var k, v string
-		rows.Scan(&k, &v)
-		settings[k] = v
+		if err := rows.Scan(&k, &v); err == nil {
+			settings[k] = v
+		}
 	}
 	return settings
 }

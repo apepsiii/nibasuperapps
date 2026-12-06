@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 // ManualStaffAttendance handles manual attendance recording for teachers and staff.
@@ -53,9 +55,9 @@ func ManualStaffAttendance(db *sql.DB) echo.HandlerFunc {
 			timestamp = now.Format("2006-01-02 15:04:05")
 		}
 
-		// 3. Insert Log into attendance_logs
+		// 3. Insert Log into attendance_logs (write strict staff_id)
 		_, err = db.Exec(`
-			INSERT INTO attendance_logs (student_id, rfid_uid, user_name, user_type, status, method, timestamp, date, note)
+			INSERT INTO attendance_logs (staff_id, rfid_uid, user_name, user_type, status, method, timestamp, date, note)
 			VALUES (?, ?, ?, 'Staff', ?, 'MANUAL', ?, ?, ?)`,
 			staffID, rfid, name, status, timestamp, dateStr, note)
 		if err != nil {
@@ -97,19 +99,21 @@ func ExportStaffAttendance(db *sql.DB) echo.HandlerFunc {
 				ORDER BY s.name ASC, al.timestamp ASC`
 			args = append(args, date)
 		} else {
-			// Ensure two-digit month
-			if len(month) == 1 {
-				month = "0" + month
+			mInt, mErr := strconv.Atoi(month)
+			yInt, yErr := strconv.Atoi(year)
+			if mErr != nil || yErr != nil || mInt < 1 || mInt > 12 || yInt <= 0 {
+				return c.String(http.StatusBadRequest, "Parameter bulan/tahun tidak valid")
 			}
+			mStart, mEnd := shared.HalfOpenMonthRange(yInt, time.Month(mInt))
 			query = `
 				SELECT s.nip, s.name, s.role, al.date, al.status, al.method, al.timestamp, COALESCE(al.note, '')
 				FROM attendance_logs al
-				JOIN staff s ON ((al.rfid_uid != '' AND al.rfid_uid = s.rfid_uid) OR al.user_name = s.name)
+				JOIN staff s ON ((al.staff_id > 0 AND al.staff_id = s.id) OR (al.rfid_uid != '' AND al.rfid_uid = s.rfid_uid) OR al.user_name = s.name)
 				WHERE al.user_type = 'Staff'
-				  AND strftime('%m', al.date) = ?
-				  AND strftime('%Y', al.date) = ?
+				  AND al.date >= ?
+				  AND al.date < ?
 				ORDER BY al.date ASC, s.name ASC, al.timestamp ASC`
-			args = append(args, month, year)
+			args = append(args, mStart[:10], mEnd[:10])
 		}
 
 		rows, err := db.Query(query, args...)

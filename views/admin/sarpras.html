@@ -471,7 +471,7 @@
                     </td>
                     <td class="px-4 py-3">
                         <div class="text-xs text-zinc-800 dark:text-zinc-200">{{if .ReporterName}}{{.ReporterName}}{{else}}-{{end}}</div>
-                        <div class="text-[11px] font-mono text-zinc-500">{{if .Cost}}Biaya: Rp {{printf "%.0f" .Cost}}{{else}}Biaya: -{{end}}</div>
+                        <div class="text-[11px] font-mono text-zinc-500">{{if .Cost}}Biaya: Rp {{printf "%d" .Cost}}{{else}}Biaya: -{{end}}</div>
                     </td>
                     <td class="px-4 py-3">
                         {{if eq .Status "open"}}

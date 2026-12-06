@@ -1,0 +1,189 @@
+{{template "admin_head" .}}
+<div class="space-y-6" data-student-id="{{.StudentID}}">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+        <div>
+            <div class="flex items-center gap-2">
+                <a href="/admin/finance?tab=invoices" class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800">← Kembali</a>
+                <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100" id="detStuName">{{.StudentName}}</h1>
+            </div>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1" id="detStuMeta">Memuat profil keuangan siswa...</p>
+        </div>
+        <button type="button" onclick="loadStudentFinanceDetail()" class="px-3.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-semibold">Refresh</button>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+            <div class="text-[11px] font-semibold uppercase text-zinc-500">Total Tagihan (Net)</div>
+            <div class="text-lg font-bold mt-1 font-mono" id="sumTotalNet">Rp 0</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+            <div class="text-[11px] font-semibold uppercase text-zinc-500">Total Terbayar</div>
+            <div class="text-lg font-bold mt-1 font-mono text-emerald-600 dark:text-emerald-400" id="sumTotalPaid">Rp 0</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+            <div class="text-[11px] font-semibold uppercase text-zinc-500">Sisa Tunggakan</div>
+            <div class="text-lg font-bold mt-1 font-mono text-rose-600 dark:text-rose-400" id="sumTotalRem">Rp 0</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+            <div class="text-[11px] font-semibold uppercase text-zinc-500">Saldo Tabungan</div>
+            <div class="text-lg font-bold mt-1 font-mono text-sky-600 dark:text-sky-400" id="sumSavings">Rp 0</div>
+        </div>
+    </div>
+
+    <!-- Daftar Tagihan Lintas Tahun Ajaran -->
+    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+        <div class="p-4 border-b border-zinc-200/80 dark:border-zinc-800">
+            <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Rincian Tagihan Lintas Tahun Ajaran &amp; Kelas</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                    <tr>
+                        <th class="px-3 py-2.5">No. Ref</th>
+                        <th class="px-3 py-2.5">TA &amp; Kelas</th>
+                        <th class="px-3 py-2.5">Tagihan</th>
+                        <th class="px-3 py-2.5 text-right">Gross</th>
+                        <th class="px-3 py-2.5 text-right">Diskon</th>
+                        <th class="px-3 py-2.5 text-right">Net</th>
+                        <th class="px-3 py-2.5 text-right">Terbayar</th>
+                        <th class="px-3 py-2.5 text-right">Sisa</th>
+                        <th class="px-3 py-2.5 text-center">Status</th>
+                        <th class="px-3 py-2.5 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="detInvoicesBody" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Riwayat Cicilan & Kwitansi -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+            <div class="p-4 border-b border-zinc-200/80 dark:border-zinc-800">
+                <h2 class="text-sm font-bold">Riwayat Cicilan &amp; Kwitansi</h2>
+            </div>
+            <div class="overflow-x-auto max-h-80">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                        <tr><th class="px-3 py-2">Kwitansi</th><th class="px-3 py-2">Tagihan</th><th class="px-3 py-2 text-right">Dibayar</th><th class="px-3 py-2 text-right">Cetak</th></tr>
+                    </thead>
+                    <tbody id="detPaymentsBody" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+            <div class="p-4 border-b border-zinc-200/80 dark:border-zinc-800">
+                <h2 class="text-sm font-bold">Mutasi Tabungan Siswa</h2>
+            </div>
+            <div class="overflow-x-auto max-h-80">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                        <tr><th class="px-3 py-2">No. Tx</th><th class="px-3 py-2">Jenis</th><th class="px-3 py-2 text-right">Nominal</th><th class="px-3 py-2 text-right">Saldo</th></tr>
+                    </thead>
+                    <tbody id="detSavingsBody" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const detStudentID = {{.StudentID}};
+    const rp = v => 'Rp ' + Number(v || 0).toLocaleString('id-ID');
+
+    async function loadStudentFinanceDetail() {
+        const res = await fetch(`/admin/finance/student/${detStudentID}/json`);
+        const json = await res.json();
+        if (!res.ok) return;
+        const st = json.student;
+        const sum = json.summary;
+        document.getElementById('detStuName').textContent = st.name;
+        document.getElementById('detStuMeta').textContent = `NIS: ${st.nis || '-'} · Kelas Saat Ini: ${st.class_name || '-'} · WA Ortu: ${st.parent_phone || '-'}`;
+        document.getElementById('sumTotalNet').textContent = rp(sum.total_net);
+        document.getElementById('sumTotalPaid').textContent = rp(sum.total_paid);
+        document.getElementById('sumTotalRem').textContent = rp(sum.total_remaining);
+        document.getElementById('sumSavings').textContent = rp(sum.savings_balance);
+
+        const invs = json.invoices || [];
+        document.getElementById('detInvoicesBody').innerHTML = invs.length ? invs.map(i => {
+            const rem = i.amount - i.paid_amount;
+            const badge = i.status === 'paid' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : (i.status === 'partial' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300');
+            return `<tr>
+                <td class="px-3 py-2 font-mono text-[11px]">${i.invoice_no || '-'}</td>
+                <td class="px-3 py-2">${i.academic_year}<div class="text-[10px] text-zinc-400">${i.class_name || '-'}</div></td>
+                <td class="px-3 py-2 font-semibold">${i.fee_type_name} (${i.period})${i.allow_partial ? ' <span class="text-[10px] text-emerald-600">[Cicil]</span>' : ''}</td>
+                <td class="px-3 py-2 text-right font-mono">${rp(i.gross_amount)}</td>
+                <td class="px-3 py-2 text-right font-mono text-emerald-600">${i.discount_amount > 0 ? '-' + rp(i.discount_amount) : '-'}</td>
+                <td class="px-3 py-2 text-right font-mono font-semibold">${rp(i.amount)}</td>
+                <td class="px-3 py-2 text-right font-mono">${rp(i.paid_amount)}</td>
+                <td class="px-3 py-2 text-right font-mono font-bold text-rose-600">${rp(rem)}</td>
+                <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badge}">${i.status}</span></td>
+                <td class="px-3 py-2 text-right space-x-1 whitespace-nowrap">
+                    ${i.status !== 'paid' ? `<button type="button" onclick="quickPayInvoice(${i.id}, ${rem}, ${i.allow_partial})" class="px-2.5 py-1 rounded bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-[11px] font-semibold">Bayar</button>` : ''}
+                    ${i.status !== 'paid' ? `<button type="button" onclick="remindWA(${i.id})" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[11px]">WA</button>` : ''}
+                </td>
+            </tr>`;
+        }).join('') : '<tr><td colspan="10" class="px-4 py-8 text-center text-zinc-400">Belum ada tagihan untuk siswa ini.</td></tr>';
+
+        const pays = json.payments || [];
+        document.getElementById('detPaymentsBody').innerHTML = pays.length ? pays.map(p => `
+            <tr>
+                <td class="px-3 py-2 font-mono text-[11px]">${p.receipt_no}${p.is_voided ? ' <span class="text-rose-600 font-bold">(VOID)</span>' : ''}</td>
+                <td class="px-3 py-2">${p.fee_type_name} (${p.period}) · <span class="text-zinc-500">Cicilan ke-${p.installment_no}</span></td>
+                <td class="px-3 py-2 text-right font-mono font-semibold">${rp(p.amount)}</td>
+                <td class="px-3 py-2 text-right"><a href="/admin/finance/receipt/${encodeURIComponent(p.receipt_no)}" target="_blank" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[11px]">A4/2</a></td>
+            </tr>`).join('') : '<tr><td colspan="4" class="px-3 py-6 text-center text-zinc-400">Belum ada riwayat pembayaran.</td></tr>';
+
+        const muts = json.savings_mutations || [];
+        document.getElementById('detSavingsBody').innerHTML = muts.length ? muts.map(m => `
+            <tr>
+                <td class="px-3 py-2 font-mono text-[11px]">${m.tx_no}<div class="text-[10px] text-zinc-400">${m.note || '-'}</div></td>
+                <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${m.tx_type === 'deposit' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${m.tx_type}</span></td>
+                <td class="px-3 py-2 text-right font-mono">${rp(m.amount)}</td>
+                <td class="px-3 py-2 text-right font-mono font-semibold">${rp(m.balance_after)}</td>
+            </tr>`).join('') : '<tr><td colspan="4" class="px-3 py-6 text-center text-zinc-400">Belum ada mutasi tabungan.</td></tr>';
+    }
+
+    async function quickPayInvoice(invID, rem, allowPartial) {
+        const { value: val } = await Swal.fire({
+            title: 'Catat Pembayaran',
+            html: `<div class="space-y-2 text-left text-xs">
+                <label class="block font-semibold">Nominal Bayar (Sisa: ${rp(rem)})</label>
+                <input id="swal-det-amt" type="text" inputmode="numeric" oninput="this.value=this.value.replace(/\\D/g,'').replace(/\\B(?=(\\d{3})+(?!\\d))/g,'.')" class="swal2-input w-full m-0 font-mono" value="${Number(rem).toLocaleString('id-ID')}" ${!allowPartial ? 'readonly' : ''}>
+                <label class="block font-semibold mt-2">Metode</label>
+                <select id="swal-det-method" class="swal2-select w-full m-0"><option value="cash">Tunai</option><option value="transfer">Transfer</option><option value="qris">QRIS</option></select>
+            </div>`,
+            showCancelButton: true,
+            confirmButtonText: 'Bayar & Cetak A4/2',
+            preConfirm: () => ({
+                amount: parseFloat((document.getElementById('swal-det-amt').value || '0').replace(/\./g, '')),
+                method: document.getElementById('swal-det-method').value
+            })
+        });
+        if (!val || val.amount <= 0) return;
+        const res = await fetch('/admin/finance/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ student_id: detStudentID, method: val.method, items: [{ invoice_id: invID, amount: val.amount }] })
+        });
+        const json = await res.json();
+        if (res.ok) {
+            window.open(`/admin/finance/receipt/${encodeURIComponent(json.receipt_no)}`, '_blank');
+            loadStudentFinanceDetail();
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal memproses pembayaran', 'error');
+        }
+    }
+
+    async function remindWA(invID) {
+        const res = await fetch(`/admin/finance/invoices/${invID}/remind-wa`, { method: 'POST' });
+        const json = await res.json();
+        Swal.fire(res.ok ? 'Terkirim' : 'Gagal', json.message || '', res.ok ? 'success' : 'error');
+    }
+
+    document.addEventListener('DOMContentLoaded', loadStudentFinanceDetail);
+</script>
+{{template "admin_footer" .}}

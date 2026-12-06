@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Orang Tua / Wali — SMK NIBA</title>
+    <script>
+        (function () {
+            const t = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', t);
+            if (t === 'dark') document.documentElement.classList.add('dark');
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: ['class', '[data-theme="dark"]'] };</script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="min-h-screen bg-[#fafafa] dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 pb-20">
+    <div class="max-w-3xl mx-auto min-h-screen flex flex-col">
+        <!-- Header Card (Electric Violet gradient) -->
+        <header class="p-6 text-white rounded-b-3xl shadow-md space-y-4" style="background: linear-gradient(135deg, #1A0B2E 0%, #2E1065 60%, #4C1D95 100%);">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider text-purple-300 font-semibold">Portal Wali Murid</p>
+                    <h1 id="parentNameLabel" class="text-lg font-bold text-white">Memuat...</h1>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openPinModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-purple-100 text-[11px] font-semibold">PIN</button>
+                    <button type="button" onclick="toggleTheme()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-purple-100" aria-label="Tema">
+                        <i data-lucide="moon" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="logoutParent()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-[11px] font-semibold">Keluar</button>
+                </div>
+            </div>
+
+            <!-- Multi-Child Switcher -->
+            <div id="childrenBar" class="flex flex-wrap gap-2"></div>
+
+            <!-- KPI Summary -->
+            <div class="grid grid-cols-3 gap-2.5 pt-1">
+                <div class="rounded-xl bg-white/10 border border-white/15 p-3">
+                    <div class="text-[10px] text-purple-200 uppercase">Hadir (30h)</div>
+                    <div id="kpiPresent" class="text-lg font-bold font-mono text-white mt-0.5">0</div>
+                </div>
+                <div class="rounded-xl bg-white/10 border border-white/15 p-3">
+                    <div class="text-[10px] text-purple-200 uppercase">Terlambat / Alpa</div>
+                    <div id="kpiLateAlpha" class="text-lg font-bold font-mono text-amber-300 mt-0.5">0 / 0</div>
+                </div>
+                <div class="rounded-xl bg-white/10 border border-white/15 p-3">
+                    <div class="text-[10px] text-purple-200 uppercase">Tunggakan</div>
+                    <div id="kpiUnpaid" class="text-sm font-bold font-mono text-emerald-300 mt-1">Rp 0</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Nav Tabs -->
+        <nav class="px-4 mt-4 flex gap-1.5 overflow-x-auto">
+            <button type="button" onclick="switchParentTab('overview')" id="ptab-overview" class="ptab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900">Ringkasan</button>
+            <button type="button" onclick="switchParentTab('finance')" id="ptab-finance" class="ptab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">Tagihan &amp; Bayar</button>
+            <button type="button" onclick="switchParentTab('booking')" id="ptab-booking" class="ptab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">Konsultasi Guru</button>
+            <button type="button" onclick="switchParentTab('inbox')" id="ptab-inbox" class="ptab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">Pengumuman</button>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="p-4 space-y-4 flex-1">
+            <section id="psec-overview" class="psec space-y-4">
+                <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-4 space-y-2.5">
+                    <h2 class="text-sm font-bold">Presensi Gerbang Terbaru</h2>
+                    <div id="attLogList" class="space-y-1.5 text-xs"></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-4 space-y-2.5">
+                        <h2 class="text-sm font-bold">Rapor Resmi Terbit</h2>
+                        <div id="reportCardList" class="space-y-2 text-xs"></div>
+                    </div>
+                    <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-4 space-y-2.5">
+                        <h2 class="text-sm font-bold">Progres Tahfidz Terbaru</h2>
+                        <div id="tahfidzList" class="space-y-2 text-xs"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="psec-finance" class="psec hidden space-y-4">
+                <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-bold">Daftar Tagihan Sekolah</h2>
+                            <p class="text-[11px] text-zinc-500">Pilih tagihan belum lunas untuk checkout QRIS atau Virtual Account.</p>
+                        </div>
+                        <button type="button" onclick="checkoutSelectedInvoices()" class="px-3.5 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-xs font-semibold">
+                            Bayar Online (VA / QRIS)
+                        </button>
+                    </div>
+                    <div id="invoiceList" class="space-y-2 text-xs"></div>
+                </div>
+            </section>
+
+            <section id="psec-booking" class="psec hidden space-y-4">
+                <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-bold">Parents' Evening &amp; Jadwal Konsultasi</h2>
+                            <p class="text-[11px] text-zinc-500">Pesan slot waktu tatap muka dengan wali kelas atau guru BK.</p>
+                        </div>
+                        <button type="button" onclick="loadParentBookings()" class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-semibold">Muat Ulang</button>
+                    </div>
+                    <div id="bookingList" class="space-y-2 text-xs"></div>
+                </div>
+            </section>
+
+            <section id="psec-inbox" class="psec hidden space-y-4">
+                <div class="bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+                    <h2 class="text-sm font-bold">Pengumuman &amp; Informasi Sekolah</h2>
+                    <div id="inboxList" class="space-y-2 text-xs"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            function readCsrfCookie() {
+                const prefix = 'csrf_token=';
+                for (const p of document.cookie.split(';')) {
+                    const s = p.trim();
+                    if (s.startsWith(prefix)) return decodeURIComponent(s.slice(prefix.length));
+                }
+                return '';
+            }
+            const origFetch = window.fetch;
+            window.fetch = function (url, opts) {
+                opts = opts || {};
+                const m = (opts.method || 'GET').toUpperCase();
+                if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') {
+                    opts.headers = Object.assign({}, opts.headers || {}, { 'X-CSRF-Token': readCsrfCookie() });
+                }
+                return origFetch(url, opts);
+            };
+        })();
+
+        let parentData = null;
+
+        function toggleTheme() {
+            const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            localStorage.setItem('theme', cur);
+            document.documentElement.setAttribute('data-theme', cur);
+            document.documentElement.classList.toggle('dark', cur === 'dark');
+        }
+
+        function escHtml(s) {
+            return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function rp(v) { return 'Rp ' + Number(v || 0).toLocaleString('id-ID'); }
+
+        function switchParentTab(tab) {
+            document.querySelectorAll('.psec').forEach(el => el.classList.add('hidden'));
+            const sec = document.getElementById('psec-' + tab);
+            if (sec) sec.classList.remove('hidden');
+            document.querySelectorAll('.ptab-btn').forEach(b => {
+                b.className = 'ptab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800';
+            });
+            const act = document.getElementById('ptab-' + tab);
+            if (act) act.className = 'ptab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900';
+            if (tab === 'booking') loadParentBookings();
+        }
+
+        async function loadOverview(studentID) {
+            const url = studentID ? '/api/parent/overview?student_id=' + studentID : '/api/parent/overview';
+            const res = await fetch(url);
+            if (res.status === 401) { window.location.href = '/parent/login'; return; }
+            const json = await res.json();
+            if (!res.ok || !json.data) return;
+            parentData = json.data;
+            renderOverview();
+        }
+
+        function renderOverview() {
+            const d = parentData;
+            document.getElementById('parentNameLabel').textContent = d.parent_name || d.parent_phone;
+            document.getElementById('kpiPresent').textContent = d.attendance_stats.present_30d || 0;
+            document.getElementById('kpiLateAlpha').textContent = `${d.attendance_stats.late_30d || 0} / ${d.attendance_stats.alpha_30d || 0}`;
+            document.getElementById('kpiUnpaid').textContent = rp(d.unpaid_total);
+
+            document.getElementById('childrenBar').innerHTML = (d.children || []).map(ch => {
+                const active = ch.id === d.active_student_id;
+                return `<button type="button" onclick="switchChild(${ch.id})" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${active ? 'bg-white text-purple-950 border-white' : 'bg-white/10 text-purple-100 border-white/20 hover:bg-white/20'}">${escHtml(ch.name)} (${escHtml(ch.class_name)})</button>`;
+            }).join('');
+
+            const att = d.attendance_logs || [];
+            document.getElementById('attLogList').innerHTML = att.length ? att.map(a => `
+                <div class="flex items-center justify-between py-1.5 border-b border-zinc-100 dark:border-zinc-800 last:border-0">
+                    <span class="font-mono">${escHtml(a.date)}</span>
+                    <span>${escHtml(a.timestamp || '-')} · ${escHtml(a.method || 'RFID')}</span>
+                    <span class="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px] font-semibold">${escHtml(a.status)}</span>
+                </div>`).join('') : '<div class="text-zinc-400">Belum ada log presensi 30 hari terakhir.</div>';
+
+            const rcs = d.report_cards || [];
+            document.getElementById('reportCardList').innerHTML = rcs.length ? rcs.map(r => `
+                <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/80 dark:border-zinc-800 space-y-1">
+                    <div class="flex justify-between font-semibold"><span>${escHtml(r.academic_year)} · Sem ${r.semester}</span><span>${escHtml(r.class_name)}</span></div>
+                    <div class="text-[11px] text-zinc-500">S:${r.att_sakit} I:${r.att_izin} A:${r.att_alpa} · ${escHtml(r.promotion_status || 'Terbit')}</div>
+                </div>`).join('') : '<div class="text-zinc-400">Belum ada rapor yang dipublikasikan.</div>';
+
+            const th = d.tahfidz_logs || [];
+            document.getElementById('tahfidzList').innerHTML = th.length ? th.map(t => `
+                <div class="flex items-center justify-between py-1.5 border-b border-zinc-100 dark:border-zinc-800 last:border-0">
+                    <div><b>${escHtml(t.surah_name)}</b> (${t.ayah_start}-${t.ayah_end})<div class="text-[10px] text-zinc-400">${escHtml(t.recorded_date)}</div></div>
+                    <span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold">${escHtml(t.log_type)} · ${escHtml(t.quality_grade || '-')}</span>
+                </div>`).join('') : '<div class="text-zinc-400">Belum ada catatan tahfidz.</div>';
+
+            const invs = d.invoices || [];
+            document.getElementById('invoiceList').innerHTML = invs.length ? invs.map(i => `
+                <label class="flex items-center justify-between p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 gap-3 cursor-pointer">
+                    <div class="flex items-center gap-2.5">
+                        ${i.status !== 'paid' ? `<input type="checkbox" class="pg-inv-cb rounded" value="${i.id}" data-amt="${i.remaining}" checked>` : '<span class="w-4 text-emerald-600 font-bold">✓</span>'}
+                        <div>
+                            <div class="font-semibold">${escHtml(i.fee_type_name)} — ${escHtml(i.period)}</div>
+                            <div class="text-[10px] font-mono text-zinc-400">${escHtml(i.invoice_no)} · Tempo ${escHtml(i.due_date || '-')}</div>
+                        </div>
+                    </div>
+                    <div class="text-right font-mono">
+                        <div class="font-bold">${rp(i.remaining > 0 ? i.remaining : i.amount)}</div>
+                        <div class="text-[10px] uppercase ${i.status === 'paid' ? 'text-emerald-600' : 'text-amber-600'}">${escHtml(i.status)}</div>
+                    </div>
+                </label>`).join('') : '<div class="text-zinc-400">Belum ada tagihan.</div>';
+
+            const inb = d.inbox || [];
+            document.getElementById('inboxList').innerHTML = inb.length ? inb.map(m => `
+                <div class="p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
+                    <div><div class="font-semibold">${escHtml(m.title)}</div><div class="text-[10px] text-zinc-400 uppercase">${escHtml(m.channel)} · ${escHtml(m.sent_at)}</div></div>
+                    <span class="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px] uppercase font-semibold">${escHtml(m.status)}</span>
+                </div>`).join('') : '<div class="text-zinc-400">Belum ada pengumuman.</div>';
+        }
+
+        async function switchChild(id) {
+            await fetch('/api/parent/switch-child', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ student_id: id })
+            });
+            loadOverview(id);
+        }
+
+        async function checkoutSelectedInvoices() {
+            const cbs = Array.from(document.querySelectorAll('.pg-inv-cb:checked'));
+            if (!cbs.length) return Swal.fire('Info', 'Pilih minimal satu tagihan belum lunas', 'info');
+            const { value: channel } = await Swal.fire({
+                title: 'Pilih Metode Bayar Online',
+                input: 'select',
+                inputOptions: { qris: 'QRIS (Gratis Admin)', va_bri: 'BRI Virtual Account', va_bca: 'BCA Virtual Account', va_mandiri: 'Mandiri Virtual Account' },
+                showCancelButton: true,
+                confirmButtonText: 'Buat Kode Bayar'
+            });
+            if (!channel) return;
+            const items = cbs.map(cb => ({ invoice_id: parseInt(cb.value, 10), amount: parseInt(cb.dataset.amt, 10) }));
+            const res = await fetch('/api/parent/gateway/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ provider: 'local_sandbox', channel, payer_id: parentData.active_student_id, items })
+            });
+            const json = await res.json();
+            if (res.ok && json.data) {
+                const o = json.data;
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Checkout Berhasil Dibuat',
+                    html: `<div class="text-left text-xs space-y-1">
+                        <div>Order Ref: <b class="font-mono">${escHtml(o.order_ref)}</b></div>
+                        ${o.va_number ? `<div>Virtual Account: <b class="font-mono">${escHtml(o.va_number)}</b></div>` : ''}
+                        <div>Total Bayar: <b class="font-mono">${rp(o.total_amount)}</b></div>
+                    </div>`
+                });
+            } else {
+                Swal.fire('Gagal', json.message || 'Gagal membuat checkout', 'error');
+            }
+        }
+
+        async function loadParentBookings() {
+            const res = await fetch('/api/parent/bookings');
+            const json = await res.json();
+            const slots = (json.data && json.data.slots) ? json.data.slots : [];
+            const box = document.getElementById('bookingList');
+            box.innerHTML = slots.length ? slots.map(s => `
+                <div class="p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div class="font-semibold">${escHtml(s.event_title)} · <span class="font-mono">${escHtml(s.event_date)} ${escHtml(s.start_time)}–${escHtml(s.end_time)}</span></div>
+                        <div class="text-[11px] text-zinc-500">${escHtml(s.staff_name)} ${s.class_name ? '(' + escHtml(s.class_name) + ')' : '(Terbuka)'}</div>
+                    </div>
+                    <div>
+                        ${s.is_mine
+                            ? `<button type="button" onclick="cancelSlot(${s.id})" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-semibold">Batalkan (${escHtml(s.student_name || 'Saya')})</button>`
+                            : `<button type="button" onclick="bookSlot(${s.id})" class="px-3 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-50 text-white dark:text-zinc-900 text-[11px] font-semibold">Pesan Slot</button>`}
+                    </div>
+                </div>`).join('') : '<div class="text-zinc-400">Belum ada jadwal konsultasi yang tersedia.</div>';
+        }
+
+        async function bookSlot(slotID) {
+            const res = await fetch(`/api/parent/bookings/slots/${slotID}/book`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ student_id: parentData.active_student_id, notes: 'Konsultasi wali murid' })
+            });
+            const json = await res.json();
+            if (res.ok) {
+                loadParentBookings();
+                Swal.fire('Terpesan', 'Jadwal konsultasi berhasil dipesan', 'success');
+            } else {
+                Swal.fire('Gagal', json.message || 'Slot tidak tersedia', 'warning');
+            }
+        }
+
+        async function cancelSlot(slotID) {
+            const res = await fetch(`/api/parent/bookings/slots/${slotID}/cancel`, { method: 'POST' });
+            if (res.ok) loadParentBookings();
+        }
+
+        async function openPinModal() {
+            const { value: newPin } = await Swal.fire({
+                title: 'Atur PIN Portal Orang Tua',
+                input: 'password',
+                inputPlaceholder: 'Minimal 4 karakter',
+                showCancelButton: true,
+                confirmButtonText: 'Simpan PIN'
+            });
+            if (!newPin) return;
+            const res = await fetch('/api/parent/pin', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ new_pin: newPin })
+            });
+            const json = await res.json();
+            if (res.ok) Swal.fire('Berhasil', 'PIN berhasil disimpan', 'success');
+            else Swal.fire('Gagal', json.message || 'Gagal menyimpan PIN', 'error');
+        }
+
+        async function logoutParent() {
+            await fetch('/api/parent/logout', { method: 'POST' });
+            window.location.href = '/parent/login';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadOverview();
+        });
+    </script>
+</body>
+</html>

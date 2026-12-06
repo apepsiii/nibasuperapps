@@ -1,0 +1,135 @@
+{{template "admin_head" .}}
+
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+        <div>
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight flex items-center gap-2">
+                <i data-lucide="radar" class="w-5 h-5 text-zinc-600 dark:text-zinc-300"></i>
+                <span>NIBA Central BI, Early Warning Radar &amp; AI Analyst</span>
+            </h1>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                Ringkasan KPI lintas departemen yang diproyeksikan sesuai hak akses RBAC dan analitik AI tanpa akses SQL bebas.
+            </p>
+        </div>
+        <button type="button" onclick="recomputeRiskRadar()" class="px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-xs font-semibold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors">
+            Hitung Ulang Snapshot Risiko
+        </button>
+    </div>
+
+    <!-- Projected KPI Grid -->
+    <div id="central-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+    <!-- AI Q&A Reporting Analyst -->
+    <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-3">
+        <div class="flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
+            <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">AI Q&amp;A Reporting Analyst (Patuh RBAC)</h2>
+        </div>
+        <form onsubmit="askCentralAI(event)" class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="central-ai-question" required placeholder="Contoh: Ringkas kondisi tunggakan SPP, kehadiran 30 hari, atau siswa risiko tinggi..."
+                class="flex-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+            <button type="submit" class="px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-xs font-semibold whitespace-nowrap">Tanya Analis</button>
+        </form>
+        <div id="central-ai-answer" class="hidden p-4 rounded-lg bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/70 dark:border-zinc-800 text-xs whitespace-pre-line text-zinc-700 dark:text-zinc-300"></div>
+    </div>
+
+    <!-- Early Warning Radar Table -->
+    <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Early Warning Radar Siswa</h2>
+            <select id="radar-risk-filter" onchange="loadRiskRadar()" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-1.5 text-xs">
+                <option value="">Semua Level Risiko</option>
+                <option value="critical">Critical (&ge;75)</option>
+                <option value="high">High (50–74)</option>
+                <option value="medium">Medium (25–49)</option>
+                <option value="low">Low (&lt;25)</option>
+            </select>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead class="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                    <tr>
+                        <th class="py-2 pr-3">Siswa</th>
+                        <th class="py-2 pr-3">Kelas</th>
+                        <th class="py-2 pr-3">Presensi 30h</th>
+                        <th class="py-2 pr-3">Mapel &lt; KKTP</th>
+                        <th class="py-2 pr-3">Poin Pelanggaran</th>
+                        <th class="py-2 pr-3">Skor Risiko</th>
+                        <th class="py-2 pr-3">Level</th>
+                    </tr>
+                </thead>
+                <tbody id="central-radar-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/80"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+async function loadCentralKPIs() {
+    const res = await fetch('/admin/central/kpis');
+    if (!res.ok) return;
+    const j = await res.json();
+    const d = j.data || {};
+    const cards = [];
+    if (d.academic) cards.push(['Akademik', d.academic.active_students + ' siswa aktif', 'Rata-rata nilai: ' + d.academic.average_subject_score]);
+    if (d.attendance) cards.push(['Presensi 30 Hari', d.attendance.attendance_rate_30d + '%', 'Alpa: ' + d.attendance.unexplained_absent_30d]);
+    if (d.finance) cards.push(['Tunggakan SPP', 'Rp ' + Number(d.finance.unpaid_invoices_amount || 0).toLocaleString('id-ID'), d.finance.unpaid_invoice_count + ' tagihan belum lunas']);
+    if (d.sarpras) cards.push(['Aset Sarpras', d.sarpras.total_assets + ' unit', 'Tiket rawat terbuka: ' + d.sarpras.open_maintenance_count]);
+    if (d.ppdb) cards.push(['PPDB', d.ppdb.total_applicants + ' pendaftar', 'Masuk Dapodik: ' + d.ppdb.enrolled_count]);
+    if (d.wellbeing) cards.push(['Wellbeing BK (Terbatas)', d.wellbeing.open_cases_count + ' kasus open', 'Monitoring: ' + d.wellbeing.monitoring_cases_count]);
+    if (d.medical) cards.push(['UKS / Medis (Terbatas)', d.medical.uks_visits_30d + ' kunjungan 30h', 'Data terproteksi RBAC']);
+    if (d.risk_summary) cards.push(['Radar Risiko', (d.risk_summary.critical_count || 0) + ' Critical', 'High: ' + (d.risk_summary.high_count || 0)]);
+
+    document.getElementById('central-kpi-grid').innerHTML = cards.map(c => `
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+            <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">${c[0]}</div>
+            <div class="text-lg font-bold text-zinc-900 dark:text-zinc-100 mt-1">${c[1]}</div>
+            <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">${c[2]}</div>
+        </div>`).join('');
+}
+
+async function loadRiskRadar() {
+    const lvl = encodeURIComponent(document.getElementById('radar-risk-filter').value || '');
+    const res = await fetch('/admin/central/risk-radar?risk_level=' + lvl);
+    if (!res.ok) return;
+    const j = await res.json();
+    const rows = (j.data && j.data.items) || j.data || [];
+    document.getElementById('central-radar-body').innerHTML = rows.map(r => `
+        <tr>
+            <td class="py-2 pr-3 font-medium text-zinc-900 dark:text-zinc-100">${r.student_name} <span class="text-zinc-400">(${r.student_nis})</span></td>
+            <td class="py-2 pr-3">${r.class_name || '-'}</td>
+            <td class="py-2 pr-3">${r.attendance_rate_30d}%</td>
+            <td class="py-2 pr-3">${r.below_kktp_subject_count}</td>
+            <td class="py-2 pr-3">${r.violation_points_sem}</td>
+            <td class="py-2 pr-3 font-mono font-semibold">${r.risk_score}</td>
+            <td class="py-2 pr-3 uppercase text-[10px] font-bold">${r.risk_level}</td>
+        </tr>`).join('') || '<tr><td colspan="7" class="py-4 text-center text-zinc-400">Belum ada snapshot risiko</td></tr>';
+}
+
+async function recomputeRiskRadar() {
+    const res = await fetch('/admin/central/snapshots/recompute', {method: 'POST'});
+    const j = await res.json();
+    alert(j.message || 'Snapshot diperbarui');
+    loadCentralKPIs();
+    loadRiskRadar();
+}
+
+async function askCentralAI(e) {
+    e.preventDefault();
+    const q = document.getElementById('central-ai-question').value;
+    const res = await fetch('/admin/central/ai-ask', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question: q})
+    });
+    const j = await res.json();
+    const box = document.getElementById('central-ai-answer');
+    box.classList.remove('hidden');
+    box.textContent = (j.data && j.data.answer) || j.message || 'Tidak ada jawaban';
+}
+
+document.addEventListener('DOMContentLoaded', () => { loadCentralKPIs(); loadRiskRadar(); });
+</script>
+
+{{template "admin_footer" .}}

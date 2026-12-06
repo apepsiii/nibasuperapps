@@ -24,21 +24,32 @@
     </div>
 
     <div class="flex items-center gap-2 flex-wrap">
+        {{if and .Profile360 .Profile360.Permissions.CanPrintBukuInduk}}
+        <a href="/admin/student/{{.ID}}/buku-induk/print" target="_blank"
+            class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold transition-colors shadow-xs flex items-center gap-1.5">
+            <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+            <span>Cetak Buku Induk Digital</span>
+        </a>
+        {{end}}
         <a href="/admin/student/idcard/{{.ID}}" target="_blank"
             class="px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium transition-colors shadow-xs flex items-center gap-1.5">
             <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
             <span>Cetak Kartu Siswa</span>
         </a>
+        {{if and .Profile360 .Profile360.Permissions.CanViewAttendance}}
         <a href="/admin/face/register/{{.ID}}"
             class="px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium transition-colors shadow-xs flex items-center gap-1.5">
             <i data-lucide="scan-face" class="w-3.5 h-3.5"></i>
             <span>Daftarkan Wajah</span>
         </a>
+        {{end}}
+        {{if and .Profile360 .Profile360.Permissions.CanResetPoints}}
         <button type="button" onclick="confirmResetPoints('{{.ID}}', '{{.Name}}')"
             class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40 rounded-lg text-xs font-medium transition-colors shadow-xs flex items-center gap-1.5">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
             <span>Reset Poin</span>
         </button>
+        {{end}}
     </div>
 </div>
 
@@ -119,8 +130,9 @@
     </div>
 </div>
 
-<!-- Stats Metric Cards (4 Cards) -->
+<!-- Stats Metric Cards (Server-Side Projected by RBAC) -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    {{if and .Profile360 .Profile360.Permissions.CanViewAttendance}}
     <!-- Stat 1: Kehadiran -->
     <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
@@ -183,7 +195,9 @@
             <span class="font-semibold text-rose-600 dark:text-rose-400">{{.TotalAbsentDays}} Hari</span>
         </div>
     </div>
+    {{end}}
 
+    {{if and .Profile360 .Profile360.Permissions.CanViewPastoral}}
     <!-- Stat 4: Poin Karakter -->
     <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
@@ -201,6 +215,43 @@
             <span class="text-rose-600 dark:text-rose-400 font-semibold">-{{.ViolationPts}} Pelanggaran</span>
         </div>
     </div>
+    {{end}}
+
+    {{if and .Profile360 .Profile360.Permissions.CanViewFinance .Profile360.Finance}}
+    <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5 relative overflow-hidden">
+        <div class="flex items-center justify-between">
+            <div>
+                <span class="text-[11px] font-semibold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">Tunggakan SPP</span>
+                <div class="text-xl font-black text-zinc-900 dark:text-zinc-100 mt-1 font-mono">Rp {{printf "%d" .Profile360.Finance.UnpaidAmount}}</div>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
+            </div>
+        </div>
+        <div class="mt-3 text-xs text-zinc-500 dark:text-zinc-400 flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 pt-2">
+            <span>Tabungan: Rp {{printf "%d" .Profile360.Finance.SavingsBalance}}</span>
+            <a href="/admin/finance/student/{{.ID}}" class="font-semibold text-zinc-900 dark:text-zinc-100 hover:underline">Detail SPP</a>
+        </div>
+    </div>
+    {{end}}
+
+    {{if and .Profile360 .Profile360.Permissions.CanViewAcademic .Profile360.Academic}}
+    <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5 relative overflow-hidden">
+        <div class="flex items-center justify-between">
+            <div>
+                <span class="text-[11px] font-semibold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">Rata-rata Akademik</span>
+                <div class="text-2xl font-black text-zinc-900 dark:text-zinc-100 mt-1 font-mono">{{printf "%.1f" .Profile360.Academic.AverageFinalScore}}</div>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+            </div>
+        </div>
+        <div class="mt-3 text-xs text-zinc-500 dark:text-zinc-400 flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 pt-2">
+            <span>{{.Profile360.Academic.GradedSubjectsCount}} Mapel Dinilai</span>
+            <span class="font-semibold">{{.Profile360.Academic.SubmittedTasksCount}} Tugas LMS</span>
+        </div>
+    </div>
+    {{end}}
 </div>
 
 <!-- Two-Column Interactive Sections -->
@@ -289,8 +340,41 @@
         </div>
     </div>
 
-    <!-- Right Column: Interactive Attendance Calendar -->
+    <!-- Right Column: 7-Day Feed & Interactive Attendance Calendar -->
     <div class="lg:col-span-2 space-y-6">
+        <!-- 7-Day Activity Feed (Projected Server-Side by RBAC) -->
+        <div id="profile360-7day-feed" class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3">
+                <div>
+                    <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                        <i data-lucide="activity" class="w-4 h-4 text-zinc-500"></i>
+                        <span>7-Day Activity Feed (Terfilter RBAC)</span>
+                    </h3>
+                    <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">Menampilkan aktivitas 7 hari terakhir sesuai hak akses peran Anda.</p>
+                </div>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">{{if .Profile360}}{{len .Profile360.SevenDayFeed}}{{else}}0{{end}} Aktivitas</span>
+            </div>
+            {{if and .Profile360 .Profile360.SevenDayFeed}}
+            <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                {{range .Profile360.SevenDayFeed}}
+                <div class="flex items-start justify-between gap-3 p-2.5 rounded-lg border border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-950/30 text-xs">
+                    <div class="min-w-0">
+                        <div class="font-semibold text-zinc-900 dark:text-zinc-100">{{.Title}}</div>
+                        <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{{.Subtitle}}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">{{.Domain}}</span>
+                        <div class="text-[10px] font-mono text-zinc-400 mt-0.5">{{.OccurredAt}}</div>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+            {{else}}
+            <div class="py-6 text-center text-xs text-zinc-400 dark:text-zinc-500">Belum ada aktivitas tercatat dalam 7 hari terakhir pada modul yang Anda akses.</div>
+            {{end}}
+        </div>
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewAttendance}}
         <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs overflow-hidden">
             <!-- Calendar Controls Header -->
             <div
@@ -374,7 +458,580 @@
                 </div>
             </div>
         </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewFinance .Profile360.Finance}}
+        <!-- Projected Finance Panel (Only emitted to Finance/Kepsek/Superadmin) -->
+        <div id="profile360-finance-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                    <i data-lucide="wallet" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Ringkasan Keuangan &amp; Tagihan SPP</span>
+                </h3>
+                <a href="/admin/finance/student/{{.ID}}" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:underline">Buka Buku Keuangan &rarr;</a>
+            </div>
+            {{if .Profile360.Finance.RecentInvoices}}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-[10px] uppercase text-zinc-400 border-b border-zinc-100 dark:border-zinc-800">
+                        <tr><th class="py-2">Tagihan</th><th class="py-2">Periode</th><th class="py-2 text-right">Nominal</th><th class="py-2 text-right">Status</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+                        {{range .Profile360.Finance.RecentInvoices}}
+                        <tr>
+                            <td class="py-2 font-medium text-zinc-800 dark:text-zinc-200">{{.FeeTypeName}}</td>
+                            <td class="py-2 font-mono text-zinc-500">{{.Period}}</td>
+                            <td class="py-2 text-right font-mono">Rp {{printf "%d" .Amount}}</td>
+                            <td class="py-2 text-right"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-zinc-100 dark:bg-zinc-800">{{.Status}}</span></td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{else}}
+            <p class="text-xs text-zinc-400">Belum ada tagihan SPP tercatat.</p>
+            {{end}}
+        </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewWellbeing .Profile360.Wellbeing}}
+        <!-- Projected Wellbeing / BK Panel (Strictly hidden from Bendahara & Superadmin) -->
+        <div id="profile360-wellbeing-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-purple-200/80 dark:border-purple-900/50 shadow-xs p-5 space-y-2">
+            <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                    <i data-lucide="shield-alert" class="w-4 h-4 text-purple-600"></i>
+                    <span>Wellbeing &amp; Konseling BK</span>
+                </h3>
+                <span class="text-[11px] font-mono text-purple-700 dark:text-purple-300">{{.Profile360.Wellbeing.TierScope}}</span>
+            </div>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Kasus aktif: <strong class="font-mono">{{.Profile360.Wellbeing.OpenCasesCount}}</strong></p>
+        </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewMedical .Profile360.Medical}}
+        <!-- Projected Medical / UKS Panel (Strictly hidden from Bendahara & Superadmin) -->
+        <div id="profile360-medical-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-amber-200/80 dark:border-amber-900/50 shadow-xs p-5 space-y-2">
+            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <i data-lucide="heart-pulse" class="w-4 h-4 text-amber-600"></i>
+                <span>Rekam Medis &amp; Darurat UKS</span>
+            </h3>
+            <div class="text-xs text-zinc-600 dark:text-zinc-400">
+                Gol. Darah: <strong class="font-mono">{{if .Profile360.Medical.BloodType}}{{.Profile360.Medical.BloodType}}{{.Profile360.Medical.Rhesus}}{{else}}-{{end}}</strong> ·
+                Alergi: <strong>{{if .Profile360.Medical.Allergies}}{{.Profile360.Medical.Allergies}}{{else}}Tidak ada catatan{{end}}</strong>
+            </div>
+        </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewExemptions}}
+        <!-- Projected Activity Exemptions (PJOK/Bengkel) -->
+        <div id="profile360-exemptions-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5 space-y-2">
+            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-amber-500"></i>
+                <span>Dispensasi PJOK &amp; Praktik Bengkel</span>
+            </h3>
+            {{if .Profile360.Exemptions}}
+            <div class="space-y-1.5 text-xs">
+                {{range .Profile360.Exemptions}}
+                <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-zinc-50 dark:bg-zinc-800/40">
+                    <div><strong class="uppercase">{{.ExemptionScope}}</strong> — {{.Reason}}</div>
+                    <span class="font-mono text-[11px] text-zinc-500">{{.StartDate}} s/d {{.EndDate}}</span>
+                </div>
+                {{end}}
+            </div>
+            {{else}}<p class="text-xs text-zinc-400">Tidak ada dispensasi aktif/tercatat.</p>{{end}}
+        </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewDisciplinary}}
+        <!-- Projected Disciplinary Actions (SP1/SP2/SP3/Skorsing) -->
+        <div id="profile360-disciplinary-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-rose-200/80 dark:border-rose-900/50 shadow-xs p-5 space-y-2">
+            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <i data-lucide="file-warning" class="w-4 h-4 text-rose-600"></i>
+                <span>Riwayat Sanksi Formal (SP / Skorsing)</span>
+            </h3>
+            {{if .Profile360.Disciplinary}}
+            <div class="space-y-1.5 text-xs">
+                {{range .Profile360.Disciplinary}}
+                <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-rose-50/50 dark:bg-rose-950/20">
+                    <div><strong class="uppercase text-rose-700 dark:text-rose-300">{{.ActionType}}</strong> {{if .LetterNumber}}({{.LetterNumber}}){{end}} — {{.Reason}}</div>
+                    <span class="font-mono text-[11px] text-zinc-500">{{.StartDate}}</span>
+                </div>
+                {{end}}
+            </div>
+            {{else}}<p class="text-xs text-zinc-400">Tidak ada catatan sanksi formal.</p>{{end}}
+        </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewRegisters}}
+        <!-- Projected Custom Registers (Kohort Khusus) -->
+        <div id="profile360-registers-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5 space-y-2">
+            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <i data-lucide="tags" class="w-4 h-4 text-sky-600"></i>
+                <span>Kohort &amp; Register Khusus</span>
+            </h3>
+            {{if .Profile360.CustomRegisters}}
+            <div class="flex flex-wrap gap-1.5">
+                {{range .Profile360.CustomRegisters}}
+                <span class="px-2.5 py-1 rounded-full bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-semibold">{{.RegisterName}}</span>
+                {{end}}
+            </div>
+            {{else}}<p class="text-xs text-zinc-400">Belum terdaftar pada kohort khusus.</p>{{end}}
+        </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewExtracurricular}}
+        <!-- Projected Extracurricular Enrollments -->
+        <div id="profile360-ekskul-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs p-5 space-y-2">
+            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <i data-lucide="trophy" class="w-4 h-4 text-indigo-600"></i>
+                <span>Keikutsertaan Ekstrakurikuler</span>
+            </h3>
+            {{if .Profile360.Extracurriculars}}
+            <div class="flex flex-wrap gap-1.5">
+                {{range .Profile360.Extracurriculars}}
+                <span class="px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-[11px] font-semibold">{{.Name}} ({{.Status}})</span>
+                {{end}}
+            </div>
+            {{else}}<p class="text-xs text-zinc-400">Belum terdaftar di ekstrakurikuler.</p>{{end}}
+        </div>
+        {{end}}
+
+        {{if and .Profile360 .Profile360.Permissions.CanViewTahfidz .Profile360.Tahfidz}}
+        <!-- Projected Tahfidz & Mutabaah Yaumiyah -->
+        <div id="profile360-tahfidz-panel" class="bg-white dark:bg-zinc-900 rounded-xl border border-emerald-200/80 dark:border-emerald-900/50 shadow-xs p-5 space-y-2">
+            <div class="flex items-center justify-between">
+                <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                    <i data-lucide="book-open-check" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Tahfidz &amp; Mutabaah Yaumiyah</span>
+                </h3>
+                <span class="text-[11px] font-mono text-emerald-700 dark:text-emerald-300">{{.Profile360.Tahfidz.TotalEntries}} setoran · {{.Profile360.Tahfidz.TotalAyat}} ayat</span>
+            </div>
+            {{if .Profile360.Tahfidz.RecentLogs}}
+            <div class="space-y-1 text-xs">
+                {{range .Profile360.Tahfidz.RecentLogs}}
+                <div class="flex items-center justify-between py-1 border-b border-zinc-100 dark:border-zinc-800 last:border-0">
+                    <span><strong class="uppercase text-[10px] text-emerald-600">{{.SubmissionType}}</strong> {{.SurahName}} ({{.AyatStart}}-{{.AyatEnd}}) · Juz {{.Juz}}</span>
+                    <span class="font-mono text-[11px] text-zinc-500">{{.RecordedDate}}</span>
+                </div>
+                {{end}}
+            </div>
+            {{else}}<p class="text-xs text-zinc-400">Belum ada setoran tahfidz tercatat.</p>{{end}}
+        </div>
+        {{end}}
     </div>
+
+    {{if and .Profile360 .Profile360.Permissions.CanViewBukuInduk}}
+    <!-- V2 Buku Induk Dapodik Section -->
+    <div id="buku-induk-card" class="lg:col-span-3 bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-100 dark:border-zinc-800 mb-5">
+            <div>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <h2 class="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                        <i data-lucide="book-user" class="w-4.5 h-4.5 text-zinc-700 dark:text-zinc-300"></i>
+                        <span>Buku Induk Peserta Didik (Standar Dapodik)</span>
+                    </h2>
+                    <span id="bi-completeness-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">Memuat skor...</span>
+                </div>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Kelola data identitas kependudukan, KK/NIK, orang tua/wali, riwayat sekolah asal, pengukuran periodik, serta KIP/PIP.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="loadBukuInduk()"
+                    class="px-3 py-1.5 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all inline-flex items-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Muat Ulang</span>
+                </button>
+                <a href="/admin/student/{{.ID}}/buku-induk/print" target="_blank"
+                    class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span>Cetak A4</span>
+                </a>
+            </div>
+        </div>
+
+        <div id="bi-access-notice" class="hidden mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-800/50 dark:text-amber-300 text-xs"></div>
+
+        <!-- Validation Issues Strip -->
+        <div id="bi-validation-box" class="hidden mb-5 p-3.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Checklist Kelengkapan Dapodik</span>
+                <span id="bi-validation-counts" class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400"></span>
+            </div>
+            <div id="bi-validation-issues" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- 6 Sub-Tabs -->
+        <div class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/60 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60 overflow-x-auto mb-5">
+            <button type="button" onclick="switchBukuIndukTab('core')" id="bi-tab-btn-core"
+                class="bi-nav-btn active px-3 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs whitespace-nowrap transition-all">Identitas Inti</button>
+            <button type="button" onclick="switchBukuIndukTab('profile')" id="bi-tab-btn-profile"
+                class="bi-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 whitespace-nowrap transition-all">Kependudukan &amp; Alamat</button>
+            <button type="button" onclick="switchBukuIndukTab('guardians')" id="bi-tab-btn-guardians"
+                class="bi-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 whitespace-nowrap transition-all">Orang Tua / Wali &amp; Saudara</button>
+            <button type="button" onclick="switchBukuIndukTab('registration')" id="bi-tab-btn-registration"
+                class="bi-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 whitespace-nowrap transition-all">Registrasi Masuk / Keluar</button>
+            <button type="button" onclick="switchBukuIndukTab('periodic')" id="bi-tab-btn-periodic"
+                class="bi-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 whitespace-nowrap transition-all">Data Periodik</button>
+            <button type="button" onclick="switchBukuIndukTab('welfare')" id="bi-tab-btn-welfare"
+                class="bi-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 whitespace-nowrap transition-all">KIP / PIP</button>
+        </div>
+
+        <!-- Tab 1: Core -->
+        <form id="bi-view-core" onsubmit="saveBukuIndukCore(event)" class="bi-view-content space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+                    <input type="text" id="bi-core-name" required class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nama Panggilan</label>
+                    <input type="text" id="bi-core-nickname" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">NIS Sekolah <span class="text-rose-500">*</span></label>
+                    <input type="text" id="bi-core-nis" required class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">NISN (10 digit)</label>
+                    <input type="text" id="bi-core-nisn" maxlength="10" placeholder="0012345678" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">NIK Siswa (16 digit)</label>
+                    <input type="text" id="bi-core-nik" maxlength="16" placeholder="3201..." class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Jenis Kelamin</label>
+                    <select id="bi-core-gender" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="">-- Pilih --</option>
+                        <option value="L">Laki-laki (L)</option>
+                        <option value="P">Perempuan (P)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tempat Lahir</label>
+                    <input type="text" id="bi-core-birth-place" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tanggal Lahir</label>
+                    <input type="date" id="bi-core-birth-date" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Email Pribadi</label>
+                    <input type="email" id="bi-core-email" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kelas Saat Ini</label>
+                    <select id="bi-core-class-id" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Jurusan / Kompetensi Keahlian</label>
+                    <select id="bi-core-major-id" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Status Kesiswaan</label>
+                    <select id="bi-core-status" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="active">Aktif</option>
+                        <option value="graduated">Lulus</option>
+                        <option value="transferred">Mutasi / Pindah</option>
+                        <option value="inactive">Nonaktif</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button type="submit" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold shadow-xs">Simpan Identitas Inti</button>
+            </div>
+        </form>
+
+        <!-- Tab 2: Profile & Address -->
+        <form id="bi-view-profile" onsubmit="saveBukuIndukProfile(event)" class="bi-view-content hidden space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nomor Kartu Keluarga (KK - 16 digit)</label>
+                    <input type="text" id="bi-prof-kk" maxlength="16" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">No. Registrasi Akta Lahir</label>
+                    <input type="text" id="bi-prof-akta" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Agama</label>
+                    <select id="bi-prof-religion" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="Islam">Islam</option>
+                        <option value="Kristen">Kristen</option>
+                        <option value="Katolik">Katolik</option>
+                        <option value="Hindu">Hindu</option>
+                        <option value="Buddha">Buddha</option>
+                        <option value="Konghucu">Konghucu</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">WN</label>
+                        <select id="bi-prof-citizenship" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                            <option value="WNI">WNI</option>
+                            <option value="WNA">WNA</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Anak Ke</label>
+                        <input type="number" id="bi-prof-child-order" min="1" value="1" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Jml Sdr</label>
+                        <input type="number" id="bi-prof-siblings" min="0" value="0" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Berkebutuhan Khusus</label>
+                    <input type="text" id="bi-prof-special" value="Tidak" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Bahasa Sehari-hari</label>
+                    <input type="text" id="bi-prof-lang" value="Indonesia" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Alamat Jalan</label>
+                    <input type="text" id="bi-prof-street" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">RT</label>
+                        <input type="text" id="bi-prof-rt" maxlength="5" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">RW</label>
+                        <input type="text" id="bi-prof-rw" maxlength="5" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nama Dusun / Kampung</label>
+                    <input type="text" id="bi-prof-hamlet" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kelurahan / Desa</label>
+                    <input type="text" id="bi-prof-kel" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kecamatan</label>
+                    <input type="text" id="bi-prof-kec" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kabupaten / Kota</label>
+                    <input type="text" id="bi-prof-city" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Provinsi</label>
+                    <input type="text" id="bi-prof-province" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kode Pos</label>
+                    <input type="text" id="bi-prof-postal" maxlength="10" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Jenis Tinggal</label>
+                    <select id="bi-prof-residence" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="Bersama Orang Tua">Bersama Orang Tua</option>
+                        <option value="Bersama Wali">Bersama Wali</option>
+                        <option value="Kos / Asrama">Kos / Asrama</option>
+                        <option value="Panti Asuhan">Panti Asuhan</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Alat Transportasi</label>
+                    <select id="bi-prof-transport" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="Jalan Kaki">Jalan Kaki</option>
+                        <option value="Kendaraan Pribadi">Kendaraan Pribadi</option>
+                        <option value="Sepeda Motor">Sepeda Motor</option>
+                        <option value="Angkutan Umum">Angkutan Umum</option>
+                        <option value="Ojek Online">Ojek Online</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button type="submit" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold shadow-xs">Simpan Kependudukan &amp; Alamat</button>
+            </div>
+        </form>
+
+        <!-- Tab 3: Guardians + Siblings -->
+        <form id="bi-view-guardians" onsubmit="saveBukuIndukGuardians(event)" class="bi-view-content hidden space-y-5">
+            <div id="bi-siblings-banner" class="hidden p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50/70 dark:bg-indigo-950/20">
+                <div class="text-xs font-semibold text-indigo-900 dark:text-indigo-200 mb-1.5 flex items-center gap-1.5">
+                    <i data-lucide="git-fork" class="w-3.5 h-3.5"></i>
+                    <span>Saudara Kandung Terdeteksi (Berbagi Akun Orang Tua / Wali)</span>
+                </div>
+                <div id="bi-siblings-list" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4" id="bi-guardians-cards">
+                <!-- Ayah, Ibu, Wali cards populated by JS -->
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button type="submit" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold shadow-xs">Simpan Data Orang Tua / Wali</button>
+            </div>
+        </form>
+
+        <!-- Tab 4: Registration & Exit -->
+        <form id="bi-view-registration" onsubmit="saveBukuIndukRegistration(event)" class="bi-view-content hidden space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Jenis Pendaftaran</label>
+                    <select id="bi-reg-type" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="Siswa Baru">Siswa Baru</option>
+                        <option value="Pindahan">Pindahan</option>
+                        <option value="Kembali Bersekolah">Kembali Bersekolah</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Jalur Pendaftaran</label>
+                    <input type="text" id="bi-reg-pathway" placeholder="Reguler / Prestasi / Afirmasi" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tanggal Masuk Sekolah</label>
+                    <input type="date" id="bi-reg-enrolled-date" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tahun Ajaran Masuk</label>
+                    <input type="text" id="bi-reg-entry-year" placeholder="2025/2026" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kelas Pertama Diterima</label>
+                    <input type="text" id="bi-reg-entry-class" placeholder="X RPL 1" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300">Master Feeder School (SMP/MTs)</label>
+                        <button type="button" onclick="quickAddFeederSchool()" class="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 underline">+ Tambah</button>
+                    </div>
+                    <select id="bi-reg-feeder-id" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nama Sekolah Asal (Teks)</label>
+                    <input type="text" id="bi-reg-origin-name" placeholder="SMPN ..." class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">No. Peserta Ujian SMP/MTs</label>
+                    <input type="text" id="bi-reg-prev-exam" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">No. Seri Ijazah SMP/MTs</label>
+                    <input type="text" id="bi-reg-prev-diploma" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Alasan Keluar / Lulus (Jika Keluar)</label>
+                    <select id="bi-reg-exit-reason" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="">Masih Aktif Bersekolah</option>
+                        <option value="Lulus">Lulus</option>
+                        <option value="Mutasi">Mutasi / Pindah</option>
+                        <option value="Dikeluarkan">Dikeluarkan</option>
+                        <option value="Mengundurkan Diri">Mengundurkan Diri</option>
+                        <option value="Putus Sekolah">Putus Sekolah</option>
+                        <option value="Wafat">Wafat</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tanggal Keluar / Lulus</label>
+                    <input type="date" id="bi-reg-exit-date" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">No. Ijazah SMK</label>
+                    <input type="text" id="bi-reg-smk-diploma" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Sekolah / Universitas / Perusahaan Tujuan</label>
+                    <input type="text" id="bi-reg-dest" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Catatan Keluar</label>
+                    <input type="text" id="bi-reg-exit-note" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button type="submit" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold shadow-xs">Simpan Registrasi Siswa</button>
+            </div>
+        </form>
+
+        <!-- Tab 5: Periodic Records -->
+        <div id="bi-view-periodic" class="bi-view-content hidden space-y-4">
+            <form onsubmit="saveBukuIndukPeriodic(event)" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40">
+                <div class="col-span-2">
+                    <label class="block text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tahun Ajaran</label>
+                    <select id="bi-per-ay" required class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100"></select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tgl Ukur</label>
+                    <input type="date" id="bi-per-date" class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tinggi (cm)</label>
+                    <input type="number" step="0.1" id="bi-per-height" placeholder="165" class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">Berat (kg)</label>
+                    <input type="number" step="0.1" id="bi-per-weight" placeholder="55" class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mb-1">Jarak (km)</label>
+                    <input type="number" step="0.1" id="bi-per-dist" placeholder="3.5" class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div class="flex items-end">
+                    <button type="submit" class="w-full px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">Simpan</button>
+                </div>
+            </form>
+            <div class="overflow-x-auto border border-zinc-200/80 dark:border-zinc-800 rounded-lg">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-zinc-50/80 dark:bg-zinc-950/40 border-b border-zinc-200/80 dark:border-zinc-800 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                            <th class="px-3 py-2.5">Tahun Ajaran</th>
+                            <th class="px-3 py-2.5">Tgl Ukur</th>
+                            <th class="px-3 py-2.5">Tinggi / Berat</th>
+                            <th class="px-3 py-2.5">Jarak / Waktu</th>
+                            <th class="px-3 py-2.5 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bi-periodic-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                        <tr><td colspan="5" class="text-center py-6 text-zinc-400">Belum ada data periodik</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 6: Welfare KIP/PIP -->
+        <form id="bi-view-welfare" onsubmit="saveBukuIndukWelfare(event)" class="bi-view-content hidden space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="p-3.5 rounded-lg border border-zinc-200/80 dark:border-zinc-800 space-y-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        <input type="checkbox" id="bi-wel-has-kps" class="rounded border-zinc-300 dark:border-zinc-700">
+                        <span>Penerima KPS / PKH</span>
+                    </label>
+                    <input type="text" id="bi-wel-kps-no" placeholder="Nomor KPS/PKH" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div class="p-3.5 rounded-lg border border-zinc-200/80 dark:border-zinc-800 space-y-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        <input type="checkbox" id="bi-wel-has-kip" class="rounded border-zinc-300 dark:border-zinc-700">
+                        <span>Memiliki Kartu Indonesia Pintar (KIP)</span>
+                    </label>
+                    <input type="text" id="bi-wel-kip-no" placeholder="Nomor KIP" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                    <input type="text" id="bi-wel-kip-name" placeholder="Nama Tertera di KIP" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div class="p-3.5 rounded-lg border border-zinc-200/80 dark:border-zinc-800 space-y-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        <input type="checkbox" id="bi-wel-pip" class="rounded border-zinc-300 dark:border-zinc-700">
+                        <span>Layak PIP (Program Indonesia Pintar)</span>
+                    </label>
+                    <input type="text" id="bi-wel-pip-reason" placeholder="Alasan Layak PIP" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="bi-wel-bank" placeholder="Bank (BRI/BNI)" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                        <input type="text" id="bi-wel-acc" placeholder="No. Rekening" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                    </div>
+                    <input type="text" id="bi-wel-holder" placeholder="Atas Nama Rekening PIP" class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button type="submit" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold shadow-xs">Simpan Data KIP / PIP</button>
+            </div>
+        </form>
+    </div>
+    {{end}}
 
 </div>
 
@@ -566,9 +1223,476 @@
 
     // Auto load on ready
     document.addEventListener('DOMContentLoaded', () => {
-        loadStudentCalendar();
-        checkFaceStatus();
+        if (document.getElementById('calendar-grid')) loadStudentCalendar();
+        if (document.getElementById('face-badge')) checkFaceStatus();
+        if (document.getElementById('buku-induk-card')) loadBukuInduk();
     });
+
+    // --- V2 BUKU INDUK DAPODIK JS ---
+    let bukuIndukBundle = null;
+
+    function biEsc(str) {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function switchBukuIndukTab(tab) {
+        document.querySelectorAll('.bi-view-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.bi-nav-btn').forEach(btn => {
+            btn.classList.remove('bg-white', 'dark:bg-zinc-900', 'text-zinc-900', 'dark:text-zinc-100', 'shadow-xs', 'font-semibold');
+            btn.classList.add('text-zinc-600', 'dark:text-zinc-400', 'font-medium');
+        });
+        const content = document.getElementById(`bi-view-${tab}`);
+        const btn = document.getElementById(`bi-tab-btn-${tab}`);
+        if (content) content.classList.remove('hidden');
+        if (btn) {
+            btn.classList.add('bg-white', 'dark:bg-zinc-900', 'text-zinc-900', 'dark:text-zinc-100', 'shadow-xs', 'font-semibold');
+            btn.classList.remove('text-zinc-600', 'dark:text-zinc-400', 'font-medium');
+        }
+    }
+
+    async function loadBukuInduk() {
+        const badge = document.getElementById('bi-completeness-badge');
+        const notice = document.getElementById('bi-access-notice');
+        try {
+            const res = await fetch(`/admin/students/${STUDENT_ID}/buku-induk`);
+            if (res.status === 403) {
+                if (badge) badge.textContent = 'Terbatas (403)';
+                if (notice) {
+                    notice.textContent = 'Peran akun Anda tidak memiliki izin melihat Buku Induk Dapodik (students.buku_induk.read).';
+                    notice.classList.remove('hidden');
+                }
+                return;
+            }
+            if (!res.ok) return;
+            if (notice) notice.classList.add('hidden');
+            const json = await res.json();
+            renderBukuIndukBundle(json.data);
+        } catch (e) { }
+    }
+
+    function renderBukuIndukBundle(bundle) {
+        if (!bundle) return;
+        bukuIndukBundle = bundle;
+        const st = bundle.student || {};
+        const prof = bundle.profile || {};
+        const reg = bundle.registration || {};
+        const wel = bundle.welfare || {};
+        const val = bundle.validation || {};
+
+        const badge = document.getElementById('bi-completeness-badge');
+        if (badge) {
+            const score = val.completeness_score || 0;
+            badge.textContent = `Kelengkapan ${score}% (${val.is_dapodik_ready ? 'Siap Dapodik' : 'Perlu Dilengkapi'})`;
+            badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ' +
+                (val.is_dapodik_ready
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50'
+                    : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50');
+        }
+
+        const valBox = document.getElementById('bi-validation-box');
+        const valCounts = document.getElementById('bi-validation-counts');
+        const valIssues = document.getElementById('bi-validation-issues');
+        const issues = val.missing_fields || [];
+        if (valBox && valIssues) {
+            if (issues.length === 0) {
+                valBox.classList.add('hidden');
+            } else {
+                valBox.classList.remove('hidden');
+                if (valCounts) valCounts.textContent = `${val.error_count || 0} Wajib • ${val.warning_count || 0} Disarankan`;
+                valIssues.innerHTML = issues.map(iss => `
+                    <span class="px-2 py-0.5 rounded text-[11px] font-medium border ${iss.severity === 'error' ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/50' : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/50'}">
+                        ${biEsc(iss.label)}
+                    </span>
+                `).join('');
+            }
+        }
+
+        // Reference selects
+        const clsSel = document.getElementById('bi-core-class-id');
+        if (clsSel) {
+            clsSel.innerHTML = '<option value="">-- Belum Pilih Kelas --</option>' +
+                (bundle.classes || []).map(c => `<option value="${c.id}">${biEsc(c.name)}</option>`).join('');
+            clsSel.value = st.class_id || '';
+        }
+        const majSel = document.getElementById('bi-core-major-id');
+        if (majSel) {
+            majSel.innerHTML = '<option value="">-- Ikuti Jurusan Kelas --</option>' +
+                (bundle.majors || []).map(m => `<option value="${m.id}">${biEsc(m.name)}</option>`).join('');
+            majSel.value = st.major_id || '';
+        }
+        const fdrSel = document.getElementById('bi-reg-feeder-id');
+        if (fdrSel) {
+            fdrSel.innerHTML = '<option value="">-- Pilih Feeder School --</option>' +
+                (bundle.feeder_schools || []).map(f => `<option value="${f.id}">${biEsc(f.name)} ${f.npsn ? '(' + biEsc(f.npsn) + ')' : ''}</option>`).join('');
+            fdrSel.value = reg.feeder_school_id || '';
+        }
+        const aySel = document.getElementById('bi-per-ay');
+        if (aySel) {
+            aySel.innerHTML = (bundle.academic_years || []).map(ay =>
+                `<option value="${ay.id}">${biEsc(ay.name)} - Sem ${ay.semester}${ay.is_active ? ' (Aktif)' : ''}</option>`
+            ).join('');
+        }
+
+        const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v === null || v === undefined) ? '' : v; };
+        const setChk = (id, b) => { const el = document.getElementById(id); if (el) el.checked = !!b; };
+
+        // Core
+        setV('bi-core-name', st.name);
+        setV('bi-core-nickname', st.nickname);
+        setV('bi-core-nis', st.nis);
+        setV('bi-core-nisn', st.nisn);
+        setV('bi-core-nik', st.nik);
+        setV('bi-core-gender', st.gender);
+        setV('bi-core-birth-place', st.birth_place);
+        setV('bi-core-birth-date', st.birth_date);
+        setV('bi-core-email', st.email);
+        setV('bi-core-status', st.status || 'active');
+
+        // Profile
+        setV('bi-prof-kk', prof.no_kk);
+        setV('bi-prof-akta', prof.birth_cert_reg_no);
+        setV('bi-prof-religion', prof.religion || 'Islam');
+        setV('bi-prof-citizenship', prof.citizenship || 'WNI');
+        setV('bi-prof-child-order', prof.child_order || 1);
+        setV('bi-prof-siblings', prof.siblings_count || 0);
+        setV('bi-prof-special', prof.special_needs || 'Tidak');
+        setV('bi-prof-lang', prof.daily_language || 'Indonesia');
+        setV('bi-prof-street', prof.address_street);
+        setV('bi-prof-rt', prof.rt);
+        setV('bi-prof-rw', prof.rw);
+        setV('bi-prof-hamlet', prof.hamlet);
+        setV('bi-prof-kel', prof.kelurahan);
+        setV('bi-prof-kec', prof.kecamatan);
+        setV('bi-prof-city', prof.city);
+        setV('bi-prof-province', prof.province);
+        setV('bi-prof-postal', prof.postal_code);
+        setV('bi-prof-residence', prof.residence_type || 'Bersama Orang Tua');
+        setV('bi-prof-transport', prof.transportation_mode || 'Kendaraan Pribadi');
+
+        // Guardians + Siblings
+        const sibBanner = document.getElementById('bi-siblings-banner');
+        const sibList = document.getElementById('bi-siblings-list');
+        const siblings = bundle.siblings || [];
+        if (sibBanner && sibList) {
+            if (siblings.length === 0) {
+                sibBanner.classList.add('hidden');
+            } else {
+                sibBanner.classList.remove('hidden');
+                sibList.innerHTML = siblings.map(s => `
+                    <a href="/admin/student/${s.student_id}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-indigo-800 text-xs font-medium text-indigo-800 dark:text-indigo-200 hover:underline">
+                        <span>${biEsc(s.name)}</span>
+                        <span class="text-[10px] opacity-75">(${biEsc(s.class_name || s.nis)})</span>
+                    </a>
+                `).join('');
+            }
+        }
+
+        const gSlots = [
+            { rel: 'ayah_kandung', title: 'Ayah Kandung', gender: 'L' },
+            { rel: 'ibu_kandung', title: 'Ibu Kandung (Wajib Dapodik)', gender: 'P' },
+            { rel: 'wali', title: 'Wali (Opsional)', gender: 'L' }
+        ];
+        const gCards = document.getElementById('bi-guardians-cards');
+        if (gCards) {
+            gCards.innerHTML = gSlots.map(slot => {
+                const existing = (bundle.guardians || []).find(x => x.relationship === slot.rel) || {};
+                const life = existing.life_status || 'Masih Hidup';
+                const pfx = slot.rel;
+                return `
+                    <div class="p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-950/30 space-y-2.5">
+                        <div class="flex items-center justify-between pb-2 border-b border-zinc-200/70 dark:border-zinc-800">
+                            <span class="text-xs font-bold text-zinc-900 dark:text-zinc-100">${slot.title}</span>
+                            <label class="inline-flex items-center gap-1 text-[11px] text-zinc-600 dark:text-zinc-400 cursor-pointer">
+                                <input type="radio" name="bi_primary_guardian" value="${pfx}" ${existing.is_primary_contact ? 'checked' : ''}>
+                                <span>Kontak Utama</span>
+                            </label>
+                        </div>
+                        <input type="hidden" id="bi-g-${pfx}-id" value="${existing.guardian_id || ''}">
+                        <div>
+                            <label class="block text-[11px] text-zinc-600 dark:text-zinc-400 mb-0.5">Nama Lengkap</label>
+                            <input type="text" id="bi-g-${pfx}-name" value="${biEsc(existing.full_name)}" class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] text-zinc-600 dark:text-zinc-400 mb-0.5">NIK (16 digit)</label>
+                                <input type="text" id="bi-g-${pfx}-nik" maxlength="16" value="${biEsc(existing.nik)}" class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-2.5 py-1.5 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-zinc-600 dark:text-zinc-400 mb-0.5">Tahun Lahir</label>
+                                <input type="number" min="1920" max="2020" id="bi-g-${pfx}-year" value="${existing.birth_year || ''}" class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] text-zinc-600 dark:text-zinc-400 mb-0.5">Status Hidup</label>
+                                <select id="bi-g-${pfx}-life" class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-2 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                                    <option value="Masih Hidup" ${life === 'Masih Hidup' ? 'selected' : ''}>Masih Hidup</option>
+                                    <option value="Meninggal" ${life === 'Meninggal' ? 'selected' : ''}>Meninggal</option>
+                                    <option value="Tidak Diketahui" ${life === 'Tidak Diketahui' ? 'selected' : ''}>Tidak Diketahui</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-zinc-600 dark:text-zinc-400 mb-0.5">No. HP / WA</label>
+                                <input type="text" id="bi-g-${pfx}-phone" value="${biEsc(existing.phone)}" placeholder="628..." class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-2.5 py-1.5 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] text-zinc-600 dark:text-zinc-400 mb-0.5">Pendidikan</label>
+                                <input type="text" id="bi-g-${pfx}-edu" value="${biEsc(existing.education_level)}" placeholder="SMA / S1" class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-zinc-600 dark:text-zinc-400 mb-0.5">Pekerjaan</label>
+                                <input type="text" id="bi-g-${pfx}-job" value="${biEsc(existing.occupation)}" placeholder="Wiraswasta..." class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-zinc-600 dark:text-zinc-400 mb-0.5">Rentang Penghasilan</label>
+                            <input type="text" id="bi-g-${pfx}-income" value="${biEsc(existing.monthly_income_range)}" placeholder="Rp 2.000.000 - Rp 4.999.999" class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Registration
+        setV('bi-reg-type', reg.registration_type || 'Siswa Baru');
+        setV('bi-reg-pathway', reg.enrollment_pathway || 'Reguler');
+        setV('bi-reg-enrolled-date', reg.enrolled_date);
+        setV('bi-reg-entry-year', reg.entry_academic_year);
+        setV('bi-reg-entry-class', reg.entry_class_name);
+        setV('bi-reg-origin-name', reg.origin_school_name);
+        setV('bi-reg-prev-exam', reg.prev_exam_participant_no);
+        setV('bi-reg-prev-diploma', reg.prev_diploma_no);
+        setV('bi-reg-exit-reason', reg.exit_reason);
+        setV('bi-reg-exit-date', reg.exit_date);
+        setV('bi-reg-smk-diploma', reg.smk_diploma_no);
+        setV('bi-reg-dest', reg.destination_after_exit);
+        setV('bi-reg-exit-note', reg.exit_note);
+
+        // Periodic table
+        const perBody = document.getElementById('bi-periodic-tbody');
+        if (perBody) {
+            const recs = bundle.periodic_records || [];
+            if (recs.length === 0) {
+                perBody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-zinc-400">Belum ada data periodik</td></tr>';
+            } else {
+                perBody.innerHTML = recs.map(r => `
+                    <tr>
+                        <td class="px-3 py-2 font-medium text-zinc-900 dark:text-zinc-100">${biEsc(r.academic_year_name || ('TA #' + r.academic_year_id))} (Sem ${r.semester || 1})</td>
+                        <td class="px-3 py-2 font-mono text-zinc-600 dark:text-zinc-400">${biEsc(r.measured_date)}</td>
+                        <td class="px-3 py-2 text-zinc-800 dark:text-zinc-200">${r.height_cm || '-'} cm / ${r.weight_kg || '-'} kg</td>
+                        <td class="px-3 py-2 text-zinc-600 dark:text-zinc-400">${r.distance_to_school_km != null ? r.distance_to_school_km + ' km' : '-'}</td>
+                        <td class="px-3 py-2 text-right">
+                            <button type="button" onclick="deleteBukuIndukPeriodic(${r.id})" class="text-rose-600 hover:underline text-[11px]">Hapus</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        // Welfare
+        setChk('bi-wel-has-kps', wel.has_kps_pkh);
+        setV('bi-wel-kps-no', wel.kps_pkh_number);
+        setChk('bi-wel-has-kip', wel.has_kip);
+        setV('bi-wel-kip-no', wel.kip_number);
+        setV('bi-wel-kip-name', wel.kip_name);
+        setChk('bi-wel-pip', wel.is_pip_eligible);
+        setV('bi-wel-pip-reason', wel.pip_eligibility_reason);
+        setV('bi-wel-bank', wel.pip_bank_name);
+        setV('bi-wel-acc', wel.pip_bank_account_no);
+        setV('bi-wel-holder', wel.pip_bank_account_holder);
+
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    async function submitBukuIndukJSON(url, method, payload) {
+        try {
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const json = await res.json();
+            if (!res.ok) {
+                Swal.fire('Gagal', (json && (json.message || (json.error && json.error.message))) || 'Operasi ditolak', 'error');
+                return false;
+            }
+            if (json.data) renderBukuIndukBundle(json.data);
+            Swal.fire({ icon: 'success', title: 'Tersimpan', text: json.message || 'Data Buku Induk diperbarui', timer: 1300, showConfirmButton: false });
+            return true;
+        } catch (e) {
+            Swal.fire('Error', 'Gagal menyimpan data ke server', 'error');
+            return false;
+        }
+    }
+
+    function saveBukuIndukCore(e) {
+        e.preventDefault();
+        const intOrNull = id => { const v = document.getElementById(id).value; return v ? parseInt(v, 10) : null; };
+        return submitBukuIndukJSON(`/admin/students/${STUDENT_ID}/buku-induk/core`, 'PUT', {
+            name: document.getElementById('bi-core-name').value.trim(),
+            nickname: document.getElementById('bi-core-nickname').value.trim(),
+            nis: document.getElementById('bi-core-nis').value.trim(),
+            nisn: document.getElementById('bi-core-nisn').value.trim(),
+            nik: document.getElementById('bi-core-nik').value.trim(),
+            gender: document.getElementById('bi-core-gender').value,
+            birth_place: document.getElementById('bi-core-birth-place').value.trim(),
+            birth_date: document.getElementById('bi-core-birth-date').value,
+            email: document.getElementById('bi-core-email').value.trim(),
+            class_id: intOrNull('bi-core-class-id'),
+            major_id: intOrNull('bi-core-major-id'),
+            status: document.getElementById('bi-core-status').value
+        });
+    }
+
+    function saveBukuIndukProfile(e) {
+        e.preventDefault();
+        return submitBukuIndukJSON(`/admin/students/${STUDENT_ID}/buku-induk/profile`, 'PUT', {
+            no_kk: document.getElementById('bi-prof-kk').value.trim(),
+            birth_cert_reg_no: document.getElementById('bi-prof-akta').value.trim(),
+            religion: document.getElementById('bi-prof-religion').value,
+            citizenship: document.getElementById('bi-prof-citizenship').value,
+            child_order: parseInt(document.getElementById('bi-prof-child-order').value || '1', 10),
+            siblings_count: parseInt(document.getElementById('bi-prof-siblings').value || '0', 10),
+            special_needs: document.getElementById('bi-prof-special').value.trim(),
+            daily_language: document.getElementById('bi-prof-lang').value.trim(),
+            address_street: document.getElementById('bi-prof-street').value.trim(),
+            rt: document.getElementById('bi-prof-rt').value.trim(),
+            rw: document.getElementById('bi-prof-rw').value.trim(),
+            hamlet: document.getElementById('bi-prof-hamlet').value.trim(),
+            kelurahan: document.getElementById('bi-prof-kel').value.trim(),
+            kecamatan: document.getElementById('bi-prof-kec').value.trim(),
+            city: document.getElementById('bi-prof-city').value.trim(),
+            province: document.getElementById('bi-prof-province').value.trim(),
+            postal_code: document.getElementById('bi-prof-postal').value.trim(),
+            residence_type: document.getElementById('bi-prof-residence').value,
+            transportation_mode: document.getElementById('bi-prof-transport').value
+        });
+    }
+
+    function saveBukuIndukGuardians(e) {
+        e.preventDefault();
+        const checkedPrimary = document.querySelector('input[name="bi_primary_guardian"]:checked');
+        const primaryRel = checkedPrimary ? checkedPrimary.value : '';
+        const list = [];
+        [
+            { rel: 'ayah_kandung', gender: 'L' },
+            { rel: 'ibu_kandung', gender: 'P' },
+            { rel: 'wali', gender: 'L' }
+        ].forEach(slot => {
+            const name = document.getElementById(`bi-g-${slot.rel}-name`).value.trim();
+            const phone = document.getElementById(`bi-g-${slot.rel}-phone`).value.trim();
+            const nik = document.getElementById(`bi-g-${slot.rel}-nik`).value.trim();
+            if (!name && !phone && !nik) return;
+            const gid = parseInt(document.getElementById(`bi-g-${slot.rel}-id`).value || '0', 10);
+            const yrRaw = document.getElementById(`bi-g-${slot.rel}-year`).value;
+            const yr = yrRaw ? parseInt(yrRaw, 10) : null;
+            list.push({
+                guardian_id: gid,
+                relationship: slot.rel,
+                gender: slot.gender,
+                is_primary_contact: primaryRel ? (primaryRel === slot.rel) : (slot.rel === 'ayah_kandung' || slot.rel === 'ibu_kandung'),
+                has_custody: true,
+                lives_with_student: true,
+                is_portal_active: true,
+                full_name: name,
+                nik: nik,
+                birth_year: yr,
+                life_status: document.getElementById(`bi-g-${slot.rel}-life`).value,
+                phone: phone,
+                education_level: document.getElementById(`bi-g-${slot.rel}-edu`).value.trim(),
+                occupation: document.getElementById(`bi-g-${slot.rel}-job`).value.trim(),
+                monthly_income_range: document.getElementById(`bi-g-${slot.rel}-income`).value.trim()
+            });
+        });
+        return submitBukuIndukJSON(`/admin/students/${STUDENT_ID}/buku-induk/guardians`, 'PUT', { guardians: list });
+    }
+
+    function saveBukuIndukRegistration(e) {
+        e.preventDefault();
+        const fdrVal = document.getElementById('bi-reg-feeder-id').value;
+        return submitBukuIndukJSON(`/admin/students/${STUDENT_ID}/buku-induk/registration`, 'PUT', {
+            registration_type: document.getElementById('bi-reg-type').value,
+            enrollment_pathway: document.getElementById('bi-reg-pathway').value.trim(),
+            enrolled_date: document.getElementById('bi-reg-enrolled-date').value,
+            entry_academic_year: document.getElementById('bi-reg-entry-year').value.trim(),
+            entry_class_name: document.getElementById('bi-reg-entry-class').value.trim(),
+            feeder_school_id: fdrVal ? parseInt(fdrVal, 10) : null,
+            origin_school_name: document.getElementById('bi-reg-origin-name').value.trim(),
+            prev_exam_participant_no: document.getElementById('bi-reg-prev-exam').value.trim(),
+            prev_diploma_no: document.getElementById('bi-reg-prev-diploma').value.trim(),
+            exit_reason: document.getElementById('bi-reg-exit-reason').value,
+            exit_date: document.getElementById('bi-reg-exit-date').value,
+            smk_diploma_no: document.getElementById('bi-reg-smk-diploma').value.trim(),
+            destination_after_exit: document.getElementById('bi-reg-dest').value.trim(),
+            exit_note: document.getElementById('bi-reg-exit-note').value.trim()
+        });
+    }
+
+    async function quickAddFeederSchool() {
+        const { value: formValues } = await Swal.fire({
+            title: 'Tambah Sekolah Asal (Feeder)',
+            html: '<input id="swal-fdr-name" class="swal2-input" placeholder="Nama SMP/MTs (wajib)">' +
+                  '<input id="swal-fdr-npsn" class="swal2-input" placeholder="NPSN">' +
+                  '<input id="swal-fdr-city" class="swal2-input" placeholder="Kota/Kabupaten">',
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'Simpan',
+            preConfirm: () => ({
+                name: document.getElementById('swal-fdr-name').value.trim(),
+                npsn: document.getElementById('swal-fdr-npsn').value.trim(),
+                city: document.getElementById('swal-fdr-city').value.trim(),
+                school_type: 'SMP',
+                is_partner: true
+            })
+        });
+        if (!formValues || !formValues.name) return;
+        const res = await fetch('/admin/feeder-schools', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formValues)
+        });
+        if (res.ok) {
+            await loadBukuInduk();
+        }
+    }
+
+    function saveBukuIndukPeriodic(e) {
+        e.preventDefault();
+        const floatOrNull = id => { const v = document.getElementById(id).value; return v !== '' ? parseFloat(v) : null; };
+        return submitBukuIndukJSON(`/admin/students/${STUDENT_ID}/buku-induk/periodic`, 'POST', {
+            academic_year_id: parseInt(document.getElementById('bi-per-ay').value || '0', 10),
+            measured_date: document.getElementById('bi-per-date').value,
+            height_cm: floatOrNull('bi-per-height'),
+            weight_kg: floatOrNull('bi-per-weight'),
+            distance_to_school_km: floatOrNull('bi-per-dist')
+        });
+    }
+
+    async function deleteBukuIndukPeriodic(recordID) {
+        const res = await fetch(`/admin/students/${STUDENT_ID}/buku-induk/periodic/${recordID}`, { method: 'DELETE' });
+        if (res.ok) {
+            loadBukuInduk();
+        }
+    }
+
+    function saveBukuIndukWelfare(e) {
+        e.preventDefault();
+        return submitBukuIndukJSON(`/admin/students/${STUDENT_ID}/buku-induk/welfare`, 'PUT', {
+            has_kps_pkh: document.getElementById('bi-wel-has-kps').checked,
+            kps_pkh_number: document.getElementById('bi-wel-kps-no').value.trim(),
+            has_kip: document.getElementById('bi-wel-has-kip').checked,
+            kip_number: document.getElementById('bi-wel-kip-no').value.trim(),
+            kip_name: document.getElementById('bi-wel-kip-name').value.trim(),
+            is_pip_eligible: document.getElementById('bi-wel-pip').checked,
+            pip_eligibility_reason: document.getElementById('bi-wel-pip-reason').value.trim(),
+            pip_bank_name: document.getElementById('bi-wel-bank').value.trim(),
+            pip_bank_account_no: document.getElementById('bi-wel-acc').value.trim(),
+            pip_bank_account_holder: document.getElementById('bi-wel-holder').value.trim()
+        });
+    }
 </script>
 
 {{template "admin_footer" .}}

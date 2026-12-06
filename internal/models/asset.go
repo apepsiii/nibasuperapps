@@ -45,22 +45,23 @@ type Asset struct {
 	Specification   string     `json:"specification"`
 	Brand           string     `json:"brand"`
 	SerialNumber    string     `json:"serial_number"`
-	AcquisitionYear int        `json:"acquisition_year"`
-	AcquisitionDate *time.Time `json:"acquisition_date"`
-	PurchasePrice   float64    `json:"purchase_price"`
-	FundingSourceID *int       `json:"funding_source_id"`
-	FundingSource   string     `json:"funding_source,omitempty"`
-	LocationID      *int       `json:"location_id"`
-	LocationName    string     `json:"location_name,omitempty"`
-	PICStaffID      *int       `json:"pic_staff_id"`
-	PICName         string     `json:"pic_name,omitempty"`
-	Condition       string     `json:"condition"`
-	Quantity        int        `json:"quantity"`
-	Unit            string     `json:"unit"`
-	Notes           string     `json:"notes"`
-	PhotoURL        string     `json:"photo_url"`
-	IsBorrowable    bool       `json:"is_borrowable"`
-	CreatedAt       time.Time  `json:"created_at"`
+	AcquisitionYear  int        `json:"acquisition_year"`
+	AcquisitionDate  *time.Time `json:"acquisition_date"`
+	PurchasePrice    int64      `json:"purchase_price"`
+	FundingSourceID  *int       `json:"funding_source_id"`
+	FundingSource    string     `json:"funding_source,omitempty"`
+	LocationID       *int       `json:"location_id"`
+	LocationName     string     `json:"location_name,omitempty"`
+	PICStaffID       *int       `json:"pic_staff_id"`
+	PICName          string     `json:"pic_name,omitempty"`
+	Condition        string     `json:"condition"`
+	Quantity         int        `json:"quantity"`
+	Unit             string     `json:"unit"`
+	Notes            string     `json:"notes"`
+	PhotoURL         string     `json:"photo_url"`
+	IsBorrowable     bool       `json:"is_borrowable"`
+	FinanceExpenseID *int       `json:"finance_expense_id,omitempty"`
+	CreatedAt        time.Time  `json:"created_at"`
 	UpdatedAt       *time.Time `json:"updated_at"`
 	CreatedBy       *int       `json:"created_by"`
 }
@@ -107,10 +108,11 @@ type AssetMaintenanceTicket struct {
 	AssignedToName  string     `json:"assigned_to_name,omitempty"`
 	PhotoURLs       string     `json:"photo_urls"`
 	ResolutionNotes string     `json:"resolution_notes"`
-	ResolvedAt      *time.Time `json:"resolved_at"`
-	ClosedAt        *time.Time `json:"closed_at"`
-	Cost            float64    `json:"cost"`
-	CreatedAt       time.Time  `json:"created_at"`
+	ResolvedAt       *time.Time `json:"resolved_at"`
+	ClosedAt         *time.Time `json:"closed_at"`
+	Cost             int64      `json:"cost"`
+	FinanceExpenseID *int       `json:"finance_expense_id,omitempty"`
+	CreatedAt        time.Time  `json:"created_at"`
 	UpdatedAt       *time.Time `json:"updated_at"`
 }
 
@@ -138,8 +140,8 @@ type AssetDisposal struct {
 	DisposalDate  time.Time  `json:"disposal_date"`
 	Reason        string     `json:"reason"`
 	Description   string     `json:"description"`
-	BookValue     float64    `json:"book_value"`
-	DisposalValue float64    `json:"disposal_value"`
+	BookValue     int64      `json:"book_value"`
+	DisposalValue int64      `json:"disposal_value"`
 	ApprovedBy    *int       `json:"approved_by"`
 	ApprovedByName string    `json:"approved_by_name,omitempty"`
 	ApprovedAt    *time.Time `json:"approved_at"`

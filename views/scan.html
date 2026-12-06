@@ -444,7 +444,7 @@
                 <span>Status Terminal: <strong class="text-emerald-600 dark:text-emerald-400 font-semibold">Online (Ready)</strong></span>
             </div>
             <div class="font-mono">
-                SMK NIBA Super Apps • Terminal Kiosk v2.1.0
+                {{if .AppName}}{{.AppName}}{{else}}SMK NIBA Super Apps{{end}} • Terminal Kiosk {{.AppVersion}}
             </div>
         </footer>
 

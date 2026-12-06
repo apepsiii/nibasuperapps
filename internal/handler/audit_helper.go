@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"nibasuperapps/internal/modules/shared"
 )
 
 // AuditLog represents an audit log entry
@@ -71,14 +73,16 @@ func GetConfigValue(db *sql.DB, key string, defaultValue string) string {
 
 // CheckRateLimit checks if user has exceeded daily rate limit
 func CheckRateLimit(db *sql.DB, username string, maxPerDay int) (bool, int, error) {
+	nowUTC := time.Now().UTC()
+	dayStart, dayEnd := shared.HalfOpenDateRange(nowUTC, nowUTC)
 	var todayCount int
 	err := db.QueryRow(`
 		SELECT COUNT(*) 
 		FROM student_achievement_points 
 		WHERE recorded_by = ? 
-		AND DATE(created_at) = DATE('now')
-		AND deleted_at IS NULL
-	`, username).Scan(&todayCount)
+		  AND created_at >= ? AND created_at < ?
+		  AND deleted_at IS NULL
+	`, username, dayStart, dayEnd).Scan(&todayCount)
 	
 	if err != nil {
 		return false, 0, err
@@ -94,28 +98,44 @@ func CheckRateLimit(db *sql.DB, username string, maxPerDay int) (bool, int, erro
 // is only ever populated by the AdminAuth middleware from the server-side
 // session, so it cannot be spoofed by the client.
 func CheckAdminRole(c echo.Context, requiredRole string) bool {
-	role, ok := c.Get("role").(string)
-	if !ok {
-		return false
+	var userRoles []string
+	if role, ok := c.Get("role").(string); ok && strings.TrimSpace(role) != "" {
+		userRoles = append(userRoles, strings.ToLower(strings.TrimSpace(role)))
 	}
-
-	userRole := strings.ToLower(strings.TrimSpace(role))
-	if userRole == "" {
+	if rolesList, ok := c.Get("roles").([]string); ok {
+		for _, r := range rolesList {
+			if trimmed := strings.ToLower(strings.TrimSpace(r)); trimmed != "" {
+				userRoles = append(userRoles, trimmed)
+			}
+		}
+	}
+	if len(userRoles) == 0 {
 		return false
 	}
 
 	requiredRole = strings.ToLower(strings.TrimSpace(requiredRole))
 
-	switch requiredRole {
-	case "superadmin":
-		return userRole == "superadmin"
-	case "kepala_sekolah":
-		return userRole == "superadmin" || userRole == "kepala_sekolah" || userRole == "admin"
-	case "admin":
-		return userRole == "superadmin" || userRole == "kepala_sekolah" || userRole == "admin"
-	default:
-		return false
+	for _, userRole := range userRoles {
+		switch requiredRole {
+		case "superadmin":
+			if userRole == "superadmin" {
+				return true
+			}
+		case "kepala_sekolah", "kepsek":
+			if userRole == "superadmin" || userRole == "kepala_sekolah" || userRole == "kepsek" || userRole == "admin" {
+				return true
+			}
+		case "admin":
+			if userRole == "superadmin" || userRole == "kepala_sekolah" || userRole == "kepsek" || userRole == "admin" {
+				return true
+			}
+		default:
+			if userRole == requiredRole {
+				return true
+			}
+		}
 	}
+	return false
 }
 
 // SoftDeleteRecord performs soft delete on a record

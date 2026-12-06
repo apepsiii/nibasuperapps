@@ -1,50 +1,32 @@
 package main
 
-import "os"
+import "nibasuperapps/internal/version"
 
+// Package main variables remain link-time injectable via -ldflags "-X main.Version=..."
+// and synchronize with internal/version as the single source of truth.
 var (
-	Version   = "2.1.0"
-	BuildDate = "unknown"
-	GitCommit = "unknown"
-	AppName   = "NIBA SuperApps"
+	Version   string
+	BuildDate string
+	GitCommit string
+	AppName   string
 )
 
 func init() {
-	if v := os.Getenv("APP_VERSION"); v != "" {
-		Version = v
-	} else {
-		os.Setenv("APP_VERSION", Version)
-	}
-	if v := os.Getenv("BUILD_DATE"); v != "" {
-		BuildDate = v
-	} else {
-		os.Setenv("BUILD_DATE", BuildDate)
-	}
-	if v := os.Getenv("GIT_COMMIT"); v != "" {
-		GitCommit = v
-	} else {
-		os.Setenv("GIT_COMMIT", GitCommit)
-	}
-	if v := os.Getenv("APP_NAME"); v != "" {
-		AppName = v
-	} else {
-		os.Setenv("APP_NAME", AppName)
-	}
+	cur := version.SyncFromMain(Version, BuildDate, GitCommit, AppName)
+	Version = cur.Version
+	BuildDate = cur.BuildDate
+	GitCommit = cur.GitCommit
+	AppName = cur.AppName
 }
 
 func GetVersionInfo() map[string]string {
-	return map[string]string{
-		"version":    Version,
-		"build_date": BuildDate,
-		"git_commit": GitCommit,
-		"app_name":   AppName,
-	}
+	return version.Info()
 }
 
 func GetVersionString() string {
-	return "v" + Version
+	return version.String()
 }
 
 func GetFullVersionString() string {
-	return AppName + " v" + Version + " (build " + BuildDate + ")"
+	return version.FullString()
 }

@@ -4,7 +4,9 @@ import (
 	"database/sql"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"golang.org/x/crypto/bcrypt"
@@ -75,9 +77,16 @@ func AddStudent(db *sql.DB) echo.HandlerFunc {
 			}
 		}
 
-		_, err = db.Exec("INSERT INTO students (rfid_uid, nis, nis_siswa, name, parent_name, parent_phone, class_id, photo, birthday, status, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, hashedPassword)
+		res, err := db.Exec("INSERT INTO students (rfid_uid, nis, nis_siswa, name, parent_name, parent_phone, class_id, photo, birthday, status, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, hashedPassword)
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal (Mungkin RFID/NIS duplikat): " + err.Error()})
+		}
+		if sid, err2 := res.LastInsertId(); err2 == nil {
+			syncStudentV2Columns(db, int(sid), nisSiswa, birthday)
+			if cid, err3 := strconv.Atoi(classID); err3 == nil && cid > 0 {
+				yr, sem := GetActiveAcademicPeriod(db)
+				_ = SyncStudentEnrollment(db, int(sid), cid, yr, sem, status)
+			}
 		}
 		return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Siswa ditambahkan"})
 	}
@@ -133,6 +142,9 @@ func UpdateStudent(db *sql.DB) echo.HandlerFunc {
 					} else {
 						db.Exec("UPDATE students SET rfid_uid=?, nis=?, nis_siswa=?, name=?, parent_name=?, parent_phone=?, class_id=?, photo=?, birthday=?, status=? WHERE id=?", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, id)
 					}
+					if sid, err2 := strconv.Atoi(id); err2 == nil && sid > 0 {
+						syncStudentV2Columns(db, sid, nisSiswa, birthday)
+					}
 					return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Data siswa diperbarui"})
 				}
 			}
@@ -149,6 +161,9 @@ func UpdateStudent(db *sql.DB) echo.HandlerFunc {
 					} else {
 						db.Exec("UPDATE students SET rfid_uid=?, nis=?, nis_siswa=?, name=?, parent_name=?, parent_phone=?, class_id=?, photo=?, birthday=?, status=? WHERE id=?", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, id)
 					}
+					if sid, err2 := strconv.Atoi(id); err2 == nil && sid > 0 {
+						syncStudentV2Columns(db, sid, nisSiswa, birthday)
+					}
 					return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Data siswa diperbarui"})
 				}
 			}
@@ -163,8 +178,35 @@ func UpdateStudent(db *sql.DB) echo.HandlerFunc {
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
 		}
+		if sid, err2 := strconv.Atoi(id); err2 == nil && sid > 0 {
+			syncStudentV2Columns(db, sid, nisSiswa, birthday)
+			if cid, err3 := strconv.Atoi(classID); err3 == nil && cid > 0 {
+				yr, sem := GetActiveAcademicPeriod(db)
+				_ = SyncStudentEnrollment(db, sid, cid, yr, sem, status)
+			}
+		}
 		return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Data siswa diperbarui"})
 	}
+}
+
+// syncStudentV2Columns mirrors v1 legacy nis_siswa & birthday onto v2 nisn & birth_date
+// on best-effort basis so both v1 and v2 columns remain consistent.
+func syncStudentV2Columns(db *sql.DB, studentID int, nisSiswa, birthday string) {
+	if db == nil || studentID <= 0 {
+		return
+	}
+	var birthDateVal interface{}
+	raw := strings.TrimSpace(birthday)
+	for _, layout := range []string{"2006-01-02", "02-01-2006", "02/01/2006", "2006/01/02"} {
+		if t, err := time.Parse(layout, raw); err == nil {
+			birthDateVal = t.Format("2006-01-02")
+			break
+		}
+	}
+	_, _ = db.Exec(
+		"UPDATE students SET nisn = ?, birth_date = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+		strings.TrimSpace(nisSiswa), birthDateVal, studentID,
+	)
 }
 
 func UpdateStudentStatus(db *sql.DB) echo.HandlerFunc {
@@ -249,6 +291,10 @@ func GetStudentsJSON(db *sql.DB) echo.HandlerFunc {
 
 func PromoteStudents(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
+		// Mark legacy promotion route deprecated in favor of /admin/enrollments/promote & Rollover Wizard.
+		c.Response().Header().Set("Deprecation", "true")
+		c.Response().Header().Set("Link", `</admin/enrollments/promote>; rel="successor-version"`)
+
 		var req PromoteRequest
 		if err := c.Bind(&req); err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Invalid request"})
@@ -257,35 +303,23 @@ func PromoteStudents(db *sql.DB) echo.HandlerFunc {
 		if len(req.StudentIDs) == 0 {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "No students selected"})
 		}
-
-		tx, err := db.Begin()
-		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Database transaction failed"})
+		if req.TargetClassID <= 0 {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Kelas tujuan wajib dipilih"})
 		}
 
-		query := "UPDATE students SET class_id = ? WHERE id IN ("
-		args := make([]interface{}, len(req.StudentIDs)+1)
-		args[0] = req.TargetClassID
-
-		for i, id := range req.StudentIDs {
-			if i > 0 {
-				query += ","
-			}
-			query += "?"
-			args[i+1] = id
-		}
-		query += ")"
-
-		_, err = tx.Exec(query, args...)
+		count, err := ProcessStudentPromotionTx(c.Request().Context(), db, PromotionRequest{
+			StudentIDs:    req.StudentIDs,
+			Action:        "promoted",
+			TargetClassID: req.TargetClassID,
+		})
 		if err != nil {
-			tx.Rollback()
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to promote students: " + err.Error()})
 		}
 
-		tx.Commit()
-		return c.JSON(http.StatusOK, map[string]string{
+		return c.JSON(http.StatusOK, map[string]interface{}{
 			"status":  "success",
 			"message": "Berhasil memindahkan siswa",
+			"count":   count,
 		})
 	}
 }

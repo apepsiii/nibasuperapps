@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kartu Peserta Ujian - {{.StudentName}}</title>
+    <style>
+        @page { size: A4; margin: 15mm; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; color: #18181b; background: #f4f4f5; margin: 0; padding: 20px; font-size: 12px; }
+        .toolbar { max-width: 620px; margin: 0 auto 12px; display: flex; justify-content: space-between; }
+        .btn { padding: 8px 16px; border-radius: 6px; border: 1px solid #d4d4d8; background: #18181b; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .btn-sec { background: #fff; color: #18181b; }
+        .card { max-width: 620px; margin: 0 auto; background: #fff; border: 2px solid #18181b; border-radius: 8px; padding: 20px 24px; }
+        .header { text-align: center; border-bottom: 2px solid #18181b; padding-bottom: 10px; margin-bottom: 14px; }
+        .header h1 { font-size: 15px; margin: 0; text-transform: uppercase; }
+        .grid { display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: start; }
+        .photo { width: 110px; height: 140px; border: 1px solid #a1a1aa; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #71717a; overflow: hidden; }
+        .photo img { width: 100%; height: 100%; object-fit: cover; }
+        table.meta { width: 100%; border-collapse: collapse; }
+        table.meta td { padding: 4px 6px; }
+        .qr-box { margin-top: 16px; padding-top: 12px; border-top: 1px dashed #a1a1aa; display: flex; justify-content: space-between; align-items: center; }
+        .token { font-family: monospace; font-size: 11px; background: #f4f4f5; padding: 4px 8px; border-radius: 4px; }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .toolbar { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <button type="button" class="btn btn-sec" onclick="history.back()">← Kembali</button>
+        <button type="button" class="btn" onclick="window.print()">Cetak Kartu Ujian</button>
+    </div>
+    <div class="card">
+        <div class="header">
+            <h1>Kartu Peserta {{.ExamPeriod.Title}}</h1>
+            <div style="font-weight:600;margin-top:2px;">{{.SchoolName}} — Tahun Ajaran {{.ExamPeriod.AcademicYear}} (Sem {{.ExamPeriod.Semester}})</div>
+        </div>
+        <div class="grid">
+            <div class="photo">
+                {{if .Photo}}<img src="/uploads/photos/{{.Photo}}" alt="Foto">{{else}}FOTO 3x4{{end}}
+            </div>
+            <table class="meta">
+                <tr><td width="35%">No. Peserta</td><td>: <strong style="font-size:14px;">{{.Card.ParticipantNumber}}</strong></td></tr>
+                <tr><td>Nama Lengkap</td><td>: <strong>{{.StudentName}}</strong></td></tr>
+                <tr><td>NIS</td><td>: {{.StudentNIS}}</td></tr>
+                <tr><td>Kelas</td><td>: {{.ClassName}}</td></tr>
+                <tr><td>Ruang / Kursi</td><td>: <strong>{{.Card.RoomName}}</strong> / Kursi <strong>{{.Card.SeatNumber}}</strong></td></tr>
+                <tr><td>Pelaksanaan</td><td>: {{.ExamPeriod.StartDate}} s/d {{.ExamPeriod.EndDate}}</td></tr>
+            </table>
+        </div>
+        <div class="qr-box">
+            <div>
+                <div style="font-weight:600;">Verifikasi Pengawas Ruang</div>
+                <div class="token">{{.Card.QRToken}}</div>
+                {{if .HasOverride}}<div style="font-size:10px;color:#b45309;margin-top:4px;">* Kartu diterbitkan dengan dispensasi resmi</div>{{end}}
+            </div>
+            <div style="text-align:center;">
+                <div style="font-size:11px;">Kepala Sekolah</div>
+                <div style="height:44px;"></div>
+                <div style="font-weight:600;">( ____________________ )</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

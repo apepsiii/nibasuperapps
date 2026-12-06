@@ -9,7 +9,7 @@
     </div>
     <div class="flex items-center gap-2">
         <span
-            class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-mono text-[11px] font-medium border border-zinc-200 dark:border-zinc-700">v{{if .AppVersion}}{{.AppVersion}}{{else}}2.0.0{{end}}</span>
+            class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-mono text-[11px] font-medium border border-zinc-200 dark:border-zinc-700">{{.AppVersion}}</span>
     </div>
 </footer>
 </div>
@@ -121,6 +121,24 @@
                 } else {
                     sub.classList.remove('active');
                 }
+            });
+        }
+
+        // Submenu & Finance Dropdown Handling
+        if (currentPath.startsWith('/admin/finance')) {
+            const parentBtn = document.getElementById('finance-parent-btn');
+            const submenu = document.getElementById('finance-submenu');
+            const chevron = document.getElementById('finance-chevron');
+            if (submenu) submenu.classList.remove('hidden');
+            if (chevron) chevron.style.transform = 'rotate(180deg)';
+            if (parentBtn) {
+                parentBtn.classList.remove('active');
+                parentBtn.classList.add('bg-zinc-100', 'dark:bg-zinc-800/80', 'text-zinc-900', 'dark:text-zinc-100', 'font-semibold');
+            }
+            const urlParams = new URLSearchParams(window.location.search);
+            const currentTab = urlParams.get('tab') || 'dashboard';
+            document.querySelectorAll('#finance-submenu .sidebar-submenu-item').forEach(sub => {
+                sub.classList.toggle('active', sub.getAttribute('data-tab') === currentTab);
             });
         }
 

@@ -10,27 +10,37 @@
     <!-- Navigation Tabs -->
     <div class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/60 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60 overflow-x-auto">
         <button type="button" onclick="switchSettingTab('general')" id="setting-tab-btn-general"
-            class="setting-nav-btn active px-3 py-1.5 rounded-md text-xs font-semibold text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 shadow-xs transition-all flex items-center gap-1.5">
+            class="setting-nav-btn active px-3 py-1.5 rounded-md text-xs font-semibold text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
             <span>Jam & Gateway</span>
         </button>
+        <button type="button" onclick="switchSettingTab('school')" id="setting-tab-btn-school"
+            class="setting-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+            <span>Identitas Sekolah</span>
+        </button>
+        <button type="button" onclick="switchSettingTab('users')" id="setting-tab-btn-users"
+            class="setting-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Pengguna & Role</span>
+        </button>
         <button type="button" onclick="switchSettingTab('devices')" id="setting-tab-btn-devices"
-            class="setting-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5">
+            class="setting-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
             <span>IoT Devices ({{len .Devices}})</span>
         </button>
         <button type="button" onclick="switchSettingTab('holidays')" id="setting-tab-btn-holidays"
-            class="setting-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5">
+            class="setting-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
             <span>Hari Libur</span>
         </button>
         <button type="button" onclick="switchSettingTab('ai')" id="setting-tab-btn-ai"
-            class="setting-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5">
+            class="setting-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
             <span>AI & Sekolah</span>
         </button>
         <button type="button" onclick="switchSettingTab('backup')" id="setting-tab-btn-backup"
-            class="setting-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5">
+            class="setting-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="database" class="w-3.5 h-3.5"></i>
             <span>Backup & Restore</span>
         </button>
@@ -460,6 +470,296 @@
     </div>
 </div>
 
+<!-- TAB: IDENTITAS RESMI SEKOLAH & HARI KERJA -->
+<div id="setting-view-school" class="setting-view-content hidden space-y-6">
+    <form id="school-profile-form" onsubmit="submitSchoolProfile(event)" class="space-y-6">
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-3 border-b border-zinc-100 dark:border-zinc-800">
+                <div>
+                    <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                        <i data-lucide="building-2" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
+                        Identitas Resmi Sekolah (Dapodik & Kop Dokumen)
+                    </h3>
+                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Digunakan sebagai Kop Surat Buku Induk, Rapor Digital, Kwitansi Keuangan, dan Dokumen Resmi.</p>
+                </div>
+                <button type="button" onclick="loadSchoolProfile()"
+                    class="px-3 py-1.5 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all inline-flex items-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Muat Ulang</span>
+                </button>
+            </div>
+            <div id="school-profile-notice" class="hidden mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-800/50 dark:text-amber-300 text-xs"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Nama Sekolah <span class="text-rose-500">*</span></label>
+                    <input type="text" id="sp-school-name" required placeholder="SMK NIBA"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">NPSN</label>
+                    <input type="text" id="sp-npsn" placeholder="8 digit NPSN"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">NSS</label>
+                    <input type="text" id="sp-nss" placeholder="Nomor Statistik Sekolah"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Status Sekolah</label>
+                    <select id="sp-school-status"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10">
+                        <option value="Swasta">Swasta</option>
+                        <option value="Negeri">Negeri</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Nama Yayasan / Penyelenggara</label>
+                    <input type="text" id="sp-foundation-name" placeholder="Yayasan Pendidikan..."
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Akreditasi</label>
+                        <select id="sp-accreditation-grade"
+                            class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                            <option value="A">A (Unggul)</option>
+                            <option value="B">B (Baik)</option>
+                            <option value="C">C (Cukup)</option>
+                            <option value="Belum">Belum</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Kode Pos</label>
+                        <input type="text" id="sp-postal-code" placeholder="12345"
+                            class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">SK Akreditasi</label>
+                    <input type="text" id="sp-accreditation-sk" placeholder="Nomor SK BAN-SM"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">NPWP Sekolah</label>
+                    <input type="text" id="sp-npwp" placeholder="NPWP Lembaga"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Telepon Resmi</label>
+                    <input type="text" id="sp-phone" placeholder="(021) ..."
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Alamat Jalan</label>
+                    <input type="text" id="sp-address-street" placeholder="Jl. ..."
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Kelurahan / Desa</label>
+                    <input type="text" id="sp-kelurahan"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Kecamatan</label>
+                    <input type="text" id="sp-kecamatan"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Kota / Kabupaten</label>
+                    <input type="text" id="sp-city"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Provinsi</label>
+                    <input type="text" id="sp-province"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Email Sekolah</label>
+                    <input type="email" id="sp-email"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Website</label>
+                    <input type="text" id="sp-website" placeholder="https://..."
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Kepala Sekolah (Penandatangan)</label>
+                    <select id="sp-headmaster-staff-id"
+                        class="staff-option-select w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="">-- Pilih Kepala Sekolah --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Waka Kurikulum</label>
+                    <select id="sp-waka-staff-id"
+                        class="staff-option-select w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="">-- Pilih Waka Kurikulum --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Bendahara Sekolah</label>
+                    <select id="sp-treasurer-staff-id"
+                        class="staff-option-select w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="">-- Pilih Bendahara --</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs p-6">
+            <h4 class="font-semibold text-xs text-zinc-900 dark:text-zinc-100 mb-3 flex items-center gap-2">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
+                Konfigurasi Hari & Jam Kerja Terstruktur
+            </h4>
+            <div class="overflow-x-auto border border-zinc-200/80 dark:border-zinc-800 rounded-lg">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-zinc-50/80 dark:bg-zinc-950/40 border-b border-zinc-200/80 dark:border-zinc-800 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                            <th class="px-3 py-2.5">Hari</th>
+                            <th class="px-3 py-2.5 text-center">Aktif KBM</th>
+                            <th class="px-3 py-2.5">Masuk Awal</th>
+                            <th class="px-3 py-2.5">Batas Masuk</th>
+                            <th class="px-3 py-2.5">Pulang Awal</th>
+                            <th class="px-3 py-2.5">Batas Pulang</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sp-work-days-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                        <tr><td colspan="6" class="px-4 py-6 text-center text-zinc-400">Memuat jadwal hari kerja...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-4 flex justify-end">
+                <button type="submit"
+                    class="px-5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold shadow-xs transition-all inline-flex items-center gap-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Simpan Identitas & Hari Kerja</span>
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- TAB: CONTROL PANEL PENGGUNA, ROLE & AUDIT LOG (IAM V2) -->
+<div id="setting-view-users" class="setting-view-content hidden space-y-6">
+    <!-- Panel Akun User -->
+    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+                <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                    <i data-lucide="users-round" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
+                    Manajemen Akun Pengguna & Staff Terkait
+                </h3>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Kelola akun multi-user berdasarkan peran RBAC (Super Admin, Kepsek, Kurikulum, Kesiswaan, BK, UKS, Bendahara, Sarpras, TU).</p>
+            </div>
+            <button type="button" onclick="openIAMUserModal()"
+                class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold shadow-xs inline-flex items-center gap-1.5 transition-all">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                <span>Tambah Pengguna</span>
+            </button>
+        </div>
+        <div id="iam-users-notice" class="hidden mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-800/50 dark:text-amber-300 text-xs"></div>
+        <div class="overflow-x-auto border border-zinc-200/80 dark:border-zinc-800 rounded-lg">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-zinc-50/80 dark:bg-zinc-950/40 border-b border-zinc-200/80 dark:border-zinc-800 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                        <th class="px-4 py-3">Akun Pengguna</th>
+                        <th class="px-4 py-3">Tautan Staf</th>
+                        <th class="px-4 py-3">Role Akses</th>
+                        <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3">Login Terakhir</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="iam-users-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs">
+                    <tr><td colspan="6" class="text-center py-8 text-zinc-400">Memuat daftar pengguna...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Panel Matriks Role & Permission -->
+    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-zinc-100 dark:border-zinc-800">
+            <div>
+                <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
+                    Matriks Role &amp; Permission (Fail-Closed RBAC)
+                </h3>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Atur hak akses granular per role. Catatan privasi: akses <span class="font-mono text-rose-600 dark:text-rose-400">wellbeing.*</span> hanya untuk Guru BK dan <span class="font-mono text-rose-600 dark:text-rose-400">medical.*</span> hanya untuk Petugas UKS.</p>
+            </div>
+            <button type="button" id="btn-save-role-perms" onclick="saveSelectedRolePermissions()"
+                class="hidden px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold shadow-xs inline-flex items-center gap-1.5 transition-all">
+                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                <span>Simpan Permission Role</span>
+            </button>
+        </div>
+        <div id="iam-roles-notice" class="hidden mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-800/50 dark:text-amber-300 text-xs"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-4 space-y-1.5" id="iam-roles-list">
+                <p class="text-xs text-zinc-400 py-4 text-center">Memuat role...</p>
+            </div>
+            <div class="lg:col-span-8 border border-zinc-200/80 dark:border-zinc-800 rounded-lg p-4 bg-zinc-50/40 dark:bg-zinc-950/30" id="iam-role-perms-panel">
+                <p class="text-xs text-zinc-400 py-8 text-center">Pilih salah satu role di sebelah kiri untuk mengedit permission matrix.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Unified Audit Log -->
+    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+                <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                    <i data-lucide="scroll-text" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
+                    Log Audit Keamanan &amp; Perubahan Data
+                </h3>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Rekam jejak otorisasi, penolakan akses (403 ACCESS_DENIED), serta mutasi data kritis.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <select id="audit-filter-module" onchange="loadAuditLogs(true)"
+                    class="bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                    <option value="">Semua Modul</option>
+                    <option value="iam">iam</option>
+                    <option value="auth">auth</option>
+                    <option value="school_profile">school_profile</option>
+                    <option value="students">students</option>
+                    <option value="rbac">rbac</option>
+                </select>
+                <input type="text" id="audit-filter-action" placeholder="Filter aksi (ACCESS_DENIED...)"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();loadAuditLogs(true);}"
+                    class="bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 w-44">
+                <button type="button" onclick="loadAuditLogs(true)"
+                    class="px-3 py-1.5 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">Terapkan</button>
+            </div>
+        </div>
+        <div id="iam-audit-notice" class="hidden mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-800/50 dark:text-amber-300 text-xs"></div>
+        <div class="overflow-x-auto border border-zinc-200/80 dark:border-zinc-800 rounded-lg">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-zinc-50/80 dark:bg-zinc-950/40 border-b border-zinc-200/80 dark:border-zinc-800 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                        <th class="px-3 py-2.5">Waktu</th>
+                        <th class="px-3 py-2.5">Aktor</th>
+                        <th class="px-3 py-2.5">Aksi</th>
+                        <th class="px-3 py-2.5">Modul / Entitas</th>
+                        <th class="px-3 py-2.5">Alasan / Detail</th>
+                    </tr>
+                </thead>
+                <tbody id="iam-audit-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs">
+                    <tr><td colspan="5" class="text-center py-6 text-zinc-400">Memuat audit log...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-3 flex justify-center">
+            <button type="button" id="btn-audit-load-more" onclick="loadAuditLogs(false)"
+                class="hidden px-4 py-1.5 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                Muat Lebih Banyak
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Add IoT Device -->
 <div id="modal-add-device"
     class="modal-wrapper hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
@@ -523,11 +823,84 @@
     </div>
 </div>
 
+<!-- Modal Tambah / Edit User IAM -->
+<div id="modal-iam-user"
+    class="modal-wrapper hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+            <h3 id="modal-iam-user-title" class="font-semibold text-sm text-zinc-900 dark:text-zinc-100">Tambah Akun Pengguna</h3>
+            <button type="button" onclick="closeModal('modal-iam-user')" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <form id="form-iam-user" onsubmit="submitIAMUser(event)" class="space-y-3.5">
+            <input type="hidden" id="iam-user-id" value="">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Username <span class="text-rose-500">*</span></label>
+                    <input type="text" id="iam-user-username" required placeholder="mis: bendahara1"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 disabled:opacity-60">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+                    <input type="text" id="iam-user-fullname" required placeholder="Nama Pejabat / Staf"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Email</label>
+                    <input type="email" id="iam-user-email" placeholder="staf@sekolah.sch.id"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tautkan Data Staf</label>
+                    <select id="iam-user-staff-id"
+                        class="staff-option-select w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+                        <option value="">-- Tidak Terkait Staf --</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Password <span id="iam-user-pass-hint" class="text-[11px] font-normal text-zinc-400">(minimal 6 karakter)</span></label>
+                <input type="password" id="iam-user-password" placeholder="Masukkan password..."
+                    class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Role Akses <span class="text-rose-500">*</span></label>
+                <div id="iam-user-role-checkboxes" class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 text-xs">
+                    <span class="text-zinc-400">Memuat daftar role...</span>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 pt-1">
+                <label class="inline-flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                    <input type="checkbox" id="iam-user-active" checked class="rounded border-zinc-300 dark:border-zinc-700 text-zinc-900">
+                    <span>Akun Aktif</span>
+                </label>
+                <label class="inline-flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                    <input type="checkbox" id="iam-user-must-change" class="rounded border-zinc-300 dark:border-zinc-700 text-zinc-900">
+                    <span>Wajib Ganti Password Saat Login</span>
+                </label>
+            </div>
+            <div class="flex justify-end gap-2 pt-4 border-t border-zinc-100 dark:border-zinc-800">
+                <button type="button" onclick="closeModal('modal-iam-user')"
+                    class="px-3 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200">Batal</button>
+                <button type="submit"
+                    class="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 px-4 py-1.5 rounded-lg text-xs font-semibold shadow-xs transition-all">Simpan Pengguna</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         loadHolidays();
         loadAISettings();
         loadSchoolSettings();
+        const urlTab = new URLSearchParams(window.location.search).get('tab');
+        if (urlTab) {
+            switchSettingTab(urlTab);
+        }
     });
 
     function switchSettingTab(tab) {
@@ -542,6 +915,11 @@
         if (btn) {
             btn.classList.add('bg-white', 'text-zinc-900', 'dark:bg-zinc-900', 'dark:text-zinc-100', 'shadow-xs', 'font-semibold');
             btn.classList.remove('text-zinc-600', 'dark:text-zinc-400', 'font-medium');
+        }
+        if (tab === 'users') {
+            initIAMControlPanel();
+        } else if (tab === 'school') {
+            loadStaffOptions().then(loadSchoolProfile);
         }
         if (typeof lucide !== 'undefined') lucide.createIcons();
     }
@@ -870,6 +1248,498 @@
         }).catch(() => {
             prompt("Salin URL Webhook berikut:", fullUrl);
         });
+    }
+
+    // --- V2 IAM, RBAC MATRIX, AUDIT LOG & SCHOOL PROFILE ---
+    let iamUsersCache = [];
+    let iamRolesBundle = { roles: [], permissions: [] };
+    let iamStaffOptions = [];
+    let selectedIAMRoleID = 0;
+    let auditNextCursor = null;
+
+    function escapeHtmlText(str) {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function loadStaffOptions() {
+        try {
+            const res = await fetch('/admin/iam/staff-options');
+            if (!res.ok) return;
+            const json = await res.json();
+            iamStaffOptions = json.data || [];
+            document.querySelectorAll('.staff-option-select').forEach(sel => {
+                const currentVal = sel.value;
+                const firstOpt = sel.querySelector('option') ? sel.querySelector('option').outerHTML : '<option value="">-- Pilih Staf --</option>';
+                sel.innerHTML = firstOpt + iamStaffOptions.map(s =>
+                    `<option value="${s.id}">${escapeHtmlText(s.name)} ${s.nip ? '(' + escapeHtmlText(s.nip) + ')' : ''}</option>`
+                ).join('');
+                if (currentVal) sel.value = currentVal;
+            });
+        } catch (e) { }
+    }
+
+    async function initIAMControlPanel() {
+        await loadStaffOptions();
+        await Promise.all([loadIAMUsers(), loadIAMRolesAndPermissions(), loadAuditLogs(true)]);
+    }
+
+    async function loadIAMUsers() {
+        const tbody = document.getElementById('iam-users-tbody');
+        const notice = document.getElementById('iam-users-notice');
+        if (!tbody) return;
+        try {
+            const res = await fetch('/admin/iam/users');
+            if (res.status === 403) {
+                if (notice) {
+                    notice.textContent = 'Akun Anda tidak memiliki izin kelola akun RBAC (system.rbac.manage).';
+                    notice.classList.remove('hidden');
+                }
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-zinc-400">Akses dibatasi (403 Forbidden)</td></tr>';
+                return;
+            }
+            if (notice) notice.classList.add('hidden');
+            const json = await res.json();
+            iamUsersCache = json.data || [];
+            if (iamUsersCache.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-zinc-400">Belum ada akun pengguna terdaftar</td></tr>';
+                return;
+            }
+            tbody.innerHTML = iamUsersCache.map(u => {
+                const roleBadges = (u.roles || []).map(r =>
+                    `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200/80 dark:border-zinc-700">${escapeHtmlText(r.name)}</span>`
+                ).join(' ');
+                const statusBadge = u.is_active
+                    ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50">Aktif</span>'
+                    : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/50">Nonaktif</span>';
+                return `
+                    <tr class="hover:bg-zinc-50/60 dark:hover:bg-zinc-800/30 transition-colors">
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtmlText(u.full_name || u.username)}</div>
+                            <div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">@${escapeHtmlText(u.username)} ${u.email ? '&bull; ' + escapeHtmlText(u.email) : ''}</div>
+                        </td>
+                        <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">${u.staff_name ? escapeHtmlText(u.staff_name) : '<span class="text-zinc-400">-</span>'}</td>
+                        <td class="px-4 py-3"><div class="flex flex-wrap gap-1">${roleBadges || '<span class="text-zinc-400">-</span>'}</div></td>
+                        <td class="px-4 py-3">${statusBadge}</td>
+                        <td class="px-4 py-3 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">${u.last_login_at ? escapeHtmlText(u.last_login_at) : 'Belum pernah'}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <button type="button" onclick="openIAMUserModal(${u.id})" class="px-2 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded">Edit</button>
+                            <button type="button" onclick="deleteIAMUser(${u.id}, '${escapeHtmlText(u.username)}')" class="px-2 py-1 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-rose-500">Gagal memuat daftar pengguna</td></tr>';
+        }
+    }
+
+    function openIAMUserModal(userID) {
+        const title = document.getElementById('modal-iam-user-title');
+        const idEl = document.getElementById('iam-user-id');
+        const unameEl = document.getElementById('iam-user-username');
+        const nameEl = document.getElementById('iam-user-fullname');
+        const emailEl = document.getElementById('iam-user-email');
+        const staffEl = document.getElementById('iam-user-staff-id');
+        const passEl = document.getElementById('iam-user-password');
+        const passHint = document.getElementById('iam-user-pass-hint');
+        const activeEl = document.getElementById('iam-user-active');
+        const mustEl = document.getElementById('iam-user-must-change');
+        const rolesBox = document.getElementById('iam-user-role-checkboxes');
+
+        const existing = userID ? iamUsersCache.find(u => u.id === userID) : null;
+        const selectedCodes = new Set((existing && existing.roles ? existing.roles : []).map(r => r.code));
+        if (rolesBox && iamRolesBundle.roles) {
+            rolesBox.innerHTML = iamRolesBundle.roles.map(r => `
+                <label class="inline-flex items-center gap-1.5 cursor-pointer text-zinc-800 dark:text-zinc-200">
+                    <input type="checkbox" name="iam_user_role" value="${escapeHtmlText(r.code)}" ${selectedCodes.has(r.code) ? 'checked' : ''}
+                        class="rounded border-zinc-300 dark:border-zinc-700 text-zinc-900">
+                    <span class="truncate">${escapeHtmlText(r.name)}</span>
+                </label>
+            `).join('');
+        }
+
+        if (existing) {
+            title.textContent = 'Edit Akun: @' + existing.username;
+            idEl.value = existing.id;
+            unameEl.value = existing.username;
+            unameEl.disabled = true;
+            nameEl.value = existing.full_name || '';
+            emailEl.value = existing.email || '';
+            staffEl.value = existing.staff_id || '';
+            passEl.value = '';
+            passEl.required = false;
+            passHint.textContent = '(kosongkan jika tidak ingin mengganti)';
+            activeEl.checked = !!existing.is_active;
+            mustEl.checked = !!existing.must_change_password;
+        } else {
+            title.textContent = 'Tambah Akun Pengguna';
+            idEl.value = '';
+            unameEl.value = '';
+            unameEl.disabled = false;
+            nameEl.value = '';
+            emailEl.value = '';
+            staffEl.value = '';
+            passEl.value = '';
+            passEl.required = true;
+            passHint.textContent = '(minimal 6 karakter)';
+            activeEl.checked = true;
+            mustEl.checked = false;
+        }
+        openModal('modal-iam-user');
+    }
+
+    async function submitIAMUser(e) {
+        e.preventDefault();
+        const id = document.getElementById('iam-user-id').value;
+        const staffVal = document.getElementById('iam-user-staff-id').value;
+        const roleCodes = Array.from(document.querySelectorAll('input[name="iam_user_role"]:checked')).map(el => el.value);
+        if (roleCodes.length === 0) {
+            Swal.fire('Perhatian', 'Pilih minimal 1 role akses untuk pengguna.', 'warning');
+            return;
+        }
+        const payload = {
+            username: document.getElementById('iam-user-username').value.trim(),
+            full_name: document.getElementById('iam-user-fullname').value.trim(),
+            email: document.getElementById('iam-user-email').value.trim(),
+            password: document.getElementById('iam-user-password').value,
+            staff_id: staffVal ? parseInt(staffVal, 10) : null,
+            is_active: document.getElementById('iam-user-active').checked,
+            must_change_password: document.getElementById('iam-user-must-change').checked,
+            role_codes: roleCodes
+        };
+        const url = id ? `/admin/iam/users/${id}` : '/admin/iam/users';
+        const method = id ? 'PUT' : 'POST';
+        try {
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                Swal.fire('Gagal', (data && (data.message || (data.error && data.error.message))) || 'Operasi ditolak', 'error');
+                return;
+            }
+            closeModal('modal-iam-user');
+            Swal.fire({ icon: 'success', title: 'Tersimpan', text: data.message || 'Data pengguna diperbarui', timer: 1400, showConfirmButton: false });
+            loadIAMUsers();
+            loadIAMRolesAndPermissions();
+            loadAuditLogs(true);
+        } catch (err) {
+            Swal.fire('Error', 'Gagal menyimpan data pengguna', 'error');
+        }
+    }
+
+    async function deleteIAMUser(id, username) {
+        const confirm = await Swal.fire({
+            title: 'Hapus Akun @' + username + '?',
+            text: 'Sesi aktif akun ini akan langsung diputus.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            confirmButtonText: 'Ya, Hapus'
+        });
+        if (!confirm.isConfirmed) return;
+        try {
+            const res = await fetch(`/admin/iam/users/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (!res.ok) {
+                Swal.fire('Ditolak', (data && (data.message || (data.error && data.error.message))) || 'Gagal menghapus akun', 'error');
+                return;
+            }
+            Swal.fire({ icon: 'success', title: 'Terhapus', timer: 1200, showConfirmButton: false });
+            loadIAMUsers();
+            loadAuditLogs(true);
+        } catch (e) {
+            Swal.fire('Error', 'Gagal menghubungi server', 'error');
+        }
+    }
+
+    async function loadIAMRolesAndPermissions() {
+        const listEl = document.getElementById('iam-roles-list');
+        const notice = document.getElementById('iam-roles-notice');
+        if (!listEl) return;
+        try {
+            const res = await fetch('/admin/iam/roles');
+            if (res.status === 403) {
+                if (notice) {
+                    notice.textContent = 'Matriks role & permission hanya dapat dikelola oleh Super Admin.';
+                    notice.classList.remove('hidden');
+                }
+                listEl.innerHTML = '<p class="text-xs text-zinc-400 py-4">Akses dibatasi (403)</p>';
+                return;
+            }
+            if (notice) notice.classList.add('hidden');
+            const json = await res.json();
+            iamRolesBundle = json.data || { roles: [], permissions: [] };
+            if (!selectedIAMRoleID && iamRolesBundle.roles.length > 0) {
+                selectedIAMRoleID = iamRolesBundle.roles[0].id;
+            }
+            renderIAMRolesList();
+            renderIAMRolePermissionsPanel();
+        } catch (e) {
+            listEl.innerHTML = '<p class="text-xs text-rose-500 py-4">Gagal memuat role</p>';
+        }
+    }
+
+    function renderIAMRolesList() {
+        const listEl = document.getElementById('iam-roles-list');
+        if (!listEl) return;
+        listEl.innerHTML = (iamRolesBundle.roles || []).map(r => {
+            const active = r.id === selectedIAMRoleID;
+            return `
+                <button type="button" onclick="selectIAMRole(${r.id})"
+                    class="w-full text-left px-3 py-2.5 rounded-lg border transition-all flex items-center justify-between gap-2 ${active ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-zinc-900 dark:border-zinc-100 shadow-xs' : 'bg-white dark:bg-zinc-900/60 border-zinc-200/80 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'}">
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold truncate">${escapeHtmlText(r.name)}</div>
+                        <div class="text-[10px] font-mono opacity-75 truncate">${escapeHtmlText(r.code)}</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${active ? 'bg-white/20 text-current' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'}">${r.user_count || 0} user</span>
+                </button>
+            `;
+        }).join('');
+    }
+
+    function selectIAMRole(roleID) {
+        selectedIAMRoleID = roleID;
+        renderIAMRolesList();
+        renderIAMRolePermissionsPanel();
+    }
+
+    function renderIAMRolePermissionsPanel() {
+        const panel = document.getElementById('iam-role-perms-panel');
+        const saveBtn = document.getElementById('btn-save-role-perms');
+        const role = (iamRolesBundle.roles || []).find(r => r.id === selectedIAMRoleID);
+        if (!panel || !role) return;
+        if (saveBtn) saveBtn.classList.remove('hidden');
+
+        const assigned = new Set(role.permissions || []);
+        const grouped = {};
+        (iamRolesBundle.permissions || []).forEach(p => {
+            if (!grouped[p.module]) grouped[p.module] = [];
+            grouped[p.module].push(p);
+        });
+
+        const blocks = Object.keys(grouped).sort().map(mod => {
+            const sensitiveMod = mod === 'wellbeing' || mod === 'medical';
+            const items = grouped[mod].map(p => `
+                <label class="flex items-start gap-2 p-2 rounded-md border border-zinc-200/60 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 cursor-pointer hover:border-zinc-300 dark:hover:border-zinc-700">
+                    <input type="checkbox" name="iam_role_perm" value="${escapeHtmlText(p.code)}" ${assigned.has(p.code) ? 'checked' : ''}
+                        class="mt-0.5 rounded border-zinc-300 dark:border-zinc-700 text-zinc-900">
+                    <div class="min-w-0">
+                        <div class="font-mono text-[11px] font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtmlText(p.code)}</div>
+                        <div class="text-[10px] text-zinc-500 dark:text-zinc-400">${escapeHtmlText(p.description)}</div>
+                    </div>
+                </label>
+            `).join('');
+            return `
+                <div class="space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-300">${escapeHtmlText(mod)}</span>
+                        ${sensitiveMod ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">DATA PRIVASI TINGGI</span>' : ''}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${items}</div>
+                </div>
+            `;
+        }).join('');
+
+        panel.innerHTML = `
+            <div class="mb-3 pb-2 border-b border-zinc-200/80 dark:border-zinc-800">
+                <div class="text-xs font-bold text-zinc-900 dark:text-zinc-100">${escapeHtmlText(role.name)} <span class="font-mono font-normal text-zinc-500">(${escapeHtmlText(role.code)})</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">${escapeHtmlText(role.description)}</p>
+            </div>
+            <div class="space-y-4">${blocks}</div>
+        `;
+    }
+
+    async function saveSelectedRolePermissions() {
+        if (!selectedIAMRoleID) return;
+        const permCodes = Array.from(document.querySelectorAll('input[name="iam_role_perm"]:checked')).map(el => el.value);
+        try {
+            const res = await fetch(`/admin/iam/roles/${selectedIAMRoleID}/permissions`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ permission_codes: permCodes })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                Swal.fire('Gagal', (data && data.message) || 'Gagal memperbarui matrix role', 'error');
+                return;
+            }
+            Swal.fire({ icon: 'success', title: 'Tersimpan', text: data.message || 'Matriks hak akses role diperbarui', timer: 1400, showConfirmButton: false });
+            await loadIAMRolesAndPermissions();
+            loadAuditLogs(true);
+        } catch (e) {
+            Swal.fire('Error', 'Gagal menyimpan permission role', 'error');
+        }
+    }
+
+    async function loadAuditLogs(reset) {
+        const tbody = document.getElementById('iam-audit-tbody');
+        const notice = document.getElementById('iam-audit-notice');
+        const loadMoreBtn = document.getElementById('btn-audit-load-more');
+        if (!tbody) return;
+        if (reset) {
+            auditNextCursor = null;
+        }
+        const mod = (document.getElementById('audit-filter-module') || {}).value || '';
+        const act = (document.getElementById('audit-filter-action') || {}).value || '';
+        const params = new URLSearchParams({ limit: '20' });
+        if (mod) params.set('module', mod);
+        if (act) params.set('action', act.trim());
+        if (!reset && auditNextCursor) params.set('cursor', String(auditNextCursor));
+
+        try {
+            const res = await fetch('/admin/iam/audit-logs?' + params.toString());
+            if (res.status === 403) {
+                if (notice) {
+                    notice.textContent = 'Akun Anda tidak memiliki izin melihat Audit Log (system.audit.read).';
+                    notice.classList.remove('hidden');
+                }
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-zinc-400">Akses dibatasi (403)</td></tr>';
+                return;
+            }
+            if (notice) notice.classList.add('hidden');
+            const json = await res.json();
+            const items = json.data || [];
+            const meta = json.meta || {};
+            auditNextCursor = meta.next_cursor || null;
+            if (loadMoreBtn) {
+                if (meta.has_more && auditNextCursor) loadMoreBtn.classList.remove('hidden');
+                else loadMoreBtn.classList.add('hidden');
+            }
+            const rowsHtml = items.map(log => {
+                const denied = log.action === 'ACCESS_DENIED';
+                return `
+                    <tr class="hover:bg-zinc-50/60 dark:hover:bg-zinc-800/30">
+                        <td class="px-3 py-2 font-mono text-[10px] text-zinc-500 dark:text-zinc-400 whitespace-nowrap">${escapeHtmlText(log.created_at)}</td>
+                        <td class="px-3 py-2 font-medium text-zinc-800 dark:text-zinc-200">${escapeHtmlText(log.actor_name || log.actor_type)}</td>
+                        <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${denied ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}">${escapeHtmlText(log.action)}</span></td>
+                        <td class="px-3 py-2 font-mono text-[10px] text-zinc-600 dark:text-zinc-400">${escapeHtmlText(log.module)} / ${escapeHtmlText(log.entity_type)}#${log.entity_id || 0}</td>
+                        <td class="px-3 py-2 text-[11px] text-zinc-600 dark:text-zinc-400">${escapeHtmlText(log.reason || '-')}</td>
+                    </tr>
+                `;
+            }).join('');
+            if (reset) {
+                tbody.innerHTML = rowsHtml || '<tr><td colspan="5" class="text-center py-6 text-zinc-400">Belum ada log audit yang sesuai</td></tr>';
+            } else if (rowsHtml) {
+                tbody.insertAdjacentHTML('beforeend', rowsHtml);
+            }
+        } catch (e) {
+            if (reset) tbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-rose-500">Gagal memuat log audit</td></tr>';
+        }
+    }
+
+    async function loadSchoolProfile() {
+        const notice = document.getElementById('school-profile-notice');
+        try {
+            const res = await fetch('/admin/school-profile');
+            if (res.status === 403) {
+                if (notice) {
+                    notice.textContent = 'Akun Anda tidak memiliki izin membaca identitas sekolah.';
+                    notice.classList.remove('hidden');
+                }
+                return;
+            }
+            if (notice) notice.classList.add('hidden');
+            const json = await res.json();
+            const sp = json.data || {};
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+            setVal('sp-school-name', sp.school_name);
+            setVal('sp-npsn', sp.npsn);
+            setVal('sp-nss', sp.nss);
+            setVal('sp-school-status', sp.school_status || 'Swasta');
+            setVal('sp-foundation-name', sp.foundation_name);
+            setVal('sp-accreditation-grade', sp.accreditation_grade || 'A');
+            setVal('sp-accreditation-sk', sp.accreditation_sk);
+            setVal('sp-npwp', sp.npwp);
+            setVal('sp-address-street', sp.address_street);
+            setVal('sp-kelurahan', sp.kelurahan);
+            setVal('sp-kecamatan', sp.kecamatan);
+            setVal('sp-city', sp.city);
+            setVal('sp-province', sp.province);
+            setVal('sp-postal-code', sp.postal_code);
+            setVal('sp-phone', sp.phone);
+            setVal('sp-email', sp.email);
+            setVal('sp-website', sp.website);
+            setVal('sp-headmaster-staff-id', sp.headmaster_staff_id || '');
+            setVal('sp-waka-staff-id', sp.waka_kurikulum_staff_id || '');
+            setVal('sp-treasurer-staff-id', sp.treasurer_staff_id || '');
+
+            const tbody = document.getElementById('sp-work-days-tbody');
+            if (tbody) {
+                const days = sp.work_days || [];
+                tbody.innerHTML = days.map(d => `
+                    <tr data-day-of-week="${d.day_of_week}" data-day-name="${escapeHtmlText(d.day_name)}">
+                        <td class="px-3 py-2 font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtmlText(d.day_name)}</td>
+                        <td class="px-3 py-2 text-center"><input type="checkbox" class="sp-wd-active rounded border-zinc-300 dark:border-zinc-700" ${d.is_work_day ? 'checked' : ''}></td>
+                        <td class="px-3 py-2"><input type="text" class="sp-wd-as w-20 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded px-2 py-1 font-mono text-xs text-zinc-900 dark:text-zinc-100" value="${escapeHtmlText(d.arrival_start || '06:00')}"></td>
+                        <td class="px-3 py-2"><input type="text" class="sp-wd-ae w-20 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded px-2 py-1 font-mono text-xs text-zinc-900 dark:text-zinc-100" value="${escapeHtmlText(d.arrival_end || '07:15')}"></td>
+                        <td class="px-3 py-2"><input type="text" class="sp-wd-ds w-20 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded px-2 py-1 font-mono text-xs text-zinc-900 dark:text-zinc-100" value="${escapeHtmlText(d.departure_start || '15:00')}"></td>
+                        <td class="px-3 py-2"><input type="text" class="sp-wd-de w-20 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded px-2 py-1 font-mono text-xs text-zinc-900 dark:text-zinc-100" value="${escapeHtmlText(d.departure_end || '17:30')}"></td>
+                    </tr>
+                `).join('');
+            }
+        } catch (e) { }
+    }
+
+    async function submitSchoolProfile(e) {
+        e.preventDefault();
+        const intOrNull = id => {
+            const v = document.getElementById(id).value;
+            return v ? parseInt(v, 10) : null;
+        };
+        const workDays = Array.from(document.querySelectorAll('#sp-work-days-tbody tr[data-day-of-week]')).map(tr => ({
+            day_of_week: parseInt(tr.getAttribute('data-day-of-week'), 10),
+            day_name: tr.getAttribute('data-day-name'),
+            is_work_day: tr.querySelector('.sp-wd-active').checked,
+            arrival_start: tr.querySelector('.sp-wd-as').value.trim(),
+            arrival_end: tr.querySelector('.sp-wd-ae').value.trim(),
+            departure_start: tr.querySelector('.sp-wd-ds').value.trim(),
+            departure_end: tr.querySelector('.sp-wd-de').value.trim()
+        }));
+
+        const payload = {
+            school_name: document.getElementById('sp-school-name').value.trim(),
+            npsn: document.getElementById('sp-npsn').value.trim(),
+            nss: document.getElementById('sp-nss').value.trim(),
+            school_status: document.getElementById('sp-school-status').value,
+            foundation_name: document.getElementById('sp-foundation-name').value.trim(),
+            accreditation_grade: document.getElementById('sp-accreditation-grade').value,
+            accreditation_sk: document.getElementById('sp-accreditation-sk').value.trim(),
+            npwp: document.getElementById('sp-npwp').value.trim(),
+            address_street: document.getElementById('sp-address-street').value.trim(),
+            kelurahan: document.getElementById('sp-kelurahan').value.trim(),
+            kecamatan: document.getElementById('sp-kecamatan').value.trim(),
+            city: document.getElementById('sp-city').value.trim(),
+            province: document.getElementById('sp-province').value.trim(),
+            postal_code: document.getElementById('sp-postal-code').value.trim(),
+            phone: document.getElementById('sp-phone').value.trim(),
+            email: document.getElementById('sp-email').value.trim(),
+            website: document.getElementById('sp-website').value.trim(),
+            headmaster_staff_id: intOrNull('sp-headmaster-staff-id'),
+            waka_kurikulum_staff_id: intOrNull('sp-waka-staff-id'),
+            treasurer_staff_id: intOrNull('sp-treasurer-staff-id'),
+            work_days: workDays
+        };
+
+        try {
+            const res = await fetch('/admin/school-profile', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                Swal.fire('Gagal', (data && data.message) || 'Gagal menyimpan identitas sekolah', 'error');
+                return;
+            }
+            Swal.fire({ icon: 'success', title: 'Tersimpan', text: data.message || 'Identitas resmi sekolah diperbarui', timer: 1400, showConfirmButton: false });
+            loadSchoolSettings();
+        } catch (err) {
+            Swal.fire('Error', 'Gagal menyimpan identitas sekolah', 'error');
+        }
     }
 </script>
 {{template "admin_footer" .}}

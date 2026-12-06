@@ -11,8 +11,8 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/models"
+	"nibasuperapps/internal/version"
 )
 
 // parseSqliteIntPtr safely converts interface{} values from SQLite into *int
@@ -106,7 +106,7 @@ type SarprasPageData struct {
 	MaintenanceTickets []models.AssetMaintenanceTicket
 	Stats              struct {
 		TotalAssets      int
-		TotalValue       float64
+		TotalValue       int64
 		TotalValueFormat string
 		GoodCondition    int
 		NeedsRepair      int
@@ -121,8 +121,9 @@ func SarprasPage(db *sql.DB) echo.HandlerFunc {
 		var data SarprasPageData
 		data.PageTitle = "Sarpras & Manajemen Aset"
 		data.Username = "admin"
-		data.BuildDate = "2026"
-		data.AppVersion = config.AppVersion
+		ver := version.Current()
+		data.BuildDate = ver.BuildDate
+		data.AppVersion = version.FormatTag(ver.Version)
 
 		// Detect active tab from query param or route
 		tab := c.QueryParam("tab")
@@ -376,7 +377,7 @@ func SarprasPage(db *sql.DB) echo.HandlerFunc {
 		// 9. Aggregate Stats
 		db.QueryRow("SELECT COUNT(*) FROM assets").Scan(&data.Stats.TotalAssets)
 		db.QueryRow("SELECT COALESCE(SUM(purchase_price * quantity), 0) FROM assets").Scan(&data.Stats.TotalValue)
-		data.Stats.TotalValueFormat = fmt.Sprintf("Rp %.0f", data.Stats.TotalValue)
+		data.Stats.TotalValueFormat = fmt.Sprintf("Rp %d", data.Stats.TotalValue)
 		db.QueryRow("SELECT COUNT(*) FROM assets WHERE condition = 'good'").Scan(&data.Stats.GoodCondition)
 		db.QueryRow("SELECT COUNT(*) FROM assets WHERE condition IN ('poor', 'broken')").Scan(&data.Stats.NeedsRepair)
 		db.QueryRow("SELECT COUNT(*) FROM asset_borrowings WHERE status IN ('approved', 'borrowed')").Scan(&data.Stats.ActiveBorrowings)

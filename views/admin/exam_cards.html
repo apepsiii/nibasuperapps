@@ -1,0 +1,233 @@
+{{template "admin_head" .}}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+        <div>
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">Kartu Ujian &amp; Dispensasi</h1>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Atur periode ujian, syarat gate nilai &amp; keuangan, generate nomor peserta, dan berikan dispensasi</p>
+        </div>
+    </div>
+
+    <!-- 1. Buat Periode Ujian -->
+    <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-4">
+        <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Periode Ujian &amp; Aturan Gate</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+                <label for="ep-title" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Judul Periode Ujian</label>
+                <input type="text" id="ep-title" placeholder="SAS Ganjil 2026/2027" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
+            </div>
+            <div>
+                <label for="ep-type" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Jenis Ujian</label>
+                <select id="ep-type" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                    <option value="STS">STS (Tengah Semester)</option>
+                    <option value="SAS">SAS (Akhir Semester)</option>
+                    <option value="US">US (Ujian Sekolah)</option>
+                </select>
+            </div>
+            <div>
+                <label for="ep-start" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Tanggal Mulai</label>
+                <input type="date" id="ep-start" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+            </div>
+            <div>
+                <label for="ep-end" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Tanggal Selesai</label>
+                <input type="date" id="ep-end" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+            </div>
+            <div>
+                <label for="ep-max-unpaid" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Maks. Tunggakan Diizinkan (Rp)</label>
+                <input type="number" id="ep-max-unpaid" value="0" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+            </div>
+            <div>
+                <label for="ep-min-task" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Min. Kelengkapan Tugas LMS (%)</label>
+                <input type="number" id="ep-min-task" value="80" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+            </div>
+            <div class="flex items-end gap-3 pb-1.5">
+                <label class="flex items-center gap-1.5 text-xs"><input type="checkbox" id="ep-req-fin" checked> <span>Gate SPP</span></label>
+                <label class="flex items-center gap-1.5 text-xs"><input type="checkbox" id="ep-req-gr" checked> <span>Gate Nilai</span></label>
+                <label class="flex items-center gap-1.5 text-xs"><input type="checkbox" id="ep-active" checked> <span>Aktif</span></label>
+            </div>
+            <div class="flex items-end justify-end">
+                <button type="button" onclick="createExamPeriod()" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">
+                    + Buat Periode Ujian
+                </button>
+            </div>
+        </div>
+        <div id="examPeriodsList" class="flex flex-wrap gap-2 pt-2"></div>
+    </div>
+
+    <!-- 2. Generate Kartu & 3. Dispensasi -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Generate Nomor Peserta -->
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-4">
+            <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Generate Nomor Peserta &amp; Ruang Ujian</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="gc-period" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Periode Ujian</label>
+                    <select id="gc-period" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs"></select>
+                </div>
+                <div>
+                    <label for="gc-class" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Kelas</label>
+                    <select id="gc-class" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs"></select>
+                </div>
+                <div>
+                    <label for="gc-room" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Ruang Ujian</label>
+                    <input type="text" id="gc-room" value="Ruang 01" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+                </div>
+                <div>
+                    <label for="gc-prefix" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Prefix Nomor</label>
+                    <input type="text" id="gc-prefix" value="SAS" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button type="button" onclick="generateExamCards()" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">
+                    Generate Kartu Kelas
+                </button>
+            </div>
+        </div>
+
+        <!-- Berikan Dispensasi -->
+        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-4">
+            <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Dispensasi Kartu Ujian (Bypass Gate)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="ov-period" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Periode Ujian</label>
+                    <select id="ov-period" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs"></select>
+                </div>
+                <div>
+                    <label for="ov-student" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Siswa</label>
+                    <select id="ov-student" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs"></select>
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="ov-reason" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Alasan Dispensasi</label>
+                    <input type="text" id="ov-reason" placeholder="Perjanjian cicilan SPP disetujui bendahara" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+                </div>
+                <div class="flex items-center gap-4">
+                    <label class="flex items-center gap-1.5 text-xs"><input type="checkbox" id="ov-fin" checked> <span>Bypass Keuangan</span></label>
+                    <label class="flex items-center gap-1.5 text-xs"><input type="checkbox" id="ov-gr"> <span>Bypass Nilai</span></label>
+                </div>
+                <div>
+                    <label for="ov-expires" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Berlaku s/d (Opsional)</label>
+                    <input type="date" id="ov-expires" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button type="button" onclick="grantExamOverride()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold">
+                    Berikan Dispensasi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Verifikasi QR Pengawas -->
+    <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-3">
+        <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Cek Token QR Kartu Ujian (Pengawas Ruang)</h2>
+        <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="qr-verify-input" aria-label="Token QR Kartu Ujian" placeholder="Masukkan token QR (mis. EXM-...)" class="w-72 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs font-mono">
+            <button type="button" onclick="verifyQRToken()" class="px-4 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">Cek Validitas</button>
+            <div id="qrVerifyResult" class="text-xs font-medium"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function initExamCardsPage() {
+        await Promise.all([loadExamPeriods(), loadExamClassesAndStudents()]);
+    }
+
+    async function loadExamPeriods() {
+        const res = await fetch('/admin/exam-periods');
+        const json = await res.json();
+        const rows = json.data || [];
+        document.getElementById('examPeriodsList').innerHTML = rows.length ? rows.map(p => `
+            <span class="px-3 py-1.5 rounded-lg border text-xs ${p.is_active ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-800 dark:text-emerald-300' : 'border-zinc-200 bg-zinc-50 text-zinc-600 dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-300'}">
+                <b>${p.title}</b> (${p.exam_type}) • ${p.is_active ? 'Aktif' : 'Nonaktif'}
+            </span>`).join('') : '<span class="text-xs text-zinc-400">Belum ada periode ujian.</span>';
+        const opts = rows.map(p => `<option value="${p.id}">${p.title} (${p.academic_year})</option>`).join('');
+        document.getElementById('gc-period').innerHTML = opts || '<option value="">Belum ada periode</option>';
+        document.getElementById('ov-period').innerHTML = opts || '<option value="">Belum ada periode</option>';
+    }
+
+    async function loadExamClassesAndStudents() {
+        const [cRes, sRes] = await Promise.all([fetch('/admin/classes/json'), fetch('/admin/finance/students')]);
+        const cJson = await cRes.json();
+        const sJson = await sRes.json();
+        const classes = Array.isArray(cJson) ? cJson : (cJson.data || []);
+        const students = Array.isArray(sJson) ? sJson : (sJson.data || []);
+        document.getElementById('gc-class').innerHTML = '<option value="">-- Pilih Kelas --</option>' + classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        document.getElementById('ov-student').innerHTML = '<option value="">-- Pilih Siswa --</option>' + students.map(s => `<option value="${s.id}">${s.name} (${s.nis || '-'})</option>`).join('');
+    }
+
+    async function createExamPeriod() {
+        const payload = {
+            title: document.getElementById('ep-title').value.trim(),
+            exam_type: document.getElementById('ep-type').value,
+            start_date: document.getElementById('ep-start').value,
+            end_date: document.getElementById('ep-end').value,
+            max_unpaid_amount: parseFloat(document.getElementById('ep-max-unpaid').value || '0'),
+            min_task_completion_pct: parseFloat(document.getElementById('ep-min-task').value || '80'),
+            require_finance_clear: document.getElementById('ep-req-fin').checked,
+            require_grade_clear: document.getElementById('ep-req-gr').checked,
+            is_active: document.getElementById('ep-active').checked
+        };
+        if (!payload.title) return Swal.fire('Perhatian', 'Judul periode ujian wajib diisi', 'warning');
+        const res = await fetch('/admin/exam-periods', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+            document.getElementById('ep-title').value = '';
+            loadExamPeriods();
+            Swal.fire('Berhasil', 'Periode ujian dibuat', 'success');
+        }
+    }
+
+    async function generateExamCards() {
+        const exam_period_id = parseInt(document.getElementById('gc-period').value || '0', 10);
+        const class_id = parseInt(document.getElementById('gc-class').value || '0', 10);
+        const room_name = document.getElementById('gc-room').value.trim();
+        const prefix = document.getElementById('gc-prefix').value.trim();
+        if (!exam_period_id || !class_id) return Swal.fire('Perhatian', 'Pilih periode dan kelas', 'warning');
+        const res = await fetch('/admin/exam-cards/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ exam_period_id, class_id, room_name, prefix })
+        });
+        const json = await res.json();
+        Swal.fire(res.ok ? 'Berhasil' : 'Gagal', res.ok ? `${json.generated} kartu ujian diterbitkan` : json.message, res.ok ? 'success' : 'error');
+    }
+
+    async function grantExamOverride() {
+        const exam_period_id = parseInt(document.getElementById('ov-period').value || '0', 10);
+        const student_id = parseInt(document.getElementById('ov-student').value || '0', 10);
+        const bypass_finance = document.getElementById('ov-fin').checked;
+        const bypass_grades = document.getElementById('ov-gr').checked;
+        const reason = document.getElementById('ov-reason').value.trim();
+        const expires_at = document.getElementById('ov-expires').value;
+        if (!exam_period_id || !student_id) return Swal.fire('Perhatian', 'Pilih periode dan siswa', 'warning');
+        const res = await fetch('/admin/exam-cards/override', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ exam_period_id, student_id, bypass_finance, bypass_grades, reason, expires_at })
+        });
+        const json = await res.json();
+        Swal.fire(res.ok ? 'Berhasil' : 'Gagal', json.message || '', res.ok ? 'success' : 'error');
+    }
+
+    async function verifyQRToken() {
+        const token = document.getElementById('qr-verify-input').value.trim();
+        const out = document.getElementById('qrVerifyResult');
+        if (!token) return;
+        const res = await fetch(`/api/exam-verify/${encodeURIComponent(token)}`);
+        const json = await res.json();
+        if (res.ok && json.valid) {
+            out.className = 'text-xs font-semibold text-emerald-600 dark:text-emerald-400';
+            out.textContent = `✅ VALID: ${json.student_name} (${json.class_name}) • No. ${json.participant_number} • ${json.room_name} Kursi ${json.seat_number}`;
+        } else {
+            out.className = 'text-xs font-semibold text-rose-600 dark:text-rose-400';
+            out.textContent = `❌ TIDAK VALID: ${json.message || 'Belum memenuhi syarat ujian'}`;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', initExamCardsPage);
+</script>
+{{template "admin_footer" .}}
