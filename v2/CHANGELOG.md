@@ -63,6 +63,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 - **Modul Tahfidz & Mutabaah Yaumiyah + Integrasi Portal & Profile 360° (`V2-022`, `views/admin/tahfidz.html`, `views/student/app.html`, `internal/modules/students/profile360.go`, `views/admin/student_detail.html`):**
   - Pencatatan setoran `ziyadah`, `murajaah`, `tasmi`, dan `mutabaah` dari Admin maupun Portal Guru (`/api/guru/tahfidz/*`), tampilan progres pada Portal Siswa (`/api/student/tahfidz` & `#view-tahfidz`), serta proyeksi RBAC ketat seluruh domain baru pada Student Profile 360°.
 
+### Changed & Added (`v3.0.0-alpha` — Epic 6 `V2-023`: Keuangan BIGINT, Sarpras Cost Link & COA/RAB)
+- **Migrasi `004_v2_finance_bigint_ppdb_parent` & `004b` Seed (`internal/database/migration_004.go`, `migrator.go`):**
+  - Mendukung eksekusi table rebuild SQLite yang aman (`PRAGMA foreign_keys = OFF` per-koneksi + `PRAGMA foreign_key_check`) dan MySQL `MODIFY COLUMN` untuk mengonversi seluruh kolom nominal uang (`REAL`/`DOUBLE` $\rightarrow$ `BIGINT` Rupiah bulat dengan `CAST(ROUND(...) AS ...)`) pada tabel Keuangan (`fee_types`, `fee_tariffs`, `student_invoices`, `payment_transactions`, `fee_payments`, `student_savings_accounts`, `student_savings_transactions`, `finance_journal_entries`, `finance_expenses`, `exam_periods`) dan Sarpras (`assets`, `asset_maintenance_tickets`, `asset_disposals`), serta normalisasi kolom tanggal (`due_date`, `entry_date`, `expense_date`) menjadi tipe `DATE` SARGable.
+  - Menyiapkan skema tabel Epic 6 (`coa_accounts`, `department_budgets`, `ppdb_major_quotas`, `ppdb_documents`, `payment_gateway_orders`, `payment_gateway_order_items`, `parent_booking_events`, `parent_booking_slots`, `broadcast_campaigns`, `broadcast_recipients`) serta seed COA awal (`1101`–`5103`) dan 5 permission granular baru.
+- **Sarpras Cost Link + Modul COA & RAB Departemen (`internal/modules/finance/`, `asset_management.go`, `asset_borrowing.go`, `views/admin/finance.html`):**
+  - Sinkronisasi atomik otomatis biaya pengadaan aset (`AddAsset`) dan perbaikan tiket maintenance (`UpdateMaintenanceTicketStatus`) ke `finance_expenses` + jurnal akuntansi *double-entry* melalui `finance_expense_id` secara idempoten.
+  - CRUD Bagan Akun (COA) dan Anggaran/RAB Departemen beserta kalkulasi realisasi pengeluaran terproteksi RBAC (`finance.coa.manage`, `finance.budget.manage`) dan UI shadcn + Dark Mode di `/admin/finance`.
+
 ### Planned (`v3.0.0` — Major Architectural Release)
 - **Breaking:** Pemberlakuan penuh multi-user RBAC wajib (menggantikan login admin tunggal) & penghapusan endpoint/tabel legacy v1 (`PromoteStudents`, `student_points` lama).
 - Konversi tipe data keuangan ke `BIGINT` Rupiah + Integrasi Payment Gateway lokal (VA/QRIS auto-reconcile).
