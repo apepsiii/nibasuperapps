@@ -1,0 +1,232 @@
+{{template "admin_head" .}}
+
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+        <div>
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight flex items-center gap-2">
+                <i data-lucide="book-open-check" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+                <span>Tahfidz Al-Qur'an &amp; Mutabaah Yaumiyah</span>
+            </h1>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                Pencatatan setoran hafalan (Ziyadah, Murajaah, Tasmi) dan Mutabaah Yaumiyah siswa yang tersinkron langsung ke Portal Siswa &amp; Student Profile 360°.
+            </p>
+        </div>
+        <button type="button" onclick="openTahfidzModal()"
+            class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Catat Setoran / Mutabaah</span>
+        </button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex flex-wrap items-end gap-3">
+        <div>
+            <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Jenis Setoran</label>
+            <select id="th-filter-type" onchange="loadTahfidzLogs(true)"
+                class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                <option value="">Semua Jenis</option>
+                <option value="ziyadah">Ziyadah (Hafalan Baru)</option>
+                <option value="murajaah">Murajaah (Pengulangan)</option>
+                <option value="tasmi">Tasmi' (Ujian Hafalan)</option>
+                <option value="mutabaah">Mutabaah Yaumiyah</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Dari Tanggal</label>
+            <input type="date" id="th-filter-start" onchange="loadTahfidzLogs(true)"
+                class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+        </div>
+        <div>
+            <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Sampai Tanggal</label>
+            <input type="date" id="th-filter-end" onchange="loadTahfidzLogs(true)"
+                class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+        </div>
+        <div>
+            <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Siswa</label>
+            <select id="th-filter-student" onchange="loadTahfidzLogs(true)"
+                class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs min-w-[200px]">
+                <option value="">Semua Siswa</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-500">
+                    <tr>
+                        <th class="px-4 py-3 font-semibold">Tanggal</th>
+                        <th class="px-4 py-3 font-semibold">Siswa</th>
+                        <th class="px-4 py-3 font-semibold">Jenis &amp; Juz</th>
+                        <th class="px-4 py-3 font-semibold">Surah / Kegiatan &amp; Ayat</th>
+                        <th class="px-4 py-3 font-semibold">Predikat</th>
+                        <th class="px-4 py-3 font-semibold text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="th-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Memuat catatan tahfidz...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="th-more-wrap" class="hidden p-3 border-t border-zinc-100 dark:border-zinc-800 flex justify-center">
+            <button type="button" onclick="loadTahfidzLogs(false)" class="px-4 py-1.5 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium">Muat Lebih Banyak</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Catat Tahfidz -->
+<div id="th-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-lg shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold">Catat Setoran Tahfidz / Mutabaah</h3>
+            <button type="button" onclick="closeTahfidzModal()" class="text-zinc-400 hover:text-zinc-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="submitTahfidz(event)" class="p-5 space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold mb-1">Siswa *</label>
+                    <select id="th-student" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></select>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Tanggal *</label>
+                    <input type="date" id="th-date" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold mb-1">Jenis *</label>
+                    <select id="th-type" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                        <option value="ziyadah">Ziyadah</option>
+                        <option value="murajaah">Murajaah</option>
+                        <option value="tasmi">Tasmi'</option>
+                        <option value="mutabaah">Mutabaah Yaumiyah</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Juz (1-30) *</label>
+                    <input type="number" id="th-juz" min="1" max="30" value="30" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">Nama Surah / Aktivitas Mutabaah *</label>
+                <input type="text" id="th-surah" required placeholder="Mis. An-Naba atau Sholat Dhuha & Dzikir Pagi" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block font-semibold mb-1">Ayat Awal</label>
+                    <input type="number" id="th-ayat-start" min="1" value="1" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Ayat Akhir</label>
+                    <input type="number" id="th-ayat-end" min="1" value="10" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Predikat</label>
+                    <select id="th-grade" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                        <option value="Mumtaz">Mumtaz</option>
+                        <option value="Lancar" selected>Lancar</option>
+                        <option value="Murajaah Lagi">Murajaah Lagi</option>
+                        <option value="Tuntas">Tuntas</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">Catatan Pembimbing</label>
+                <textarea id="th-notes" rows="2" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></textarea>
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="closeTahfidzModal()" class="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 rounded-lg">Batal</button>
+                <button type="submit" class="px-4 py-2 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let thNextCursor = 0;
+    function esc(s) { return !s ? '' : String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+    function openTahfidzModal() { const el = document.getElementById('th-modal'); el.classList.remove('hidden'); el.classList.add('flex'); }
+    function closeTahfidzModal() { const el = document.getElementById('th-modal'); el.classList.add('hidden'); el.classList.remove('flex'); }
+
+    async function loadStudents() {
+        const res = await fetch('/admin/pastoral/student-options?limit=100');
+        if (!res.ok) return;
+        const json = await res.json();
+        const items = json.data || [];
+        document.getElementById('th-filter-student').innerHTML = '<option value="">Semua Siswa</option>' + items.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.nis)})</option>`).join('');
+        document.getElementById('th-student').innerHTML = '<option value="">Pilih Siswa...</option>' + items.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.nis)})</option>`).join('');
+    }
+
+    async function loadTahfidzLogs(reset) {
+        if (reset) thNextCursor = 0;
+        const p = new URLSearchParams();
+        const t = document.getElementById('th-filter-type').value;
+        const sd = document.getElementById('th-filter-start').value;
+        const ed = document.getElementById('th-filter-end').value;
+        const sid = document.getElementById('th-filter-student').value;
+        if (t) p.set('submission_type', t);
+        if (sd) p.set('start_date', sd);
+        if (ed) p.set('end_date', ed);
+        if (sid) p.set('student_id', sid);
+        if (!reset && thNextCursor > 0) p.set('cursor', thNextCursor);
+
+        const tbody = document.getElementById('th-tbody');
+        const res = await fetch('/admin/tahfidz/logs?' + p.toString());
+        if (!res.ok) { tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-rose-500">Gagal memuat catatan tahfidz.</td></tr>'; return; }
+        const json = await res.json();
+        const items = json.data || [];
+        const meta = json.meta || {};
+        thNextCursor = meta.next_cursor || 0;
+        document.getElementById('th-more-wrap').classList.toggle('hidden', !meta.has_more);
+
+        if (reset && !items.length) { tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Belum ada catatan setoran tahfidz.</td></tr>'; return; }
+        const html = items.map(x => `
+            <tr class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30">
+                <td class="px-4 py-3 font-mono text-[11px]">${esc(x.recorded_date)}</td>
+                <td class="px-4 py-3"><div class="font-semibold">${esc(x.student_name)}</div><div class="text-[11px] text-zinc-500">${esc(x.student_nis)} · ${esc(x.class_name || '-')}</div></td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-semibold uppercase text-[10px]">${esc(x.submission_type)}</span> <span class="font-mono text-[11px] text-zinc-500">Juz ${x.juz}</span></td>
+                <td class="px-4 py-3"><div class="font-semibold">${esc(x.surah_name)}</div><div class="text-[11px] text-zinc-500">Ayat ${x.ayat_start} - ${x.ayat_end}</div></td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-semibold text-[11px]">${esc(x.quality_grade)}</span></td>
+                <td class="px-4 py-3 text-right"><button type="button" onclick="deleteTahfidz(${x.id})" class="text-rose-600 hover:underline">Hapus</button></td>
+            </tr>
+        `).join('');
+        if (reset) tbody.innerHTML = html; else tbody.insertAdjacentHTML('beforeend', html);
+    }
+
+    async function submitTahfidz(e) {
+        e.preventDefault();
+        const res = await fetch('/admin/tahfidz/logs', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                student_id: parseInt(document.getElementById('th-student').value, 10),
+                recorded_date: document.getElementById('th-date').value,
+                submission_type: document.getElementById('th-type').value,
+                juz: parseInt(document.getElementById('th-juz').value, 10),
+                surah_name: document.getElementById('th-surah').value.trim(),
+                ayat_start: parseInt(document.getElementById('th-ayat-start').value, 10),
+                ayat_end: parseInt(document.getElementById('th-ayat-end').value, 10),
+                quality_grade: document.getElementById('th-grade').value,
+                notes: document.getElementById('th-notes').value.trim()
+            })
+        });
+        const json = await res.json();
+        if (!res.ok) { Swal.fire('Gagal', json.message || 'Gagal menyimpan setoran', 'error'); return; }
+        closeTahfidzModal();
+        loadTahfidzLogs(true);
+    }
+
+    async function deleteTahfidz(id) {
+        const res = await fetch(`/admin/tahfidz/logs/${id}`, { method: 'DELETE' });
+        if (res.ok) loadTahfidzLogs(true);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('th-date').value = new Date().toISOString().slice(0, 10);
+        loadStudents();
+        loadTahfidzLogs(true);
+    });
+</script>
+
+{{template "admin_footer" .}}

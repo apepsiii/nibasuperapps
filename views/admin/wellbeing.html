@@ -1,0 +1,527 @@
+{{template "admin_head" .}}
+
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+        <div>
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-5 h-5 text-violet-600 dark:text-violet-400"></i>
+                <span>Wellbeing &amp; Konseling BK (3-Tier)</span>
+            </h1>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                Workspace terisolasi Konselor BK. Catatan Tier 3 (Safeguarding) terenkripsi <span class="font-mono font-semibold">AES-256-GCM</span> dengan Case ACL &amp; Audit Log pembacaan (<span class="font-mono">VIEW_SENSITIVE</span>).
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="openNewCaseModal()" id="wb-new-case-btn"
+                class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Buka Kasus BK</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex flex-wrap items-end justify-between gap-3">
+        <div class="flex flex-wrap items-end gap-3">
+            <div>
+                <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Tier Sensitivitas</label>
+                <select id="wb-filter-tier" onchange="loadCases(true)"
+                    class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                    <option value="">Semua Tier Diizinkan</option>
+                    <option value="1">Tier 1 — Pembinaan Umum</option>
+                    <option value="2">Tier 2 — Konseling Pribadi</option>
+                    <option value="3">Tier 3 — Safeguarding (ACL + AES-256)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Status Kasus</label>
+                <select id="wb-filter-status" onchange="loadCases(true)"
+                    class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100">
+                    <option value="">Semua Status</option>
+                    <option value="open">Terbuka (open)</option>
+                    <option value="monitoring">Pemantauan (monitoring)</option>
+                    <option value="referred">Dirujuk (referred)</option>
+                    <option value="closed">Ditutup (closed)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Filter Siswa</label>
+                <select id="wb-filter-student" onchange="loadCases(true)"
+                    class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 min-w-[200px]">
+                    <option value="">Semua Siswa</option>
+                </select>
+            </div>
+        </div>
+        <button type="button" onclick="loadCases(true)"
+            class="px-3 py-1.5 border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg text-xs font-medium text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Segarkan</span>
+        </button>
+    </div>
+
+    <!-- Cases Table -->
+    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-500">
+                    <tr>
+                        <th class="px-4 py-3 font-semibold">Kode &amp; Tier</th>
+                        <th class="px-4 py-3 font-semibold">Siswa</th>
+                        <th class="px-4 py-3 font-semibold">Kategori &amp; Ringkasan Netral</th>
+                        <th class="px-4 py-3 font-semibold">Konselor PJ</th>
+                        <th class="px-4 py-3 font-semibold">Status</th>
+                        <th class="px-4 py-3 font-semibold text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="wb-cases-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Memuat kasus Wellbeing...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="wb-load-more-wrap" class="hidden p-3 border-t border-zinc-100 dark:border-zinc-800 flex justify-center">
+            <button type="button" onclick="loadCases(false)"
+                class="px-4 py-1.5 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                Muat Lebih Banyak
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Buka Kasus Baru -->
+<div id="wb-new-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-lg shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Buka Kasus Wellbeing Baru</h3>
+            <button type="button" onclick="closeModal('wb-new-modal')" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <form onsubmit="submitNewCase(event)" class="p-5 space-y-3 text-xs">
+            <div>
+                <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Siswa *</label>
+                <select id="wb-new-student" required
+                    class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-zinc-900 dark:text-zinc-100"></select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Tier Sensitivitas *</label>
+                    <select id="wb-new-tier" required
+                        class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-zinc-900 dark:text-zinc-100">
+                        <option value="1">Tier 1 — Pembinaan Umum</option>
+                        <option value="2" selected>Tier 2 — Konseling Pribadi</option>
+                        <option value="3">Tier 3 — Safeguarding (AES-256-GCM)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Kategori *</label>
+                    <select id="wb-new-category" required
+                        class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-zinc-900 dark:text-zinc-100">
+                        <option value="academic_stress">Tekanan Akademik</option>
+                        <option value="attendance">Ketidakhadiran / Alpa</option>
+                        <option value="family">Keluarga</option>
+                        <option value="bullying">Perundungan (Bullying)</option>
+                        <option value="safeguarding">Safeguarding / Perlindungan Anak</option>
+                        <option value="career">Konseling Karier</option>
+                        <option value="conduct">Perilaku / Pembinaan</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Konselor Penanggung Jawab</label>
+                <select id="wb-new-lead"
+                    class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-zinc-900 dark:text-zinc-100">
+                    <option value="">Otomatis (Saya Sendiri)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Ringkasan Netral (Aman untuk Daftar Kasus)</label>
+                <input type="text" id="wb-new-summary" maxlength="255" placeholder="Mis. Pendampingan penyesuaian jadwal belajar"
+                    class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-zinc-900 dark:text-zinc-100">
+            </div>
+            <div>
+                <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Catatan Awal Konseling</label>
+                <textarea id="wb-new-note" rows="3" placeholder="Catatan sesi awal (otomatis terenkripsi AES-256-GCM pada Tier 3)"
+                    class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-zinc-900 dark:text-zinc-100"></textarea>
+            </div>
+            <div>
+                <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Rencana Tindak Lanjut</label>
+                <input type="text" id="wb-new-followup" placeholder="Opsional: Jadwal sesi lanjutan / panggilan orang tua"
+                    class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-zinc-900 dark:text-zinc-100">
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="closeModal('wb-new-modal')"
+                    class="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 rounded-lg font-medium text-zinc-700 dark:text-zinc-300">Batal</button>
+                <button type="submit"
+                    class="px-4 py-2 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold">Simpan Kasus</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Detail Kasus, Catatan Terdekripsi & Case ACL -->
+<div id="wb-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+            <div>
+                <h3 id="wb-detail-title" class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Detail Kasus</h3>
+                <p id="wb-detail-sub" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5"></p>
+            </div>
+            <button type="button" onclick="closeModal('wb-detail-modal')" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-5 text-xs">
+            <!-- Status & Ringkasan Update -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-zinc-50 dark:bg-zinc-950/60 p-3.5 rounded-lg border border-zinc-200/80 dark:border-zinc-800">
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Status Kasus</label>
+                    <select id="wb-detail-status" class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                        <option value="open">open</option>
+                        <option value="monitoring">monitoring</option>
+                        <option value="referred">referred</option>
+                        <option value="closed">closed</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Ringkasan Netral</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="wb-detail-summary" maxlength="255"
+                            class="flex-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                        <button type="button" onclick="updateCaseHeader()"
+                            class="px-3 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold">Simpan</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timeline Catatan -->
+            <div class="space-y-2">
+                <h4 class="font-bold text-zinc-800 dark:text-zinc-200 uppercase tracking-wider text-[11px]">Riwayat Catatan Konseling</h4>
+                <div id="wb-notes-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Form Tambah Catatan -->
+            <form onsubmit="submitAddNote(event)" class="bg-zinc-50 dark:bg-zinc-950/60 p-4 rounded-lg border border-zinc-200/80 dark:border-zinc-800 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="font-bold text-zinc-800 dark:text-zinc-200">Tambah Catatan Baru</span>
+                    <select id="wb-add-note-type" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-1 text-xs">
+                        <option value="counseling">Sesi Konseling</option>
+                        <option value="observation">Observasi</option>
+                        <option value="parent_call">Komunikasi Orang Tua</option>
+                        <option value="home_visit">Home Visit</option>
+                    </select>
+                </div>
+                <textarea id="wb-add-note-body" rows="3" required placeholder="Tulis catatan sesi..."
+                    class="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs"></textarea>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="wb-add-note-followup" placeholder="Tindak lanjut (opsional)"
+                        class="flex-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+                    <button type="submit"
+                        class="px-4 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold">Tambah Catatan</button>
+                </div>
+            </form>
+
+            <!-- Panel Case ACL (khusus Tier 2/3) -->
+            <div id="wb-acl-section" class="border-t border-zinc-200 dark:border-zinc-800 pt-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h4 class="font-bold text-zinc-800 dark:text-zinc-200 uppercase tracking-wider text-[11px]">Access Control List (Case ACL)</h4>
+                    <span class="text-[11px] text-zinc-500">Hanya user dengan peran Wellbeing/Kepsek yang sah dapat ditambahkan</span>
+                </div>
+                <div id="wb-acl-list" class="flex flex-wrap gap-2"></div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <select id="wb-acl-user" class="flex-1 min-w-[180px] bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs"></select>
+                    <select id="wb-acl-level" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                        <option value="read">read (Baca)</option>
+                        <option value="write">write (Baca &amp; Tulis)</option>
+                    </select>
+                    <button type="button" onclick="grantCaseACL()"
+                        class="px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg font-semibold">Beri Akses ACL</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let wbNextCursor = 0;
+    let wbCurrentCaseID = 0;
+    let wbCurrentCaseTier = 1;
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    function openModal(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+    }
+
+    function tierBadge(tier) {
+        if (tier === 3) return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">Tier 3 • Safeguarding</span>';
+        if (tier === 2) return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">Tier 2 • Konseling</span>';
+        return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">Tier 1 • Umum</span>';
+    }
+
+    function statusBadge(st) {
+        const map = {
+            open: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+            monitoring: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+            referred: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300 border-violet-200 dark:border-violet-800',
+            closed: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700',
+        };
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${map[st] || map.closed}">${escapeHtml(st)}</span>`;
+    }
+
+    async function loadOptions() {
+        try {
+            const [sRes, uRes] = await Promise.all([
+                fetch('/admin/pastoral/student-options?limit=100'),
+                fetch('/admin/wellbeing/counselor-options')
+            ]);
+            if (sRes.ok) {
+                const sJson = await sRes.json();
+                const items = sJson.data || [];
+                const filterSel = document.getElementById('wb-filter-student');
+                const newSel = document.getElementById('wb-new-student');
+                filterSel.innerHTML = '<option value="">Semua Siswa</option>' + items.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.nis)} • ${escapeHtml(s.class_name || '-')})</option>`).join('');
+                newSel.innerHTML = '<option value="">Pilih Siswa...</option>' + items.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.nis)})</option>`).join('');
+            }
+            if (uRes.ok) {
+                const uJson = await uRes.json();
+                const users = uJson.data || [];
+                const opts = users.map(u => `<option value="${u.id}">${escapeHtml(u.full_name)} (@${escapeHtml(u.username)})</option>`).join('');
+                document.getElementById('wb-new-lead').innerHTML = '<option value="">Otomatis (Saya Sendiri)</option>' + opts;
+                document.getElementById('wb-acl-user').innerHTML = '<option value="">Pilih Petugas / Kepsek...</option>' + opts;
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    async function loadCases(reset) {
+        if (reset) wbNextCursor = 0;
+        const params = new URLSearchParams();
+        const tier = document.getElementById('wb-filter-tier').value;
+        const status = document.getElementById('wb-filter-status').value;
+        const studentId = document.getElementById('wb-filter-student').value;
+        if (tier) params.set('tier', tier);
+        if (status) params.set('status', status);
+        if (studentId) params.set('student_id', studentId);
+        if (!reset && wbNextCursor > 0) params.set('cursor', wbNextCursor);
+
+        const tbody = document.getElementById('wb-cases-tbody');
+        const res = await fetch('/admin/wellbeing/cases?' + params.toString());
+        if (!res.ok) {
+            tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-rose-500">Gagal memuat data atau akses tidak diizinkan.</td></tr>';
+            return;
+        }
+        const json = await res.json();
+        const items = json.data || [];
+        const meta = json.meta || {};
+        wbNextCursor = meta.next_cursor || 0;
+        document.getElementById('wb-load-more-wrap').classList.toggle('hidden', !meta.has_more);
+
+        if (reset && items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Belum ada kasus Wellbeing yang sesuai filter atau izin Anda.</td></tr>';
+            return;
+        }
+
+        const html = items.map(c => `
+            <tr class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30 transition-colors">
+                <td class="px-4 py-3">
+                    <div class="font-mono font-bold text-zinc-900 dark:text-zinc-100">${escapeHtml(c.case_code)}</div>
+                    <div class="mt-1">${tierBadge(c.sensitivity_tier)}</div>
+                </td>
+                <td class="px-4 py-3">
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(c.student_name)}</div>
+                    <div class="text-[11px] text-zinc-500">${escapeHtml(c.student_nis)} · ${escapeHtml(c.class_name || '-')}</div>
+                </td>
+                <td class="px-4 py-3">
+                    <div class="font-medium text-zinc-800 dark:text-zinc-200">${escapeHtml(c.category)} <span class="text-zinc-400">(${c.note_count} catatan)</span></div>
+                    <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate max-w-xs">${escapeHtml(c.summary_neutral || '-')}</div>
+                </td>
+                <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">${escapeHtml(c.lead_counselor_name || c.opened_by_name)}</td>
+                <td class="px-4 py-3">${statusBadge(c.status)}</td>
+                <td class="px-4 py-3 text-right">
+                    <button type="button" onclick="openCaseDetail(${c.id})"
+                        class="px-2.5 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-md text-[11px] font-semibold hover:opacity-90">
+                        Buka Detail
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+
+        if (reset) tbody.innerHTML = html;
+        else tbody.insertAdjacentHTML('beforeend', html);
+    }
+
+    function openNewCaseModal() {
+        openModal('wb-new-modal');
+    }
+
+    async function submitNewCase(e) {
+        e.preventDefault();
+        const leadVal = document.getElementById('wb-new-lead').value;
+        const payload = {
+            student_id: parseInt(document.getElementById('wb-new-student').value, 10),
+            sensitivity_tier: parseInt(document.getElementById('wb-new-tier').value, 10),
+            category: document.getElementById('wb-new-category').value,
+            lead_counselor_user_id: leadVal ? parseInt(leadVal, 10) : null,
+            summary_neutral: document.getElementById('wb-new-summary').value.trim(),
+            initial_note_type: 'counseling',
+            initial_note_body: document.getElementById('wb-new-note').value.trim(),
+            initial_follow_up: document.getElementById('wb-new-followup').value.trim(),
+        };
+        const res = await fetch('/admin/wellbeing/cases', {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!res.ok) {
+            Swal.fire('Gagal', json.message || 'Tidak dapat membuka kasus', 'error');
+            return;
+        }
+        closeModal('wb-new-modal');
+        e.target.reset();
+        await loadCases(true);
+        if (json.data && json.data.case) openCaseDetail(json.data.case.id);
+    }
+
+    async function openCaseDetail(caseID) {
+        wbCurrentCaseID = caseID;
+        const res = await fetch(`/admin/wellbeing/cases/${caseID}`);
+        const json = await res.json();
+        if (!res.ok) {
+            Swal.fire('Akses Ditolak / Error', json.message || 'Gagal membuka detail kasus', 'error');
+            return;
+        }
+        const d = json.data;
+        const c = d.case;
+        wbCurrentCaseTier = c.sensitivity_tier;
+
+        document.getElementById('wb-detail-title').innerHTML = `${escapeHtml(c.case_code)} — ${escapeHtml(c.student_name)} ${tierBadge(c.sensitivity_tier)}`;
+        document.getElementById('wb-detail-sub').textContent = `Kategori: ${c.category} • Pembuka: ${c.opened_by_name} • Diperbarui: ${c.updated_at}`;
+        document.getElementById('wb-detail-status').value = c.status;
+        document.getElementById('wb-detail-summary').value = c.summary_neutral || '';
+
+        const notesList = document.getElementById('wb-notes-list');
+        if (!d.notes || d.notes.length === 0) {
+            notesList.innerHTML = '<div class="text-zinc-400 italic py-2">Belum ada catatan konseling.</div>';
+        } else {
+            notesList.innerHTML = d.notes.map(n => `
+                <div class="p-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/40 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(n.author_name)}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px] font-medium">${escapeHtml(n.note_type)}</span>
+                            ${n.is_encrypted ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-mono">AES-256-GCM</span>' : ''}
+                        </div>
+                        <span class="text-[10px] text-zinc-400 font-mono">${escapeHtml(n.recorded_at)}</span>
+                    </div>
+                    <p class="text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(n.note_body)}</p>
+                    ${n.follow_up_action ? `<div class="text-[11px] text-violet-700 dark:text-violet-300 pt-1">Tindak lanjut: ${escapeHtml(n.follow_up_action)}</div>` : ''}
+                </div>
+            `).join('');
+        }
+
+        renderACL(d.acl || []);
+        document.getElementById('wb-acl-section').classList.toggle('hidden', c.sensitivity_tier < 2);
+        openModal('wb-detail-modal');
+    }
+
+    function renderACL(acl) {
+        const el = document.getElementById('wb-acl-list');
+        if (!acl.length) {
+            el.innerHTML = '<span class="text-zinc-400 italic">Belum ada delegasi ACL tambahan.</span>';
+            return;
+        }
+        el.innerHTML = acl.map(a => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-[11px]">
+                <span class="font-semibold">${escapeHtml(a.full_name)}</span>
+                <span class="font-mono text-zinc-500">(${escapeHtml(a.access_level)})</span>
+                <button type="button" onclick="revokeCaseACL(${a.user_id})" class="text-rose-500 hover:text-rose-700 font-bold">&times;</button>
+            </span>
+        `).join('');
+    }
+
+    async function updateCaseHeader() {
+        const res = await fetch(`/admin/wellbeing/cases/${wbCurrentCaseID}`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                status: document.getElementById('wb-detail-status').value,
+                summary_neutral: document.getElementById('wb-detail-summary').value.trim()
+            })
+        });
+        const json = await res.json();
+        if (!res.ok) {
+            Swal.fire('Gagal', json.message || 'Gagal memperbarui kasus', 'error');
+            return;
+        }
+        await loadCases(true);
+        await openCaseDetail(wbCurrentCaseID);
+    }
+
+    async function submitAddNote(e) {
+        e.preventDefault();
+        const res = await fetch(`/admin/wellbeing/cases/${wbCurrentCaseID}/notes`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                note_type: document.getElementById('wb-add-note-type').value,
+                note_body: document.getElementById('wb-add-note-body').value.trim(),
+                follow_up_action: document.getElementById('wb-add-note-followup').value.trim()
+            })
+        });
+        const json = await res.json();
+        if (!res.ok) {
+            Swal.fire('Gagal', json.message || 'Gagal menambah catatan', 'error');
+            return;
+        }
+        e.target.reset();
+        await openCaseDetail(wbCurrentCaseID);
+    }
+
+    async function grantCaseACL() {
+        const uid = parseInt(document.getElementById('wb-acl-user').value || '0', 10);
+        if (!uid) return;
+        const res = await fetch(`/admin/wellbeing/cases/${wbCurrentCaseID}/acl`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                user_id: uid,
+                access_level: document.getElementById('wb-acl-level').value
+            })
+        });
+        const json = await res.json();
+        if (!res.ok) {
+            Swal.fire('Gagal', json.message || 'Tidak dapat memberi akses ACL', 'error');
+            return;
+        }
+        renderACL(json.data || []);
+    }
+
+    async function revokeCaseACL(userID) {
+        const res = await fetch(`/admin/wellbeing/cases/${wbCurrentCaseID}/acl/${userID}`, { method: 'DELETE' });
+        const json = await res.json();
+        if (!res.ok) {
+            Swal.fire('Gagal', json.message || 'Tidak dapat mencabut ACL', 'error');
+            return;
+        }
+        renderACL(json.data || []);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadOptions();
+        loadCases(true);
+    });
+</script>
+
+{{template "admin_footer" .}}

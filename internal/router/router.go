@@ -17,6 +17,7 @@ import (
 	appMiddleware "nibasuperapps/internal/middleware"
 	v2HR "nibasuperapps/internal/modules/hr"
 	"nibasuperapps/internal/modules/iam"
+	v2Pastoral "nibasuperapps/internal/modules/pastoral"
 	v2Students "nibasuperapps/internal/modules/students"
 	"nibasuperapps/internal/service"
 	"nibasuperapps/internal/version"
@@ -136,6 +137,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	iamHandler := iam.NewHandler(db)
 	studentsHandler := v2Students.NewHandler(db)
 	hrHandler := v2HR.NewHandler(db)
+	pastoralHandler := v2Pastoral.NewHandler(db)
 
 	// SEC-09: Secure IP Extraction against IP spoofing via X-Forwarded-For / X-Real-IP headers
 	e.IPExtractor = echo.ExtractIPDirect()
@@ -568,6 +570,59 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.GET("/points/search-student", handler.SearchStudent(db), requirePerm("pastoral.points.read"))
 	admin.GET("/qr-generate", handler.GenerateQR(db), requireAny("students.basic.read", "pastoral.points.read"))
 
+	// Pastoral Picker Options & Wellbeing Manager (BK 3-Tier + AES-256-GCM + ACL) (V2-019)
+	admin.GET("/pastoral/student-options", pastoralHandler.ListStudentOptions, requireAny(
+		"wellbeing.general_note.read", "wellbeing.counseling.read", "wellbeing.safeguarding.read",
+		"medical.records.read", "medical.emergency.read", "medical.exemption.read",
+		"pastoral.disciplinary.read", "pastoral.register.read", "pastoral.extracurricular.read", "pastoral.tahfidz.read",
+	))
+	admin.GET("/wellbeing", pastoralHandler.WellbeingPage, requireAny("wellbeing.general_note.read", "wellbeing.counseling.read", "wellbeing.safeguarding.read"))
+	admin.GET("/wellbeing/counselor-options", pastoralHandler.ListWellbeingUserOptions, requireAny("wellbeing.general_note.read", "wellbeing.counseling.read", "wellbeing.safeguarding.read"))
+	admin.GET("/wellbeing/cases", pastoralHandler.ListWellbeingCases, requireAny("wellbeing.general_note.read", "wellbeing.counseling.read", "wellbeing.safeguarding.read"))
+	admin.POST("/wellbeing/cases", pastoralHandler.CreateWellbeingCase, requireAny("wellbeing.general_note.write", "wellbeing.counseling.write", "wellbeing.safeguarding.write"))
+	admin.GET("/wellbeing/cases/:id", pastoralHandler.GetWellbeingCaseDetail, requireAny("wellbeing.general_note.read", "wellbeing.counseling.read", "wellbeing.safeguarding.read"))
+	admin.PUT("/wellbeing/cases/:id", pastoralHandler.UpdateWellbeingCase, requireAny("wellbeing.general_note.write", "wellbeing.counseling.write", "wellbeing.safeguarding.write"))
+	admin.POST("/wellbeing/cases/:id/notes", pastoralHandler.AddWellbeingNote, requireAny("wellbeing.general_note.write", "wellbeing.counseling.write", "wellbeing.safeguarding.write"))
+	admin.POST("/wellbeing/cases/:id/acl", pastoralHandler.GrantWellbeingCaseACL, requireAny("wellbeing.counseling.write", "wellbeing.safeguarding.write"))
+	admin.DELETE("/wellbeing/cases/:id/acl/:user_id", pastoralHandler.RevokeWellbeingCaseACL, requireAny("wellbeing.counseling.write", "wellbeing.safeguarding.write"))
+
+	// Medical Centre (UKS) & Izin PJOK/Bengkel (V2-020)
+	admin.GET("/medical", pastoralHandler.MedicalPage, requireAny("medical.records.read", "medical.emergency.read", "medical.exemption.read"))
+	admin.GET("/medical/profiles", pastoralHandler.ListMedicalProfiles, requirePerm("medical.records.read"))
+	admin.GET("/medical/profiles/:student_id", pastoralHandler.GetMedicalProfile, requireAny("medical.records.read", "medical.emergency.read"))
+	admin.PUT("/medical/profiles/:student_id", pastoralHandler.UpsertMedicalProfile, requirePerm("medical.records.write"))
+	admin.GET("/medical/visits", pastoralHandler.ListUKSVisits, requirePerm("medical.records.read"))
+	admin.POST("/medical/visits", pastoralHandler.CreateUKSVisit, requirePerm("medical.records.write"))
+	admin.GET("/medical/exemptions", pastoralHandler.ListActivityExemptions, requireAny("medical.exemption.read", "medical.records.read", "medical.emergency.read"))
+	admin.POST("/medical/exemptions", pastoralHandler.CreateActivityExemption, requireAny("medical.exemption.write", "medical.records.write"))
+	admin.PUT("/medical/exemptions/:id/toggle", pastoralHandler.ToggleActivityExemption, requireAny("medical.exemption.write", "medical.records.write"))
+
+	// Ekskul Berkuota, Kohort Khusus & Sanksi Formal (V2-021)
+	admin.GET("/pastoral", pastoralHandler.PastoralAffairsPage, requireAny("pastoral.extracurricular.read", "pastoral.register.read", "pastoral.disciplinary.read"))
+	admin.GET("/pastoral/extracurriculars", pastoralHandler.ListExtracurricularsWithQuota, requirePerm("pastoral.extracurricular.read"))
+	admin.PUT("/pastoral/extracurriculars/:id/quota", pastoralHandler.UpdateExtracurricularQuota, requirePerm("pastoral.extracurricular.write"))
+	admin.GET("/pastoral/extracurriculars/enrollments", pastoralHandler.ListExtracurricularEnrollments, requirePerm("pastoral.extracurricular.read"))
+	admin.POST("/pastoral/extracurriculars/enroll", pastoralHandler.EnrollExtracurricular, requirePerm("pastoral.extracurricular.write"))
+	admin.POST("/pastoral/extracurriculars/enrollments/:id/withdraw", pastoralHandler.WithdrawExtracurricular, requirePerm("pastoral.extracurricular.write"))
+	admin.GET("/pastoral/extracurriculars/attendances", pastoralHandler.ListExtracurricularAttendances, requirePerm("pastoral.extracurricular.read"))
+	admin.POST("/pastoral/extracurriculars/attendances", pastoralHandler.SaveExtracurricularAttendance, requirePerm("pastoral.extracurricular.write"))
+	admin.GET("/pastoral/registers", pastoralHandler.ListCustomRegisters, requirePerm("pastoral.register.read"))
+	admin.POST("/pastoral/registers", pastoralHandler.CreateCustomRegister, requirePerm("pastoral.register.write"))
+	admin.PUT("/pastoral/registers/:id", pastoralHandler.UpdateCustomRegister, requirePerm("pastoral.register.write"))
+	admin.GET("/pastoral/registers/:id/members", pastoralHandler.ListCustomRegisterMembers, requirePerm("pastoral.register.read"))
+	admin.POST("/pastoral/registers/:id/members", pastoralHandler.AddCustomRegisterMember, requirePerm("pastoral.register.write"))
+	admin.DELETE("/pastoral/registers/:id/members/:student_id", pastoralHandler.RemoveCustomRegisterMember, requirePerm("pastoral.register.write"))
+	admin.GET("/pastoral/disciplinary", pastoralHandler.ListDisciplinaryActions, requirePerm("pastoral.disciplinary.read"))
+	admin.POST("/pastoral/disciplinary", pastoralHandler.CreateDisciplinaryAction, requirePerm("pastoral.disciplinary.write"))
+	admin.PUT("/pastoral/disciplinary/:id/ack", pastoralHandler.AcknowledgeDisciplinaryAction, requirePerm("pastoral.disciplinary.write"))
+
+	// Tahfidz & Mutabaah Yaumiyah (V2-022)
+	admin.GET("/tahfidz", pastoralHandler.TahfidzPage, requirePerm("pastoral.tahfidz.read"))
+	admin.GET("/tahfidz/logs", pastoralHandler.ListTahfidzLogs, requirePerm("pastoral.tahfidz.read"))
+	admin.POST("/tahfidz/logs", pastoralHandler.CreateTahfidzLog, requirePerm("pastoral.tahfidz.write"))
+	admin.DELETE("/tahfidz/logs/:id", pastoralHandler.DeleteTahfidzLog, requirePerm("pastoral.tahfidz.write"))
+	admin.GET("/tahfidz/students/:student_id/summary", pastoralHandler.GetStudentTahfidzSummary, requirePerm("pastoral.tahfidz.read"))
+
 	// Reports & Composite Scoring
 	admin.GET("/reports", app.ReportsPageHandler, requirePerm("reports.general.read"))
 	admin.GET("/report/daily", handler.DailyReport(db), requirePerm("reports.general.read"))
@@ -806,6 +861,10 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	guruAPI.DELETE("/quizzes/questions/:id", handler.DeleteQuizQuestion(db))
 	guruAPI.DELETE("/quizzes/:id", handler.DeleteMeetingQuiz(db))
 	guruAPI.GET("/quizzes/:id/attempts", handler.GetQuizAttempts(db))
+	guruAPI.GET("/tahfidz/students", pastoralHandler.ListStudentOptions)
+	guruAPI.GET("/tahfidz/logs", pastoralHandler.ListTahfidzLogs)
+	guruAPI.POST("/tahfidz/logs", pastoralHandler.TeacherCreateTahfidzLog)
+	guruAPI.DELETE("/tahfidz/logs/:id", pastoralHandler.TeacherDeleteTahfidzLog)
 
 	// --- STUDENT PORTAL ROUTES ---
 	serveStudentPage := func(name string) echo.HandlerFunc {
@@ -897,6 +956,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	studentAPI.POST("/announcement/:id/read", handler.MarkAnnouncementRead(db))
 	studentAPI.POST("/announcements/read-all", handler.MarkAllAnnouncementsRead(db))
 	studentAPI.GET("/doa", handler.GetDailyPrayers())
+	studentAPI.GET("/tahfidz", pastoralHandler.StudentGetMyTahfidz)
 	studentAPI.GET("/leave-requests", handler.GetStudentLeaveRequests(db))
 	studentAPI.POST("/leave-requests", handler.SubmitStudentLeaveRequest(db, storageService))
 	studentAPI.DELETE("/leave-requests/:id", handler.CancelStudentLeaveRequest(db, storageService))

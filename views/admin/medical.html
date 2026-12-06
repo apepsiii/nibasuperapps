@@ -1,0 +1,508 @@
+{{template "admin_head" .}}
+
+<div class="space-y-6">
+    <!-- Header & Tabs -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+        <div>
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight flex items-center gap-2">
+                <i data-lucide="heart-pulse" class="w-5 h-5 text-rose-600 dark:text-rose-400"></i>
+                <span>Medical Centre (UKS) &amp; Dispensasi Fisik</span>
+            </h1>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                Rekam medis alergi/kronis siswa, log kunjungan UKS dengan opsi notifikasi WhatsApp orang tua, serta surat izin dispensasi PJOK &amp; praktik bengkel.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/60 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60 overflow-x-auto">
+            <button type="button" onclick="switchMedTab('visits')" id="med-tab-btn-visits"
+                class="med-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs whitespace-nowrap">
+                Kunjungan UKS
+            </button>
+            <button type="button" onclick="switchMedTab('profiles')" id="med-tab-btn-profiles"
+                class="med-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 whitespace-nowrap">
+                Profil Medis &amp; Alergi
+            </button>
+            <button type="button" onclick="switchMedTab('exemptions')" id="med-tab-btn-exemptions"
+                class="med-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 whitespace-nowrap">
+                Izin PJOK &amp; Bengkel
+            </button>
+        </div>
+    </div>
+
+    <!-- TAB 1: KUNJUNGAN UKS -->
+    <section id="med-view-visits" class="med-view-panel space-y-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex flex-wrap items-end justify-between gap-3">
+            <div class="flex flex-wrap items-end gap-2.5">
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Dari Tanggal</label>
+                    <input type="date" id="uks-filter-start" onchange="loadUKSVisits(true)"
+                        class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Sampai Tanggal</label>
+                    <input type="date" id="uks-filter-end" onchange="loadUKSVisits(true)"
+                        class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase text-zinc-400 mb-1">Tindak Lanjut</label>
+                    <select id="uks-filter-outcome" onchange="loadUKSVisits(true)"
+                        class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                        <option value="">Semua Outcome</option>
+                        <option value="returned_to_class">Kembali ke Kelas</option>
+                        <option value="rest_at_uks">Istirahat di UKS</option>
+                        <option value="sent_home">Dipulangkan</option>
+                        <option value="hospital_referral">Rujuk RS/Puskesmas</option>
+                    </select>
+                </div>
+            </div>
+            <button type="button" onclick="openUKSVisitModal()"
+                class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Catat Kunjungan UKS</span>
+            </button>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-500">
+                        <tr>
+                            <th class="px-4 py-3 font-semibold">Waktu</th>
+                            <th class="px-4 py-3 font-semibold">Siswa</th>
+                            <th class="px-4 py-3 font-semibold">Keluhan &amp; Vital</th>
+                            <th class="px-4 py-3 font-semibold">Penanganan</th>
+                            <th class="px-4 py-3 font-semibold">Outcome &amp; WA Ortu</th>
+                        </tr>
+                    </thead>
+                    <tbody id="uks-visits-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                        <tr><td colspan="5" class="px-4 py-8 text-center text-zinc-400">Memuat log UKS...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="uks-visits-more" class="hidden p-3 border-t border-zinc-100 dark:border-zinc-800 flex justify-center">
+                <button type="button" onclick="loadUKSVisits(false)" class="px-4 py-1.5 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-medium">Muat Lebih Banyak</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 2: PROFIL MEDIS -->
+    <section id="med-view-profiles" class="med-view-panel hidden space-y-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-1 max-w-md">
+                <input type="text" id="med-profile-search" placeholder="Cari NIS atau nama siswa..."
+                    onkeydown="if(event.key==='Enter') loadMedicalProfiles(true)"
+                    class="flex-1 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+                <button type="button" onclick="loadMedicalProfiles(true)"
+                    class="px-3 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">Cari</button>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-500">
+                        <tr>
+                            <th class="px-4 py-3 font-semibold">Siswa</th>
+                            <th class="px-4 py-3 font-semibold">Gol. Darah</th>
+                            <th class="px-4 py-3 font-semibold">Alergi</th>
+                            <th class="px-4 py-3 font-semibold">Kondisi Kronis &amp; Darurat</th>
+                            <th class="px-4 py-3 font-semibold text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="med-profiles-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                        <tr><td colspan="5" class="px-4 py-8 text-center text-zinc-400">Memuat profil medis...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 3: DISPENSASI PJOK & BENGKEL -->
+    <section id="med-view-exemptions" class="med-view-panel hidden space-y-4">
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <select id="ex-filter-scope" onchange="loadExemptions(true)"
+                    class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                    <option value="">Semua Lingkup</option>
+                    <option value="pjok">PJOK / Olahraga</option>
+                    <option value="praktik_bengkel">Praktik Bengkel</option>
+                    <option value="upacara">Upacara Bendera</option>
+                    <option value="all_physical">Semua Aktivitas Fisik</option>
+                </select>
+                <label class="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-300">
+                    <input type="checkbox" id="ex-filter-active" onchange="loadExemptions(true)" checked class="rounded border-zinc-300">
+                    <span>Hanya yang aktif</span>
+                </label>
+            </div>
+            <button type="button" onclick="openExemptionModal()"
+                class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+                <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+                <span>Terbitkan Dispensasi</span>
+            </button>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-500">
+                        <tr>
+                            <th class="px-4 py-3 font-semibold">Siswa</th>
+                            <th class="px-4 py-3 font-semibold">Lingkup</th>
+                            <th class="px-4 py-3 font-semibold">Berlaku</th>
+                            <th class="px-4 py-3 font-semibold">Alasan</th>
+                            <th class="px-4 py-3 font-semibold">Status</th>
+                            <th class="px-4 py-3 font-semibold text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ex-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Memuat daftar dispensasi...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Modal Kunjungan UKS -->
+<div id="uks-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-lg shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold">Catat Kunjungan UKS</h3>
+            <button type="button" onclick="closeMedModal('uks-modal')" class="text-zinc-400 hover:text-zinc-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="submitUKSVisit(event)" class="p-5 space-y-3 text-xs">
+            <div>
+                <label class="block font-semibold mb-1">Siswa *</label>
+                <select id="uks-student" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></select>
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">Keluhan *</label>
+                <textarea id="uks-complaints" rows="2" required placeholder="Mis. Pusing, mual, demam ringan" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold mb-1">Tanda Vital (Suhu / Tensi)</label>
+                    <input type="text" id="uks-vitals" placeholder="37.8°C / 110/70" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Outcome *</label>
+                    <select id="uks-outcome" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                        <option value="returned_to_class">Kembali ke Kelas</option>
+                        <option value="rest_at_uks">Istirahat di UKS</option>
+                        <option value="sent_home">Dipulangkan</option>
+                        <option value="hospital_referral">Rujuk RS/Puskesmas</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">Tindakan / Obat Diberikan</label>
+                <input type="text" id="uks-treatment" placeholder="Kompres hangat, parasetamol 500mg" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+            </div>
+            <label class="flex items-center gap-2 pt-1">
+                <input type="checkbox" id="uks-notify-wa" class="rounded border-zinc-300">
+                <span>Kirim notifikasi WhatsApp otomatis ke Orang Tua / Wali</span>
+            </label>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="closeMedModal('uks-modal')" class="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 rounded-lg">Batal</button>
+                <button type="submit" class="px-4 py-2 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold">Simpan Kunjungan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Edit Profil Medis -->
+<div id="mp-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-lg shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+            <h3 id="mp-modal-title" class="text-sm font-bold">Profil Medis Siswa</h3>
+            <button type="button" onclick="closeMedModal('mp-modal')" class="text-zinc-400 hover:text-zinc-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="submitMedicalProfile(event)" class="p-5 space-y-3 text-xs">
+            <input type="hidden" id="mp-student-id">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold mb-1">Golongan Darah</label>
+                    <select id="mp-blood" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                        <option value="">Belum diketahui</option>
+                        <option value="A">A</option><option value="B">B</option><option value="AB">AB</option><option value="O">O</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Rhesus</label>
+                    <select id="mp-rhesus" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                        <option value="">-</option><option value="+">+</option><option value="-">-</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">Riwayat Alergi (Obat / Makanan)</label>
+                <textarea id="mp-allergies" rows="2" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></textarea>
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">Kondisi Kronis (Asma, Epilepsi, dll.)</label>
+                <textarea id="mp-chronic" rows="2" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></textarea>
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">Catatan Darurat</label>
+                <input type="text" id="mp-emergency" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+            </div>
+            <label class="flex items-center gap-2 pt-1">
+                <input type="checkbox" id="mp-med-perm" checked class="rounded border-zinc-300">
+                <span>Orang tua mengizinkan pemberian obat dasar UKS</span>
+            </label>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="closeMedModal('mp-modal')" class="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 rounded-lg">Batal</button>
+                <button type="submit" class="px-4 py-2 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold">Simpan Profil Medis</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Dispensasi PJOK/Bengkel -->
+<div id="ex-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-lg shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold">Terbitkan Dispensasi Aktivitas Fisik</h3>
+            <button type="button" onclick="closeMedModal('ex-modal')" class="text-zinc-400 hover:text-zinc-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form onsubmit="submitExemption(event)" class="p-5 space-y-3 text-xs">
+            <div>
+                <label class="block font-semibold mb-1">Siswa *</label>
+                <select id="ex-student" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></select>
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">Lingkup Dispensasi *</label>
+                <select id="ex-scope" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                    <option value="pjok">PJOK / Olahraga</option>
+                    <option value="praktik_bengkel">Praktik Bengkel</option>
+                    <option value="upacara">Upacara Bendera</option>
+                    <option value="all_physical">Semua Aktivitas Fisik</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold mb-1">Mulai *</label>
+                    <input type="date" id="ex-start" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Berakhir *</label>
+                    <input type="date" id="ex-end" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">Alasan Medis / Keterangan *</label>
+                <textarea id="ex-reason" rows="2" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></textarea>
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="closeMedModal('ex-modal')" class="px-3.5 py-2 border border-zinc-200 dark:border-zinc-700 rounded-lg">Batal</button>
+                <button type="submit" class="px-4 py-2 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg font-semibold">Terbitkan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let uksNextCursor = 0;
+
+    function esc(s) {
+        if (!s) return '';
+        return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+    function openMedModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+    function closeMedModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+
+    function switchMedTab(tab) {
+        document.querySelectorAll('.med-view-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('med-view-' + tab).classList.remove('hidden');
+        document.querySelectorAll('.med-tab-btn').forEach(b => {
+            b.className = 'med-tab-btn px-3.5 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 whitespace-nowrap';
+        });
+        document.getElementById('med-tab-btn-' + tab).className = 'med-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs whitespace-nowrap';
+        if (tab === 'profiles') loadMedicalProfiles(true);
+        if (tab === 'exemptions') loadExemptions(true);
+    }
+
+    async function loadStudentPickers() {
+        const res = await fetch('/admin/pastoral/student-options?limit=100');
+        if (!res.ok) return;
+        const json = await res.json();
+        const opts = '<option value="">Pilih Siswa...</option>' + (json.data || []).map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.nis)})</option>`).join('');
+        document.getElementById('uks-student').innerHTML = opts;
+        document.getElementById('ex-student').innerHTML = opts;
+    }
+
+    async function loadUKSVisits(reset) {
+        if (reset) uksNextCursor = 0;
+        const p = new URLSearchParams();
+        const sd = document.getElementById('uks-filter-start').value;
+        const ed = document.getElementById('uks-filter-end').value;
+        const oc = document.getElementById('uks-filter-outcome').value;
+        if (sd) p.set('start_date', sd);
+        if (ed) p.set('end_date', ed);
+        if (oc) p.set('outcome', oc);
+        if (!reset && uksNextCursor > 0) p.set('cursor', uksNextCursor);
+
+        const tbody = document.getElementById('uks-visits-tbody');
+        const res = await fetch('/admin/medical/visits?' + p.toString());
+        if (!res.ok) { tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-rose-500">Tidak memiliki akses atau gagal memuat data.</td></tr>'; return; }
+        const json = await res.json();
+        const items = json.data || [];
+        const meta = json.meta || {};
+        uksNextCursor = meta.next_cursor || 0;
+        document.getElementById('uks-visits-more').classList.toggle('hidden', !meta.has_more);
+
+        if (reset && items.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-zinc-400">Belum ada catatan kunjungan UKS.</td></tr>'; return; }
+        const html = items.map(v => `
+            <tr class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30">
+                <td class="px-4 py-3 font-mono text-[11px] text-zinc-500">${esc(v.visited_at)}</td>
+                <td class="px-4 py-3"><div class="font-semibold">${esc(v.student_name)}</div><div class="text-[11px] text-zinc-500">${esc(v.student_nis)} · ${esc(v.class_name || '-')}</div></td>
+                <td class="px-4 py-3"><div>${esc(v.complaints)}</div>${v.vital_signs ? `<div class="text-[11px] text-zinc-500 font-mono">Vital: ${esc(v.vital_signs)}</div>` : ''}</td>
+                <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">${esc(v.treatment_given || '-')}</td>
+                <td class="px-4 py-3">
+                    <span class="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px] font-semibold">${esc(v.outcome)}</span>
+                    ${v.notified_parent ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px]">WA Terkirim</span>' : ''}
+                </td>
+            </tr>
+        `).join('');
+        if (reset) tbody.innerHTML = html; else tbody.insertAdjacentHTML('beforeend', html);
+    }
+
+    function openUKSVisitModal() { openMedModal('uks-modal'); }
+
+    async function submitUKSVisit(e) {
+        e.preventDefault();
+        const res = await fetch('/admin/medical/visits', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                student_id: parseInt(document.getElementById('uks-student').value, 10),
+                complaints: document.getElementById('uks-complaints').value.trim(),
+                vital_signs: document.getElementById('uks-vitals').value.trim(),
+                treatment_given: document.getElementById('uks-treatment').value.trim(),
+                outcome: document.getElementById('uks-outcome').value,
+                notify_parent: document.getElementById('uks-notify-wa').checked
+            })
+        });
+        const json = await res.json();
+        if (!res.ok) { Swal.fire('Gagal', json.message || 'Gagal mencatat kunjungan', 'error'); return; }
+        closeMedModal('uks-modal');
+        e.target.reset();
+        loadUKSVisits(true);
+    }
+
+    async function loadMedicalProfiles() {
+        const q = encodeURIComponent(document.getElementById('med-profile-search').value.trim());
+        const tbody = document.getElementById('med-profiles-tbody');
+        const res = await fetch(`/admin/medical/profiles?q=${q}`);
+        if (!res.ok) { tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-rose-500">Akses ditolak atau gagal memuat profil medis.</td></tr>'; return; }
+        const json = await res.json();
+        const items = json.data || [];
+        tbody.innerHTML = items.map(m => `
+            <tr class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30">
+                <td class="px-4 py-3"><div class="font-semibold">${esc(m.student_name)}</div><div class="text-[11px] text-zinc-500">${esc(m.student_nis)} · ${esc(m.class_name || '-')}</div></td>
+                <td class="px-4 py-3 font-mono font-bold">${esc(m.blood_type || '-')}${esc(m.rhesus)}</td>
+                <td class="px-4 py-3">${esc(m.allergies || '-')}</td>
+                <td class="px-4 py-3"><div>${esc(m.chronic_conditions || '-')}</div><div class="text-[11px] text-rose-500">${esc(m.emergency_notes || '')}</div></td>
+                <td class="px-4 py-3 text-right">
+                    <button type="button" onclick='openMedicalProfileModal(${m.student_id})' class="px-2.5 py-1 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded text-[11px] font-semibold">Edit Medis</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function openMedicalProfileModal(studentID) {
+        const res = await fetch(`/admin/medical/profiles/${studentID}`);
+        const json = await res.json();
+        if (!res.ok) { Swal.fire('Gagal', json.message || 'Gagal memuat profil', 'error'); return; }
+        const m = json.data;
+        document.getElementById('mp-student-id').value = m.student_id;
+        document.getElementById('mp-modal-title').textContent = `Profil Medis — ${m.student_name}`;
+        document.getElementById('mp-blood').value = m.blood_type || '';
+        document.getElementById('mp-rhesus').value = m.rhesus || '';
+        document.getElementById('mp-allergies').value = m.allergies || '';
+        document.getElementById('mp-chronic').value = m.chronic_conditions || '';
+        document.getElementById('mp-emergency').value = m.emergency_notes || '';
+        document.getElementById('mp-med-perm').checked = !!m.medication_permission;
+        openMedModal('mp-modal');
+    }
+
+    async function submitMedicalProfile(e) {
+        e.preventDefault();
+        const sid = document.getElementById('mp-student-id').value;
+        const res = await fetch(`/admin/medical/profiles/${sid}`, {
+            method: 'PUT', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                blood_type: document.getElementById('mp-blood').value,
+                rhesus: document.getElementById('mp-rhesus').value,
+                allergies: document.getElementById('mp-allergies').value.trim(),
+                chronic_conditions: document.getElementById('mp-chronic').value.trim(),
+                emergency_notes: document.getElementById('mp-emergency').value.trim(),
+                medication_permission: document.getElementById('mp-med-perm').checked
+            })
+        });
+        const json = await res.json();
+        if (!res.ok) { Swal.fire('Gagal', json.message || 'Gagal menyimpan profil medis', 'error'); return; }
+        closeMedModal('mp-modal');
+        loadMedicalProfiles();
+    }
+
+    async function loadExemptions() {
+        const p = new URLSearchParams();
+        const sc = document.getElementById('ex-filter-scope').value;
+        if (sc) p.set('scope', sc);
+        if (document.getElementById('ex-filter-active').checked) p.set('active_only', '1');
+        const tbody = document.getElementById('ex-tbody');
+        const res = await fetch('/admin/medical/exemptions?' + p.toString());
+        if (!res.ok) { tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-rose-500">Gagal memuat dispensasi.</td></tr>'; return; }
+        const json = await res.json();
+        const items = json.data || [];
+        if (!items.length) { tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Tidak ada dispensasi aktif.</td></tr>'; return; }
+        tbody.innerHTML = items.map(ex => `
+            <tr class="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30">
+                <td class="px-4 py-3"><div class="font-semibold">${esc(ex.student_name)}</div><div class="text-[11px] text-zinc-500">${esc(ex.student_nis)}</div></td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">${esc(ex.exemption_scope)}</span></td>
+                <td class="px-4 py-3 font-mono text-[11px]">${esc(ex.start_date)} s/d ${esc(ex.end_date)}</td>
+                <td class="px-4 py-3">${esc(ex.reason)}</td>
+                <td class="px-4 py-3">${ex.is_active ? '<span class="text-emerald-600 font-semibold">Aktif</span>' : '<span class="text-zinc-400">Nonaktif</span>'}</td>
+                <td class="px-4 py-3 text-right">
+                    <button type="button" onclick="toggleExemption(${ex.id}, ${!ex.is_active})" class="px-2.5 py-1 border border-zinc-200 dark:border-zinc-700 rounded text-[11px]">${ex.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function openExemptionModal() { openMedModal('ex-modal'); }
+
+    async function submitExemption(e) {
+        e.preventDefault();
+        const res = await fetch('/admin/medical/exemptions', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                student_id: parseInt(document.getElementById('ex-student').value, 10),
+                exemption_scope: document.getElementById('ex-scope').value,
+                start_date: document.getElementById('ex-start').value,
+                end_date: document.getElementById('ex-end').value,
+                reason: document.getElementById('ex-reason').value.trim()
+            })
+        });
+        const json = await res.json();
+        if (!res.ok) { Swal.fire('Gagal', json.message || 'Gagal menerbitkan dispensasi', 'error'); return; }
+        closeMedModal('ex-modal');
+        e.target.reset();
+        loadExemptions();
+    }
+
+    async function toggleExemption(id, nextState) {
+        const res = await fetch(`/admin/medical/exemptions/${id}/toggle`, {
+            method: 'PUT', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ is_active: nextState })
+        });
+        if (res.ok) loadExemptions();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadStudentPickers();
+        loadUKSVisits(true);
+    });
+</script>
+
+{{template "admin_footer" .}}
