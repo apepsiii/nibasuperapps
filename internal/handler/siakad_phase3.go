@@ -12,6 +12,7 @@ import (
 
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/models"
+	"nibasuperapps/internal/modules/shared"
 )
 
 func isHomeroomForClass(db *sql.DB, staffID, classID int, year string, sem int) bool {
@@ -358,7 +359,7 @@ func PrintReportCardPage(db *sql.DB, studentSelfOnly bool) echo.HandlerFunc {
 
 		var studentID int
 		if studentSelfOnly {
-			studentID, _ = c.Get("student_id").(int)
+			studentID = shared.StudentIDFromContext(c)
 		} else {
 			studentID, _ = strconv.Atoi(c.Param("student_id"))
 		}
@@ -467,7 +468,7 @@ func ExportHomeroomLegerExcel(db *sql.DB) echo.HandlerFunc {
 // GetStudentPublishedReportCards returns ONLY published report cards for the authenticated student.
 func GetStudentPublishedReportCards(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		studentID, _ := c.Get("student_id").(int)
+		studentID := shared.StudentIDFromContext(c)
 		if studentID <= 0 {
 			return c.JSON(http.StatusUnauthorized, map[string]string{"message": "Unauthorized"})
 		}

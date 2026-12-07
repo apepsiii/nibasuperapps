@@ -188,21 +188,34 @@ type PKLIndustry struct {
 
 // PKLPlacement maps a student to an industry partner and mentor teacher for an academic year.
 type PKLPlacement struct {
-	ID            int     `json:"id"`
-	StudentID     int     `json:"student_id"`
-	StudentNIS    string  `json:"student_nis,omitempty"`
-	StudentName   string  `json:"student_name,omitempty"`
-	ClassName     string  `json:"class_name,omitempty"`
-	IndustryID    int     `json:"industry_id"`
-	IndustryName  string  `json:"industry_name,omitempty"`
-	MentorStaffID *int    `json:"mentor_staff_id,omitempty"`
-	MentorName    string  `json:"mentor_name,omitempty"`
-	AcademicYear  string  `json:"academic_year"`
-	StartDate     string  `json:"start_date"`
-	EndDate       string  `json:"end_date"`
-	FinalScore    float64 `json:"final_score"`
-	Predicate     string  `json:"predicate"`
-	Notes         string  `json:"notes"`
+	ID                  int     `json:"id"`
+	StudentID           int     `json:"student_id"`
+	StudentNIS          string  `json:"student_nis,omitempty"`
+	StudentName         string  `json:"student_name,omitempty"`
+	ClassName           string  `json:"class_name,omitempty"`
+	IndustryID          int     `json:"industry_id"`
+	IndustryName        string  `json:"industry_name,omitempty"`
+	IndustrySector      string  `json:"industry_sector,omitempty"`
+	City                string  `json:"city,omitempty"`
+	MoUNumber           string  `json:"mou_number,omitempty"`
+	MentorStaffID       *int    `json:"mentor_staff_id,omitempty"`
+	MentorName          string  `json:"mentor_name,omitempty"`
+	AcademicYear        string  `json:"academic_year"`
+	StartDate           string  `json:"start_date"`
+	EndDate             string  `json:"end_date"`
+	SKNumber            string  `json:"sk_number,omitempty"`
+	DUDIInstructorName  string  `json:"dudi_instructor_name,omitempty"`
+	DUDIInstructorPhone string  `json:"dudi_instructor_phone,omitempty"`
+	DUDIScore           float64 `json:"dudi_score"`
+	SchoolScore         float64 `json:"school_score"`
+	FinalScore          float64 `json:"final_score"`
+	Predicate           string  `json:"predicate"`
+	AttPresentDays      int     `json:"att_present_days"`
+	AttSickDays         int     `json:"att_sick_days"`
+	AttAbsentDays       int     `json:"att_absent_days"`
+	CompetencyDesc      string  `json:"competency_desc,omitempty"`
+	ReportSignatory     string  `json:"report_signatory,omitempty"`
+	Notes               string  `json:"notes"`
 }
 
 // PKLJournal stores a student's daily/weekly internship log entry.
