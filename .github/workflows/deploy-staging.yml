@@ -4,10 +4,15 @@ on:
   push:
     branches:
       - dev
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
 
 jobs:
-  test-and-build:
-    name: Test & Build ARM64
+  build:
+    name: Test & Build ARM64 (Staging)
     runs-on: ubuntu-latest
 
     steps:
@@ -20,20 +25,65 @@ jobs:
           go-version: '1.25.x'
           cache: true
 
-      - name: Run Tests
+      - name: Vet & Run Tests
         run: |
-          go test -v ./tests/...
+          go vet ./...
+          go test ./cmd/... ./internal/... ./tests/...
 
       - name: Compile Binary (Linux ARM64)
         run: |
+          BASE_VER=$(grep -E '^\s*Version\s*=' internal/version/version.go | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           BUILD_DATE=$(date +"%Y%m%d_%H%M")
           GIT_COMMIT=${GITHUB_SHA:0:7}
-          echo "Building for ARM64 with commit ${GIT_COMMIT}..."
+          STAGING_VER="${BASE_VER}-dev.${GIT_COMMIT}"
+          echo "Building Staging ARM64 version=${STAGING_VER} commit=${GIT_COMMIT}..."
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build \
-            -ldflags="-s -w -X main.Version=dev -X main.BuildDate=${BUILD_DATE} -X main.GitCommit=${GIT_COMMIT}" \
+            -ldflags="-s -w -X main.Version=${STAGING_VER} -X main.BuildDate=${BUILD_DATE} -X main.GitCommit=${GIT_COMMIT} -X nibasuperapps/internal/version.Version=${STAGING_VER} -X nibasuperapps/internal/version.BuildDate=${BUILD_DATE} -X nibasuperapps/internal/version.GitCommit=${GIT_COMMIT}" \
             -o nibasuperapps .
 
+      - name: Upload Staging Binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: nibasuperapps-staging-arm64
+          path: nibasuperapps
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Staging Server
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check Deployment Secrets
+        id: cfg
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          missing=""
+          [ -z "$SSH_HOST" ] && missing="${missing} SSH_HOST"
+          [ -z "$SSH_USER" ] && missing="${missing} SSH_USER"
+          [ -z "$SSH_KEY" ]  && missing="${missing} SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Deploy Staging dilewati — GitHub Secrets belum dikonfigurasi:${missing}"
+            {
+              echo "### Deploy Staging Dilewati"
+              echo "Secrets belum tersedia:${missing}"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download Staging Binary
+        if: steps.cfg.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: nibasuperapps-staging-arm64
+
       - name: Setup SSH & Cloudflare Tunnel
+        if: steps.cfg.outputs.enabled == 'true'
         env:
           SSH_KEY: ${{ secrets.SSH_KEY }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -42,41 +92,73 @@ jobs:
           CF_CLIENT_ID: ${{ secrets.CF_CLIENT_ID }}
           CF_CLIENT_SECRET: ${{ secrets.CF_CLIENT_SECRET }}
         run: |
-          mkdir -p ~/.ssh
-          echo "$SSH_KEY" > ~/.ssh/id_rsa
+          chmod +x nibasuperapps
+          mkdir -p ~/.ssh "$HOME/.local/bin"
+          chmod 700 ~/.ssh
+
+          # Strip CRLF if secret was pasted from Windows and ensure trailing newline
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-
-          # Install cloudflared for Cloudflare Tunnel SSH proxy
-          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
-          chmod +x /usr/local/bin/cloudflared
-
-          # Setup SSH config with Cloudflare Tunnel proxy command
-          if [ -n "$CF_CLIENT_ID" ] && [ -n "$CF_CLIENT_SECRET" ]; then
-            cat << EOF > ~/.ssh/config
-          Host armbian-server
-              HostName $SSH_HOST
-              Port $SSH_PORT
-              User $SSH_USER
-              IdentityFile ~/.ssh/id_rsa
-              StrictHostKeyChecking no
-              ProxyCommand /usr/local/bin/cloudflared access ssh --hostname %h --service-token-id $CF_CLIENT_ID --service-token-secret $CF_CLIENT_SECRET
-          EOF
-          else
-            cat << EOF > ~/.ssh/config
-          Host armbian-server
-              HostName $SSH_HOST
-              Port $SSH_PORT
-              User $SSH_USER
-              IdentityFile ~/.ssh/id_rsa
-              StrictHostKeyChecking no
-              ProxyCommand /usr/local/bin/cloudflared access ssh --hostname %h
-          EOF
+          if ! ssh-keygen -y -f ~/.ssh/id_rsa >/dev/null 2>&1; then
+            echo "::error::SSH_KEY tidak valid (gagal parse private key)."
+            exit 1
           fi
 
-      - name: Deploy to Staging Server
+          if echo "$SSH_HOST" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; then
+            cat << EOF > ~/.ssh/config
+          Host armbian-server
+              HostName ${SSH_HOST}
+              Port ${SSH_PORT}
+              User ${SSH_USER}
+              IdentityFile ~/.ssh/id_rsa
+              StrictHostKeyChecking no
+              ServerAliveInterval 15
+              ConnectTimeout 15
+          EOF
+          else
+            curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o "$HOME/.local/bin/cloudflared"
+            chmod +x "$HOME/.local/bin/cloudflared"
+
+            if [ -n "$CF_CLIENT_ID" ] && [ -n "$CF_CLIENT_SECRET" ]; then
+              cat << EOF > ~/.ssh/config
+          Host armbian-server
+              HostName ${SSH_HOST}
+              Port ${SSH_PORT}
+              User ${SSH_USER}
+              IdentityFile ~/.ssh/id_rsa
+              StrictHostKeyChecking no
+              ServerAliveInterval 15
+              ConnectTimeout 15
+              ProxyCommand ${HOME}/.local/bin/cloudflared access ssh --hostname %h --service-token-id ${CF_CLIENT_ID} --service-token-secret ${CF_CLIENT_SECRET}
+          EOF
+            else
+              echo "::warning::CF_CLIENT_ID / CF_CLIENT_SECRET kosong; cloudflared tanpa service token gagal jika host terproteksi Cloudflare Access."
+              cat << EOF > ~/.ssh/config
+          Host armbian-server
+              HostName ${SSH_HOST}
+              Port ${SSH_PORT}
+              User ${SSH_USER}
+              IdentityFile ~/.ssh/id_rsa
+              StrictHostKeyChecking no
+              ServerAliveInterval 15
+              ConnectTimeout 15
+              ProxyCommand ${HOME}/.local/bin/cloudflared access ssh --hostname %h
+          EOF
+            fi
+          fi
+          chmod 600 ~/.ssh/config
+
+          echo "Testing SSH connectivity to staging server..."
+          if ! timeout 25 ssh -o BatchMode=yes armbian-server "echo SSH connection verified"; then
+            echo "::error::Koneksi SSH ke server staging gagal. Cek status Armbian, Cloudflare Tunnel, CF Service Token, atau SSH_KEY."
+            exit 1
+          fi
+
+      - name: Deploy Binary & Restart Staging Service
+        if: steps.cfg.outputs.enabled == 'true'
         run: |
           echo "Uploading binary to staging..."
-          scp nibasuperapps armbian-server:/tmp/nibasuperapps-staging
+          scp -O nibasuperapps armbian-server:/tmp/nibasuperapps-staging || ssh armbian-server "cat > /tmp/nibasuperapps-staging" < nibasuperapps
 
           echo "Applying update & restarting nibasuperapps-dev service..."
           ssh armbian-server << 'EOF'
@@ -84,10 +166,11 @@ jobs:
             mkdir -p /var/www/nibasuperapps-dev
             mv -f /tmp/nibasuperapps-staging /var/www/nibasuperapps-dev/nibasuperapps
             chmod +x /var/www/nibasuperapps-dev/nibasuperapps
-            sudo systemctl restart nibasuperapps-dev.service
+            sudo -n systemctl restart nibasuperapps-dev.service
           EOF
 
       - name: Health Check Staging
+        if: steps.cfg.outputs.enabled == 'true'
         run: |
           echo "Verifying health check on staging..."
           ssh armbian-server << 'EOF'
@@ -95,47 +178,61 @@ jobs:
             HEALTH_URL="http://localhost:8083/health"
             ALT_HEALTH_URL="http://localhost:8082/health"
             SUCCESS=0
-            for i in {1..10}; do
+            for i in $(seq 1 10); do
               echo "Health check attempt $i..."
               if curl -fsSL "$HEALTH_URL" 2>/dev/null; then
                 SUCCESS=1
-                echo -e "\n✓ Health check passed on port 8083!"
+                echo ""
+                echo "Health check passed on port 8083!"
                 break
               elif curl -fsSL "$ALT_HEALTH_URL" 2>/dev/null; then
                 SUCCESS=1
-                echo -e "\n✓ Health check passed on port 8082!"
+                echo ""
+                echo "Health check passed on port 8082!"
                 break
               fi
               sleep 2
             done
 
-            if [ $SUCCESS -ne 1 ]; then
-              echo "❌ Health check failed after 10 attempts!"
+            if [ "$SUCCESS" -ne 1 ]; then
+              echo "Health check failed after 10 attempts!"
               exit 1
             fi
           EOF
 
       - name: Send Telegram Notification (Success)
-        if: success() && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        if: success() && steps.cfg.outputs.enabled == 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          MESSAGE="🚀 *[Staging] NIBA SuperApps Deployed!*%0ACommit: \`${GITHUB_SHA:0:7}\`%0AStatus: *Online (Healthy)*"
-          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            -d "chat_id=${TELEGRAM_CHAT_ID}" \
-            -d "parse_mode=Markdown" \
-            -d "text=${MESSAGE}" > /dev/null || true
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram secrets not configured; skipping notification."
+            exit 0
+          fi
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          MSG="🚀 [Staging] NIBA SuperApps Deployed!
+          Commit: ${SHORT_SHA}
+          Status: Online (Healthy)"
+          curl -fsSL -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${MSG}" > /dev/null || true
 
       - name: Send Telegram Notification (Failure)
-        if: failure() && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        if: failure()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          MESSAGE="🚨 *[Staging] NIBA SuperApps Deployment FAILED!*%0ACommit: \`${GITHUB_SHA:0:7}\`%0APeriksa GitHub Actions log."
-          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            -d "chat_id=${TELEGRAM_CHAT_ID}" \
-            -d "parse_mode=Markdown" \
-            -d "text=${MESSAGE}" > /dev/null || true
-
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram secrets not configured; skipping notification."
+            exit 0
+          fi
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          MSG="🚨 [Staging] NIBA SuperApps Deployment FAILED!
+          Commit: ${SHORT_SHA}
+          Log: ${RUN_URL}"
+          curl -fsSL -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${MSG}" > /dev/null || true
