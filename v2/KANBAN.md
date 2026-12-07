@@ -20,7 +20,8 @@
 | **Epic 4: HR Staf, Cover Manager & Student Profile 360°** | `v2.4.0` | 3 | 3 | ✅ Selesai |
 | **Epic 5: Pastoral (BK 3-Tier, UKS, Ekskul, Kohort, Tahfidz)** | `v2.5.0` | 5 | 5 | ✅ Selesai |
 | **Epic 6: PPDB Auto-Billing, Payment Gateway & Parent Portal** | `v3.0.0` | 4 | 4 | ✅ Selesai |
-| **Epic 7: Standar e-Rapor SMK, Local Agent & NIBA Central BI** | `v3.0.0` | 4 | 0 | 🧊 Backlog |
+| **Epic 7: Standar e-Rapor SMK, Local Agent & NIBA Central BI** | `v3.0.0` | 4 | 4 | ✅ Selesai |
+| **Epic 8: Student Portal v3.1 (Sinkronisasi Portal Siswa & Alumni)** | `v3.1.0` | 14 | 14 | ✅ Selesai |
 
 ---
 
@@ -58,24 +59,40 @@
 | `V2-028` | Epic 7 | Local Operator Sync Agent (`cmd/erapor-agent`): Binary CLI hybrid untuk laptop operator (klien read-only PostgreSQL v3 wire port `58154`, generator Excel e-Rapor `excelize/v2`, auto-upload Web port `8154`, & bridge `/api/erapor-agent/bundle` + `/api/erapor-agent/ack`) | [../cmd/erapor-agent/](../cmd/erapor-agent/), [../internal/modules/academic/handler.go](../internal/modules/academic/handler.go), [../internal/middleware/csrf.go](../internal/middleware/csrf.go), [../cmd/erapor-agent/main_test.go](../cmd/erapor-agent/main_test.go) | 2026-12-06 |
 | `V2-029` | Epic 7 | End-of-Year Rollover Wizard & Alumni Tracer Study: Preflight check (`report_cards` publish & preview saldo tunggakan/tabungan carry-forward), eksekusi atomik tutup tahun (`grading_locked = 1`, arsip jadwal/plotting `is_archived = 1`, kloning idempoten `fee_tariffs`/`grading_schemes`/`homeroom_teachers`, konversi kelas XII $\rightarrow$ `alumni_profiles`, & `academic_rollover_logs`), serta portal/admin Tracer Study BMW & *keyset pagination* | [../internal/modules/academic/rollover_repository.go](../internal/modules/academic/rollover_repository.go), [../internal/modules/academic/rollover_service.go](../internal/modules/academic/rollover_service.go), [../internal/modules/academic/rollover_handler.go](../internal/modules/academic/rollover_handler.go), [../views/admin/erapor_rollover.html](../views/admin/erapor_rollover.html), [../tests/v2_epic7_erapor_rollover_central_test.go](../tests/v2_epic7_erapor_rollover_central_test.go) | 2026-12-06 |
 | `V2-030` | Epic 7 | NIBA Central BI, Early Warning Radar & AI Q&A Analyst: Snapshot `analytics_student_risk_snapshots` ter-batch anti-N+1, dasbor pimpinan `/admin/central` dengan *server-side RBAC projection* ketat (`wellbeing.*` & `medical.*` terblokir untuk Bendahara), & AI Q&A Analyst berbasis view terkurasi (`ai_settings`, SSRF guard, zero arbitrary SQL, + audit `AI_QUERY`) | [../internal/modules/central/](../internal/modules/central/), [../views/admin/central_bi.html](../views/admin/central_bi.html), [../views/admin/layout_sidebar.html](../views/admin/layout_sidebar.html), [../tests/v2_epic7_erapor_rollover_central_test.go](../tests/v2_epic7_erapor_rollover_central_test.go) | 2026-12-06 |
+| `STD-001` | Epic 8 (Phase 0) | Normalisasi context `student_id` (`shared.StudentIDFromContext`, `StudentAuth` menyimpan `int` + `student_status`), perbaikan 11 handler SIAKAD/Alumni, & DDL `point_rules`/`point_claims` dipindah ke migrasi `006` | [../internal/modules/shared/student_ctx.go](../internal/modules/shared/student_ctx.go), [../internal/database/migration_006.go](../internal/database/migration_006.go), [../tests/v3_student_portal_test.go](../tests/v3_student_portal_test.go) | 2026-12-07 |
+| `STD-002` | Epic 8 (Phase 0) | Persistensi status baca (`student_announcement_reads`, `student_broadcast_reads`), broadcast portal (termasuk render placeholder `{{nama}}`/`{{kelas}}`/`{{tunggakan}}`) + `id`/`is_read`/`source` di dashboard, & ringkasan Dual-Point v2 beranda | [../internal/handler/student_portal.go](../internal/handler/student_portal.go), [../views/student/app.html](../views/student/app.html) | 2026-12-07 |
+| `STD-003` | Epic 8 (Phase 0) | Penghapusan Parent Switcher legacy di Portal Siswa + tautan `/parent/login` | [../views/student/app.html](../views/student/app.html), [../views/student/login.html](../views/student/login.html) | 2026-12-07 |
+| `STD-004` | Epic 8 (Phase 1) | Checkout Payment Gateway (VA/QRIS) di Portal Siswa (`#view-keuangan` multi-tagihan, salin VA, riwayat order, kwitansi, tabungan) + `unpaid_summary` & banner tagihan aktif Beranda | [../internal/handler/student_portal.go](../internal/handler/student_portal.go), [../internal/router/router.go](../internal/router/router.go), [../views/student/app.html](../views/student/app.html), [../tests/v3_student_portal_test.go](../tests/v3_student_portal_test.go) | 2026-12-07 |
+| `STD-005` | Epic 8 (Phase 1) | Agenda Terpadu Beranda (`/api/student/agenda` 7 hari + `upcoming_agenda_count`) & Pusat Notifikasi bertab (`Pengumuman` vs `Aktivitas LMS` dengan badge unread gabungan akurat) | [../internal/handler/student_portal.go](../internal/handler/student_portal.go), [../views/student/app.html](../views/student/app.html), [../tests/v3_student_portal_test.go](../tests/v3_student_portal_test.go) | 2026-12-07 |
+| `STD-006` | Epic 8 (Phase 1) | Restrukturisasi Hub Layanan 8-grid di Beranda & penggantian placeholder `openAllMenuPopup()` dengan Bottom Sheet `#allMenuSheet` + HTML escaping UI | [../views/student/app.html](../views/student/app.html) | 2026-12-07 |
+| `STD-007` | Epic 8 (Phase 2) | Paket modular `internal/modules/studentportal/` (`models`, `repository`, `service`, `handler`), endpoint `GET /api/student/academic-highlights` (e-Rapor V2, batch TP, target nilai, P5 sub-elemen, UKK/BNSP) & UI `#view-akademik` | [../internal/modules/studentportal/](../internal/modules/studentportal/), [../internal/router/router.go](../internal/router/router.go), [../views/student/app.html](../views/student/app.html), [../tests/v3_student_portal_test.go](../tests/v3_student_portal_test.go) | 2026-12-07 |
+| `STD-008` | Epic 8 (Phase 2) | Upgrade `models.PKLPlacement`, `GetStudentPKL` (`siakad_phase4.go`), & UI `#view-pkl` V2 (industri/kota/MoU/SK, instruktur DUDI, skor DUDI/Sekolah/Akhir, kehadiran H/S/A, & jurnal harian) | [../internal/models/academic.go](../internal/models/academic.go), [../internal/handler/siakad_phase4.go](../internal/handler/siakad_phase4.go), [../views/student/app.html](../views/student/app.html), [../tests/v3_student_portal_test.go](../tests/v3_student_portal_test.go) | 2026-12-07 |
+| `STD-009` | Epic 8 (Phase 2) | Modul Ekstrakurikuler berkuota (`GET /api/student/extracurriculars`, atomic `POST /api/student/extracurriculars/enroll` anti-overbook) + `#view-ekskul` & `GET /api/student/points/v2` breakdown di `#view-poin` | [../internal/modules/studentportal/](../internal/modules/studentportal/), [../internal/router/router.go](../internal/router/router.go), [../views/student/app.html](../views/student/app.html), [../tests/v3_student_portal_test.go](../tests/v3_student_portal_test.go) | 2026-12-07 |
+| `STD-010` | Epic 8 (Phase 3) | Profil Dapodik 360° & status program kesejahteraan (PIP/KIP) pada `GET /api/student/profile` (`studentportal.Handler.GetProfile`) + audit `STUDENT_PROFILE_UPDATE` + UI Dapodik/Wali/KIP | [../internal/modules/studentportal/](../internal/modules/studentportal/), [../internal/handler/student_portal.go](../internal/handler/student_portal.go), [../internal/router/router.go](../internal/router/router.go), [../views/student/app.html](../views/student/app.html) | 2026-12-07 |
+| `STD-011` | Epic 8 (Phase 3) | Kartu medis darurat aman UU PDP & dispensasi aktif (`GET /api/student/medical-safety`, nol akses `wellbeing_*` & `uks_visit_logs`) + UI kartu darurat | [../internal/modules/studentportal/](../internal/modules/studentportal/), [../internal/router/router.go](../internal/router/router.go), [../views/student/app.html](../views/student/app.html), [../tests/v3_student_portal_test.go](../tests/v3_student_portal_test.go) | 2026-12-07 |
+| `STD-012` | Epic 8 (Phase 3) | Mode Portal Alumni (`graduated` / `alumni`) di `StudentLogin`, middleware `RequireActiveStudent`, & UI Tracer Study `#view-alumni` (`/student/alumni`) | [../internal/handler/student_portal.go](../internal/handler/student_portal.go), [../internal/router/router.go](../internal/router/router.go), [../views/student/app.html](../views/student/app.html), [../tests/v3_student_portal_test.go](../tests/v3_student_portal_test.go) | 2026-12-07 |
+| `STD-013` | Epic 8 (Phase 3) | Dark Mode (`darkMode: 'class'` + `localStorage.theme` + `data-theme`), `.mobile-container` & `.login-container` `480px`, serta penyempurnaan kontras Hero Card | [../views/student/app.html](../views/student/app.html), [../views/student/login.html](../views/student/login.html) | 2026-12-07 |
+| `STD-014` | Epic 8 (Phase 3) | Suite pengujian terpadu SQLite + MySQL 8.0.30 live (`tests/v3_student_portal_test.go`, `tests/v3_mysql8_live_test.go`) & Browser UAT penuh (`QA_CHECKLIST.md`) | [../tests/v3_student_portal_test.go](../tests/v3_student_portal_test.go), [../tests/v3_mysql8_live_test.go](../tests/v3_mysql8_live_test.go), [./student/QA_CHECKLIST.md](./student/QA_CHECKLIST.md) | 2026-12-07 |
 
 ---
 
 ## 🔍 Verification / QA
 
-*(Belum ada tugas yang sedang dalam tahap QA)*
+*(Kosong — seluruh tiket Epic 8 `STD-001` s.d. `STD-014` telah lolos verifikasi `go vet`, `go build`, unit/integration suite SQLite, MySQL 8.0.30 live, dan UAT browser Desktop/Mobile + Dark Mode + Alumni Mode.)*
 
 ---
 
 ## 🚧 In Progress *(WIP Limit: Maks 2)*
 
-*(Tidak ada tugas aktif — Epic 7 selesai 4/4)*
+> Seluruh Epics 0–8 (`V2-001` s.d. `V2-030` & `STD-001` s.d. `STD-014`) berstatus `✅ Done` pada rilis `v3.1.0`.
+
+*(Tidak ada tugas aktif)*
 
 ---
 
 ## 📋 Ready / Planned *(Sudah Siap Dikerjakan)*
 
-*(Semua item Roadmap V2-001 s.d. V2-030 selesai)*
+*(Kosong — seluruh tugas terencana v2/v3.1 selesai)*
 
 ---
 

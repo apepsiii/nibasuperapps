@@ -4,6 +4,66 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ---
 
+## [Unreleased]
+
+*(Belum ada perubahan tertunda setelah `v3.1.0`)*
+
+---
+
+## [3.1.0] — 2026-12-07 (Epic 8: Student Portal v3.1 & Alumni Mode)
+
+> Status: Seluruh 14 tiket Epic 8 (`STD-001` s.d. `STD-014`) selesai (`✅ Done` pada [KANBAN.md](./KANBAN.md)) setelah lolos pengujian SQLite, **MySQL 8.0.30 live**, dan **Browser UAT** Desktop/Mobile + Dark Mode + Alumni Mode. Versi kanonik di `internal/version/version.go` dinaikkan ke `3.1.0`.
+
+### Added (`v3.1.0` — Epic 8 Phase 3: Dapodik 360°, Kartu Medis Aman UU PDP, Mode Alumni & Dark Mode)
+- **Profil Dapodik 360° & Status PIP/KIP** (`STD-010`): `GET /api/student/profile` melalui `studentportal.Handler.GetProfile` memperkaya profil siswa dengan `nisn`, `major_name`, `portal_mode`, `dapodik_summary` (*read-only*), kontak wali (`phone_masked`), dan status KIP/PIP/KPS-PKH tanpa membocorkan `nik`, `no_kk`, maupun `pip_bank_account_no`; `PUT /api/student/profile` kini mencatat audit log `STUDENT_PROFILE_UPDATE` di `unified_audit_logs`.
+- **Kartu Medis Darurat & Dispensasi Aktif Aman UU PDP** (`STD-011`): `GET /api/student/medical-safety` menyajikan golongan darah/rhesus, alergi, izin P3K obat UKS, dan `student_activity_exemptions` aktif dengan isolasi ketat (nol akses ke `wellbeing_*`, `uks_visit_logs`, dan `student_disciplinary_actions`).
+- **Mode Portal Alumni (`graduated` / `alumni`)** (`STD-012`): `StudentLogin` mengizinkan akun berstatus `graduated`/`alumni`, menambahkan middleware `RequireActiveStudent` (menolak aksi siswa aktif dengan `403 Forbidden`), serta menambahkan `#view-alumni` (`/student/alumni`) untuk pengisian Tracer Study (BMW) dan akses arsip rapor/keuangan.
+- **Dark Mode, Container `480px` & Badge Versi Footer Portal Siswa** (`STD-013`): mengaktifkan `darkMode: 'class'` + `localStorage.theme` (`data-theme`) serta lebar `480px` pada `views/student/app.html` dan `views/student/login.html`, menjaga kontras teks putih Hero Attendance Card, serta menambahkan badge versi kanonik dinamis (`__APP_VERSION__` $\rightarrow$ `version.String()` via `serveEmbedPage`) di footer Portal Siswa (`login.html` & `app.html` Beranda/Profil) melengkapi footer Admin (`layout_footer.html`).
+- **Suite Uji Terpadu Phase 3** (`STD-014`): `TestV3Epic8_Phase3_Dapodik_UUPDP_And_AlumniMode` di `tests/v3_student_portal_test.go` memverifikasi masking PII, isolasi rahasia UU PDP, dan alur penuh Mode Alumni.
+
+### Added (`v3.1.0` — Epic 8 Phase 2: Akademik e-Rapor V2, PKL V2, Ekskul Berkuota & Poin V2)
+- **Paket Modular `internal/modules/studentportal/`** (`models.go`, `repository.go`, `service.go`, `handler.go` — Dual-Engine SQLite & MySQL, query SARGable anti-N+1 via batch `IN (...)`).
+- **Endpoint & UI Akademik e-Rapor SMK V2** (`STD-007`): `GET /api/student/academic-highlights` + `#view-akademik` (rute `/student/akademik`) menampilkan nilai mapel & deskripsi capaian tertinggi/perlu penguatan, skor per Tujuan Pembelajaran (`student_tp_scores`), progres target nilai (`student_grade_targets`), capaian P5 Sub-Elemen (`BB`/`MB`/`BSH`/`SB`), asesmen eksternal UKK/BNSP/TOEIC, serta akses cetak rapor A4.
+- **Upgrade PKL / DUDI V2** (`STD-008`): perluasan `models.PKLPlacement` & `GET /api/student/pkl` (`industry_sector`, `city`, `mou_number`, `sk_number`, `dudi_instructor_name`, `dudi_instructor_phone`, `dudi_score`, `school_score`, `att_present_days`, `att_sick_days`, `att_absent_days`, `competency_desc`) beserta layar khusus `#view-pkl` (`/student/pkl`) dan jurnal harian.
+- **Ekstrakurikuler Berkuota & Breakdown Dual-Point V2** (`STD-009`): `GET /api/student/extracurriculars` (batch ringkasan presensi H/S/I/A + kuota), `POST /api/student/extracurriculars/enroll` (transaksi atomik terkunci anti-overbook saat `school_settings.allow_student_ekskul_enroll = 'true'`), `#view-ekskul` (`/student/ekskul`), serta `GET /api/student/points/v2` yang terintegrasi ke `#view-poin` (predikat prestasi, status pembinaan, & breakdown per kategori).
+
+### Added (`v3.1.0` — Epic 8 Phase 1: Payment Gateway UI, Agenda Terpadu & Hub Layanan)
+- **Ringkasan Tagihan, Agenda & Mode Portal di Dashboard** (`STD-004`, `STD-005`): `GET /api/student/dashboard` kini menyertakan `portal_mode` (`student` | `alumni`), `unpaid_summary` (`unpaid_count`, `total_unpaid_amount` bertipe `int64` Rupiah), serta `upcoming_agenda_count` (7 hari ke depan dari `academic_calendar_events` + `lms_meetings`), dan merender placeholder broadcast siswa (`{{nama}}`, `{{kelas}}`, `{{tunggakan}}`).
+- **Checkout Payment Gateway & View Keuangan Siswa** (`STD-004`): `#view-keuangan` (plus rute `/student/keuangan`) dengan 3 sub-tab (*Tagihan & Bayar*, *Order & Kwitansi*, *Tabungan*), pemilihan multi-tagihan, pilihan channel (`QRIS`, `VA BRI`, `VA BCA`, `VA Mandiri`, `E-Wallet`), kartu kode pembayaran aktif + tombol salin VA, dan banner tagihan belum lunas di Beranda (`#homeUnpaidBanner`).
+- **Widget Agenda 7 Hari & Pusat Notifikasi Bertab** (`STD-005`): `#homeAgendaCard` terhubung ke `GET /api/student/agenda`, dan `#view-notifikasi` dibagi menjadi 2 sub-tab (*Pengumuman* & *Aktivitas LMS*) dengan sinkronisasi badge unread gabungan (`#notifDot`, `#infoNotifDot`, `#notifSchoolBadge`, `#notifLmsBadge`) serta `markAllAsRead()` yang menandai kedua kanal.
+- **Hub Layanan 8-Grid & Bottom Sheet Semua Layanan** (`STD-006`): mempromosikan akses langsung Keuangan, Kelas KBM, Rapor, PKL, Kehadiran, Poin, dan Tahfidz dari Beranda serta mengganti placeholder `alert` pada `openAllMenuPopup()` dengan Bottom Sheet `#allMenuSheet`.
+
+### Added (`v3.1.0` — Epic 8 Phase 0: Stabilisasi Portal Siswa)
+- **Migrasi `006_v3_student_portal`** (`internal/database/migration_006.go`, Dual-Engine SQLite & MySQL 8+): tabel `student_announcement_reads` dan `student_broadcast_reads` untuk status baca pengumuman & broadcast portal, serta DDL terpusat `point_rules`/`point_claims`.
+- **Status baca pengumuman persisten & broadcast portal** (`STD-002`): `GET /api/student/dashboard` kini mengembalikan `id`, `is_read`, dan `source` (`announcement` | `broadcast`) pada tiap pengumuman, menyertakan pesan Broadcast Wizard (`channel = 'portal'`) yang ditujukan ke siswa, dan `POST /api/student/announcement/:id/read` (mendukung `?source=broadcast`) serta `POST /api/student/announcements/read-all` benar-benar menyimpan status baca per siswa (sebelumnya stub tanpa persistensi).
+- **Ringkasan Dual-Point v2 di Beranda** (`STD-002`): `GET /api/student/dashboard` menambahkan objek `points_v2` (`achievement_points`, `violation_points`, `net_score`, `achievement_grade`, `violation_level`, `english_xp`) agar konsisten dengan tab Poin.
+- **Tautan Portal Orang Tua / Wali** (`STD-003`): pintasan ke `/parent/login` pada halaman login siswa dan tab Profil.
+
+### Fixed
+- **Perbaikan Kompatibilitas MySQL 8.0.30 Live (`internal/repository/db.go`, `migration_audit.go`, `migration_semester_scores.go`, `internal/database/migration_003.go`):**
+  - Membersihkan skema baseline MySQL `runMySQLMigrations` (urutan `operators` sebelum `operator_sessions`, menghapus `DEFAULT ''`/`DEFAULT '{}'` ilegal pada kolom `TEXT`, meng-quote kolom tercadang `` `condition` `` pada tabel `assets`, mengganti `INTEGER PRIMARY KEY AUTOINCREMENT` pada `student_faces` menjadi `INT PRIMARY KEY AUTO_INCREMENT`, serta memperbaiki `CREATE INDEX` non-standar MySQL).
+  - Menambahkan jalur MySQL idempoten pada `MigrationAuditTrail` & `MigrationSemesterScores` memakai helper `database.CreateIndexIfNotExists` & `database.AddColumnIfNotExists`.
+  - Memindahkan *check constraint* lintas kolom `CHECK (ayat_end >= ayat_start)` pada `student_tahfidz_logs` (`migration_003.go`) menjadi *table-level constraint* agar lolos MySQL 8 `Error 3813`.
+- **Perbaikan Browser UAT Portal Siswa (`views/student/app.html`, `internal/handler/weather.go`):**
+  - Menghindari breakage tanda kutip ganda inline HTML pada kartu pengumuman (`openNotifDetailByIndex`) dan tombol salin nomor VA gateway (`data-copy` / `this.dataset.copy`).
+  - Memindahkan global modal & bottom sheet (`#notifDetailModal`, `#claimCameraModal`, `#allMenuSheet`) keluar dari stacking context `.view-section` (`z-[60]` di atas `<nav z-40>`), menambah clearance header & scroll bawah (`!pb-14`, `pb-32`, `overflow-x-hidden`), memusatkan toast (`max-w-[448px]`), serta memperbaiki kontras Dark Mode pada kartu pastel/gradien.
+  - Menyembunyikan tile/tab khusus siswa aktif saat `portal_mode === 'alumni'` (Home grid, `#allMenuSheet`, `#view-profil`, & `#studentBottomNavGrid` `grid-cols-3`) serta mencegah request aktif seperti `/api/student/leave-requests` memicu `403`.
+  - Mengembalikan `HTTP 200 {"configured": false}` pada `/api/weather/current` & `/api/weather/forecast` saat OpenWeather API key belum diisi agar tidak memunculkan noise `503` & `console.error`.
+- **Perbaikan UI Notifikasi & Keamanan XSS di `views/student/app.html`**: menghapus pemanggilan ganda `loadStudentNotifications()` di `loadDashboard()`, menghapus override paksa `#notifDot` yang menyalakan kembali badge unread saat semua pengumuman sudah dibaca, memperbaiki pencocokan `(id, source)` pada `openNotifDetail()` agar pengumuman dan broadcast ber-ID sama tidak saling menimpa, serta menambahkan sanitasi `escStuHtml()`.
+- **Bug #1 — Type mismatch `student_id` sesi siswa** (`STD-001`): middleware `StudentAuth` menyimpan ID sebagai `string` sedangkan 11 handler membaca `.(int)`, sehingga Rapor, Tagihan, Kwitansi, Tabungan, PKL, Kartu Ujian, dan Tracer Study Alumni selalu menerima ID `0` pada sesi nyata. Kini `StudentAuth` menyimpan `int` kanonik + `student_status`, dengan helper bersama `shared.StudentIDFromContext`; seluruh handler terkait dimigrasikan ke helper tersebut.
+- **DDL ad-hoc di handler** (`STD-001`): `CREATE TABLE ... AUTOINCREMENT` milik `point_rules`/`point_claims` dikeluarkan dari `internal/handler/student_portal.go` ke migrasi berversi agar kompatibel dengan MySQL.
+- Beranda siswa mengembalikan `404 Siswa tidak ditemukan` ketika `students.rfid_uid` bernilai `NULL`.
+
+### Removed
+- **Parent switcher legacy di Portal Siswa** (`STD-003`): `loadParentStatus()`/`switchChild()` serta modal pemilih anak dihapus dari `views/student/app.html` karena orang tua telah memiliki portal terpisah (`/parent/app`, Epic 6).
+
+### Tests
+- `tests/v3_student_portal_test.go`: integrasi melalui router lengkap dengan cookie `student_session` asli + CSRF, mencakup ke-11 endpoint SIAKAD/Alumni, persistensi & isolasi status baca, ringkasan `points_v2`, `unpaid_summary`, `upcoming_agenda_count`, `portal_mode`, checkout gateway VA/QRIS anti-IDOR, `/api/student/agenda`, `/api/student/notifications/read-all`, `academic-highlights`, PKL V2, ekskul concurrent anti-overbook, isolasi medis UU PDP, dan Mode Alumni.
+- `tests/v3_mysql8_live_test.go` (`//go:build mysql_live`): verifikasi migrasi `001`–`006` + `AuditTrail` + `SemesterScores` & seluruh alur endpoint Epic 8 terhadap server MySQL 8.0.30 live.
+- `internal/database/migration_006_test.go`: migrasi idempoten pada SQLite (jalur upgrade dari tabel v1) dan DDL Dual-Engine.
+
+---
+
 ## [3.0.1] — 2026-12-06 (Documentation & Deployment Hardening)
 ### Changed & Added
 - Pembaruan menyeluruh dokumentasi [README.md](../README.md) untuk rilis penuh `v3.0.0` (Epic 1–7, `cmd/erapor-agent`, Dual-Engine SQLite/MySQL 8+, dan rute portal/API).
