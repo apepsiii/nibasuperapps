@@ -11,6 +11,7 @@
         <script src="https://unpkg.com/@phosphor-icons/web"></script>
         <script>
             tailwind.config = {
+                darkMode: 'class',
                 theme: {
                     extend: {
                         fontFamily: { sans: ['Inter', 'sans-serif'] },
@@ -19,7 +20,12 @@
                         }
                     }
                 }
-            }
+            };
+            (function () {
+                const t = localStorage.getItem('theme') || 'light';
+                document.documentElement.classList.toggle('dark', t === 'dark');
+                document.documentElement.setAttribute('data-theme', t);
+            })();
         </script>
         <style>
             * {
@@ -94,13 +100,29 @@
 
             @media (min-width: 640px) {
                 .login-container {
-                    max-width: 414px;
+                    max-width: 480px;
                     min-height: auto;
                     border-radius: 36px;
                     padding: 36px 32px 32px;
                     box-shadow: 0 30px 70px -15px rgba(26, 4, 48, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.15);
                 }
             }
+
+            html.dark body {
+                background: #09090b;
+                color: #f4f4f5;
+            }
+            html.dark .login-container {
+                background: #18181b;
+                color: #f4f4f5;
+                box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+            }
+            html.dark .bg-white { background-color: #27272a !important; }
+            html.dark .bg-slate-50, html.dark .bg-slate-100 { background-color: #27272a !important; }
+            html.dark .text-slate-900, html.dark .text-slate-800 { color: #f4f4f5 !important; }
+            html.dark .text-slate-600, html.dark .text-slate-500 { color: #a1a1aa !important; }
+            html.dark .border-slate-100, html.dark .border-slate-200 { border-color: #3f3f46 !important; }
+            html.dark input { background-color: #18181b !important; color: #f4f4f5 !important; border-color: #3f3f46 !important; }
 
             /* Input Wrap */
             .field-input-box {
@@ -450,7 +472,16 @@
 
             <!-- Bottom Footer Note -->
             <div class="text-center pt-8 text-[11px] text-slate-400 font-medium">
-                <p>&copy; 2026 SMK NIBA Super Apps • Portal Siswa</p>
+                <p>&copy; 2026 SMK NIBA Super Apps &bull; Portal Siswa &amp; Alumni <span class="ml-1 inline-block px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px] font-semibold border border-slate-200/80 dark:border-zinc-700">__APP_VERSION__</span></p>
+                <div class="mt-2 flex items-center justify-center gap-3">
+                    <a href="/parent/login" class="text-purple-600 hover:text-purple-700 dark:text-purple-400 font-semibold underline underline-offset-2">
+                        Masuk sebagai Orang Tua / Wali
+                    </a>
+                    <span>&bull;</span>
+                    <button type="button" onclick="toggleLoginTheme()" class="text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200 font-semibold">
+                        <span id="loginThemeLabel">Mode Gelap</span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -729,6 +760,20 @@
                     btnSpinner.style.display = 'none';
                 }
             });
+
+            function syncLoginThemeLabel() {
+                const isDark = document.documentElement.classList.contains('dark');
+                const lbl = document.getElementById('loginThemeLabel');
+                if (lbl) lbl.textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
+            }
+            function toggleLoginTheme() {
+                const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+                localStorage.setItem('theme', next);
+                document.documentElement.classList.toggle('dark', next === 'dark');
+                document.documentElement.setAttribute('data-theme', next);
+                syncLoginThemeLabel();
+            }
+            syncLoginThemeLabel();
         </script>
     </body>
 
