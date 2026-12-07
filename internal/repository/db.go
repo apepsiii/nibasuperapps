@@ -518,9 +518,9 @@ func runSQLiteMigrations(db *sql.DB) {
 			description TEXT,
 			quest_type TEXT NOT NULL DEFAULT 'written',
 			topic TEXT DEFAULT '',
-			vocabulary_words TEXT DEFAULT '',
-			quiz_question TEXT DEFAULT '',
-			quiz_choices TEXT DEFAULT '',
+			vocabulary_words TEXT,
+			quiz_question TEXT,
+			quiz_choices TEXT,
 			quiz_answer TEXT DEFAULT '',
 			xp_reward INTEGER DEFAULT 10,
 			created_by TEXT DEFAULT 'admin',
@@ -1619,6 +1619,16 @@ func runMySQLMigrations(db *sql.DB) {
 			expires_at DATETIME NOT NULL,
 			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 		)`,
+		`CREATE TABLE IF NOT EXISTS operators (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			username VARCHAR(100) UNIQUE NOT NULL,
+			password VARCHAR(255) NOT NULL,
+			name VARCHAR(255) NOT NULL,
+			phone VARCHAR(30),
+			photo VARCHAR(255),
+			is_active TINYINT DEFAULT 1,
+			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+		)`,
 		`CREATE TABLE IF NOT EXISTS operator_sessions (
 			token VARCHAR(64) PRIMARY KEY,
 			operator_id INT NOT NULL,
@@ -1674,16 +1684,6 @@ func runMySQLMigrations(db *sql.DB) {
 			setting_key VARCHAR(100) UNIQUE NOT NULL,
 			setting_value TEXT
 		)`,
-		`CREATE TABLE IF NOT EXISTS operators (
-			id INT PRIMARY KEY AUTO_INCREMENT,
-			username VARCHAR(100) UNIQUE NOT NULL,
-			password VARCHAR(255) NOT NULL,
-			name VARCHAR(255) NOT NULL,
-			phone VARCHAR(30),
-			photo VARCHAR(255),
-			is_active TINYINT DEFAULT 1,
-			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-		)`,
 		`CREATE TABLE IF NOT EXISTS admin_roles (
 			id INT PRIMARY KEY AUTO_INCREMENT,
 			username VARCHAR(100) UNIQUE NOT NULL,
@@ -1738,9 +1738,9 @@ func runMySQLMigrations(db *sql.DB) {
 			description TEXT,
 			quest_type VARCHAR(50) NOT NULL DEFAULT 'written',
 			topic VARCHAR(255) DEFAULT '',
-			vocabulary_words TEXT DEFAULT '',
-			quiz_question TEXT DEFAULT '',
-			quiz_choices TEXT DEFAULT '',
+			vocabulary_words TEXT,
+			quiz_question TEXT,
+			quiz_choices TEXT,
 			quiz_answer VARCHAR(255) DEFAULT '',
 			xp_reward INT DEFAULT 10,
 			created_by VARCHAR(100) DEFAULT 'admin',
@@ -1751,13 +1751,13 @@ func runMySQLMigrations(db *sql.DB) {
 			student_id INT NOT NULL,
 			quest_id INT NOT NULL,
 			quest_type VARCHAR(50) NOT NULL,
-			content TEXT DEFAULT '',
+			content TEXT,
 			audio_file VARCHAR(255) DEFAULT '',
-			vocab_words TEXT DEFAULT '',
+			vocab_words TEXT,
 			quiz_answer VARCHAR(255) DEFAULT '',
 			xp_earned INT DEFAULT 0,
 			status VARCHAR(20) DEFAULT 'pending',
-			feedback TEXT DEFAULT '',
+			feedback TEXT,
 			submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 			reviewed_at DATETIME,
 			reviewed_by VARCHAR(100) DEFAULT '',
@@ -1905,7 +1905,7 @@ func runMySQLMigrations(db *sql.DB) {
 			funding_source_id INT,
 			location_id INT,
 			pic_staff_id INT,
-			condition VARCHAR(20) DEFAULT 'good',
+			` + "`condition`" + ` VARCHAR(20) DEFAULT 'good',
 			quantity INT DEFAULT 1,
 			unit VARCHAR(20),
 			notes TEXT,
@@ -1919,7 +1919,7 @@ func runMySQLMigrations(db *sql.DB) {
 			FOREIGN KEY (funding_source_id) REFERENCES asset_funding_sources(id),
 			INDEX idx_category (category_id),
 			INDEX idx_location (location_id),
-			INDEX idx_condition (condition),
+			INDEX idx_condition (` + "`condition`" + `),
 			INDEX idx_borrowable (is_borrowable)
 		)`,
 		`CREATE TABLE IF NOT EXISTS asset_borrowings (
@@ -2042,8 +2042,8 @@ func runMySQLMigrations(db *sql.DB) {
 			FOREIGN KEY (actual_location_id) REFERENCES asset_locations(id)
 		)`,
 		`CREATE TABLE IF NOT EXISTS student_faces (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			student_id INTEGER NOT NULL UNIQUE,
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			student_id INT NOT NULL UNIQUE,
 			descriptor TEXT NOT NULL,
 			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -2268,8 +2268,8 @@ func runMySQLMigrations(db *sql.DB) {
 			FOREIGN KEY (bank_question_id) REFERENCES lms_question_bank(id) ON DELETE CASCADE
 		)`,
 		`CREATE INDEX idx_lms_question_bank_staff ON lms_question_bank(staff_id, subject_id)`,
-		`CREATE INDEX IF NOT EXISTS idx_student_points_student ON student_points(student_id)`,
-		`CREATE INDEX IF NOT EXISTS idx_student_points_timestamp ON student_points(timestamp)`,
+		`CREATE INDEX idx_student_points_student ON student_points(student_id)`,
+		`CREATE INDEX idx_student_points_timestamp ON student_points(timestamp)`,
 		`CREATE TABLE IF NOT EXISTS student_leave_requests (
 			id INT PRIMARY KEY AUTO_INCREMENT,
 			student_id INT NOT NULL,
@@ -2280,7 +2280,7 @@ func runMySQLMigrations(db *sql.DB) {
 			attachment_url VARCHAR(500) DEFAULT '',
 			attachment_key VARCHAR(500) DEFAULT '',
 			status VARCHAR(20) NOT NULL DEFAULT 'pending',
-			admin_note TEXT DEFAULT '',
+			admin_note TEXT,
 			reviewed_by VARCHAR(100) DEFAULT '',
 			reviewed_at DATETIME,
 			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -2295,7 +2295,7 @@ func runMySQLMigrations(db *sql.DB) {
 			start_time VARCHAR(10) NOT NULL,
 			end_time VARCHAR(10) NOT NULL,
 			room VARCHAR(100) DEFAULT '',
-			notes TEXT DEFAULT '',
+			notes TEXT,
 			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 			FOREIGN KEY (assignment_id) REFERENCES teacher_assignments(id) ON DELETE CASCADE
 		)`,
@@ -2360,7 +2360,7 @@ func runMySQLMigrations(db *sql.DB) {
 			sas_score DOUBLE NOT NULL DEFAULT 0,
 			final_score DOUBLE NOT NULL DEFAULT 0,
 			is_overridden TINYINT(1) NOT NULL DEFAULT 0,
-			competency_desc TEXT DEFAULT '',
+			competency_desc TEXT,
 			status VARCHAR(20) NOT NULL DEFAULT 'draft',
 			updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
@@ -2381,7 +2381,7 @@ func runMySQLMigrations(db *sql.DB) {
 			academic_year VARCHAR(30) NOT NULL,
 			semester INT NOT NULL DEFAULT 1,
 			predicate VARCHAR(40) NOT NULL DEFAULT 'Baik',
-			description TEXT DEFAULT '',
+			description TEXT,
 			FOREIGN KEY (extracurricular_id) REFERENCES extracurriculars(id) ON DELETE CASCADE,
 			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
 			UNIQUE KEY uq_student_ekskul (extracurricular_id, student_id, academic_year, semester)
@@ -2392,15 +2392,15 @@ func runMySQLMigrations(db *sql.DB) {
 			semester INT NOT NULL DEFAULT 1,
 			title VARCHAR(200) NOT NULL,
 			theme VARCHAR(150) DEFAULT '',
-			dimensions TEXT DEFAULT '',
-			description TEXT DEFAULT ''
+			dimensions TEXT,
+			description TEXT
 		)`,
 		`CREATE TABLE IF NOT EXISTS p5_student_assessments (
 			id INT PRIMARY KEY AUTO_INCREMENT,
 			project_id INT NOT NULL,
 			student_id INT NOT NULL,
-			dimension_scores TEXT DEFAULT '{}',
-			notes TEXT DEFAULT '',
+			dimension_scores TEXT,
+			notes TEXT,
 			FOREIGN KEY (project_id) REFERENCES p5_projects(id) ON DELETE CASCADE,
 			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
 			UNIQUE KEY uq_p5_student (project_id, student_id)
@@ -2414,7 +2414,7 @@ func runMySQLMigrations(db *sql.DB) {
 			att_sakit INT NOT NULL DEFAULT 0,
 			att_izin INT NOT NULL DEFAULT 0,
 			att_alpa INT NOT NULL DEFAULT 0,
-			homeroom_note TEXT DEFAULT '',
+			homeroom_note TEXT,
 			promotion_status VARCHAR(60) DEFAULT '',
 			status VARCHAR(20) NOT NULL DEFAULT 'draft',
 			published_at DATETIME,
@@ -2425,7 +2425,7 @@ func runMySQLMigrations(db *sql.DB) {
 		`CREATE TABLE IF NOT EXISTS pkl_industries (
 			id INT PRIMARY KEY AUTO_INCREMENT,
 			name VARCHAR(200) NOT NULL,
-			address TEXT DEFAULT '',
+			address TEXT,
 			contact_person VARCHAR(120) DEFAULT '',
 			contact_phone VARCHAR(40) DEFAULT ''
 		)`,
@@ -2439,7 +2439,7 @@ func runMySQLMigrations(db *sql.DB) {
 			end_date VARCHAR(20) DEFAULT '',
 			final_score DOUBLE DEFAULT 0,
 			predicate VARCHAR(30) DEFAULT '',
-			notes TEXT DEFAULT '',
+			notes TEXT,
 			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
 			FOREIGN KEY (industry_id) REFERENCES pkl_industries(id) ON DELETE CASCADE,
 			FOREIGN KEY (mentor_staff_id) REFERENCES staff(id) ON DELETE SET NULL,
@@ -2451,7 +2451,7 @@ func runMySQLMigrations(db *sql.DB) {
 			journal_date VARCHAR(20) NOT NULL,
 			activity TEXT NOT NULL,
 			status VARCHAR(20) NOT NULL DEFAULT 'pending',
-			mentor_note TEXT DEFAULT '',
+			mentor_note TEXT,
 			FOREIGN KEY (placement_id) REFERENCES pkl_placements(id) ON DELETE CASCADE
 		)`,
 		`CREATE TABLE IF NOT EXISTS fee_types (
@@ -2511,7 +2511,7 @@ func runMySQLMigrations(db *sql.DB) {
 			student_id INT NOT NULL,
 			total_amount DOUBLE NOT NULL DEFAULT 0,
 			method VARCHAR(30) NOT NULL DEFAULT 'cash',
-			note TEXT DEFAULT '',
+			note TEXT,
 			recorded_by VARCHAR(100) DEFAULT 'Admin',
 			paid_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 			voided_at DATETIME,
@@ -2545,7 +2545,7 @@ func runMySQLMigrations(db *sql.DB) {
 			tx_type VARCHAR(20) NOT NULL,
 			amount DOUBLE NOT NULL DEFAULT 0,
 			balance_after DOUBLE NOT NULL DEFAULT 0,
-			note TEXT DEFAULT '',
+			note TEXT,
 			recorded_by VARCHAR(100) DEFAULT 'Admin',
 			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 			FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
@@ -2558,7 +2558,7 @@ func runMySQLMigrations(db *sql.DB) {
 			account_name VARCHAR(100) NOT NULL,
 			debit DOUBLE NOT NULL DEFAULT 0,
 			credit DOUBLE NOT NULL DEFAULT 0,
-			description TEXT DEFAULT '',
+			description TEXT,
 			created_by VARCHAR(100) DEFAULT 'Admin',
 			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 		)`,
@@ -2581,7 +2581,7 @@ func runMySQLMigrations(db *sql.DB) {
 			category VARCHAR(80) NOT NULL,
 			amount DOUBLE NOT NULL DEFAULT 0,
 			method VARCHAR(30) NOT NULL DEFAULT 'cash',
-			description TEXT DEFAULT '',
+			description TEXT,
 			expense_date VARCHAR(20) NOT NULL,
 			recorded_by VARCHAR(100) DEFAULT 'Admin',
 			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -2643,7 +2643,7 @@ func runMySQLMigrations(db *sql.DB) {
 			student_id INT NOT NULL,
 			bypass_finance TINYINT(1) NOT NULL DEFAULT 0,
 			bypass_grades TINYINT(1) NOT NULL DEFAULT 0,
-			reason TEXT DEFAULT '',
+			reason TEXT,
 			approved_by VARCHAR(100) DEFAULT '',
 			expires_at VARCHAR(20) DEFAULT '',
 			FOREIGN KEY (exam_period_id) REFERENCES exam_periods(id) ON DELETE CASCADE,
@@ -2664,7 +2664,7 @@ func runMySQLMigrations(db *sql.DB) {
 		alter  string
 	}{
 		{"attendance_logs", "method", "ALTER TABLE attendance_logs ADD COLUMN method VARCHAR(50) DEFAULT 'RFID'"},
-		{"attendance_logs", "note", "ALTER TABLE attendance_logs ADD COLUMN note TEXT DEFAULT ''"},
+		{"attendance_logs", "note", "ALTER TABLE attendance_logs ADD COLUMN note TEXT"},
 		{"attendance_logs", "student_id", "ALTER TABLE attendance_logs ADD COLUMN student_id INT"},
 		{"classes", "wa_group_id", "ALTER TABLE classes ADD COLUMN wa_group_id VARCHAR(255) DEFAULT ''"},
 		{"prayer_logs", "status", "ALTER TABLE prayer_logs ADD COLUMN status VARCHAR(50) DEFAULT 'Hadir'"},

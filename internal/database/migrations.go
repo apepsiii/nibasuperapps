@@ -21,6 +21,7 @@ func DefaultMigrations() []Migration {
 		migration004bFinancePPDBParentSeed(),
 		migration005EraporAlumniCentral(),
 		migration005bEraporCentralPermissionsSeed(),
+		migration006StudentPortal(),
 	}
 }
 
