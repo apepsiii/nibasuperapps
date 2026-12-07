@@ -1056,7 +1056,7 @@ func PrintPaymentReceipt(db *sql.DB, studentSelfOnly bool) echo.HandlerFunc {
 			return c.String(http.StatusNotFound, "Kwitansi tidak ditemukan")
 		}
 		if studentSelfOnly {
-			sid, _ := c.Get("student_id").(int)
+			sid := shared.StudentIDFromContext(c)
 			if sid != pt.StudentID {
 				return c.String(http.StatusForbidden, "Akses kwitansi ditolak")
 			}
@@ -1349,7 +1349,7 @@ func AdminSendInvoiceWAReminder(db *sql.DB) echo.HandlerFunc {
 
 func GetStudentInvoices(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		studentID, _ := c.Get("student_id").(int)
+		studentID := shared.StudentIDFromContext(c)
 		rows, err := db.Query(`
 			SELECT inv.id, COALESCE(inv.invoice_no,''), inv.class_id, COALESCE(cl.name,''), COALESCE(inv.academic_year,''),
 				inv.fee_type_id, COALESCE(ft.name,''), COALESCE(ft.allow_partial,0), inv.period,

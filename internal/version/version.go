@@ -9,7 +9,7 @@ import (
 // -ldflags "-X nibasuperapps/internal/version.Version=..." or at runtime via
 // APP_VERSION / BUILD_DATE / GIT_COMMIT / APP_NAME environment variables.
 var (
-	Version   = "3.0.1"
+	Version   = "3.1.0"
 	BuildDate = "unknown"
 	GitCommit = "unknown"
 	AppName   = "NIBA SuperApps"
@@ -64,7 +64,7 @@ func SyncFromMain(mainVer, mainBuildDate, mainGitCommit, mainAppName string) Met
 func Current() Meta {
 	ver := NormalizeRaw(Version)
 	if ver == "" {
-		ver = "3.0.1"
+		ver = "3.1.0"
 	}
 	bd := strings.TrimSpace(BuildDate)
 	if bd == "" {

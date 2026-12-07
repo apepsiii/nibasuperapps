@@ -12,6 +12,7 @@ import (
 
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/models"
+	"nibasuperapps/internal/modules/shared"
 )
 
 // AdminListSavingsAccounts lists active students with their current savings balance.
@@ -174,7 +175,7 @@ func AdminSavingsTransaction(db *sql.DB) echo.HandlerFunc {
 // GetStudentSavings returns the authenticated student's savings balance and recent mutations.
 func GetStudentSavings(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		studentID, _ := c.Get("student_id").(int)
+		studentID := shared.StudentIDFromContext(c)
 		var bal int64
 		_ = db.QueryRow(`SELECT COALESCE(balance, 0) FROM student_savings_accounts WHERE student_id = ?`, studentID).Scan(&bal)
 

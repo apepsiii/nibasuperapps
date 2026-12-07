@@ -18,8 +18,9 @@ func WeatherCurrent() echo.HandlerFunc {
 		cfg := config.GetWeatherConfig()
 
 		if cfg.APIKey == "" {
-			return c.JSON(http.StatusServiceUnavailable, map[string]string{
-				"error": "Weather API key not configured",
+			return c.JSON(http.StatusOK, map[string]interface{}{
+				"configured": false,
+				"message":    "Weather API key not configured",
 			})
 		}
 
@@ -60,8 +61,9 @@ func WeatherForecast() echo.HandlerFunc {
 		cfg := config.GetWeatherConfig()
 
 		if cfg.APIKey == "" {
-			return c.JSON(http.StatusServiceUnavailable, map[string]string{
-				"error": "Weather API key not configured",
+			return c.JSON(http.StatusOK, map[string]interface{}{
+				"configured": false,
+				"message":    "Weather API key not configured",
 			})
 		}
 

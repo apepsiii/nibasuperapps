@@ -76,7 +76,7 @@ func (h *Handler) GetTracerStats(c echo.Context) error {
 // --- Student / Alumni Self-Service Tracer Study ---
 
 func (h *Handler) StudentGetAlumniTracer(c echo.Context) error {
-	studentID, _ := c.Get("student_id").(int)
+	studentID := shared.StudentIDFromContext(c)
 	if studentID <= 0 {
 		return shared.Forbidden(c, "Sesi siswa tidak ditemukan")
 	}
@@ -91,7 +91,7 @@ func (h *Handler) StudentGetAlumniTracer(c echo.Context) error {
 }
 
 func (h *Handler) StudentUpdateAlumniTracer(c echo.Context) error {
-	studentID, _ := c.Get("student_id").(int)
+	studentID := shared.StudentIDFromContext(c)
 	if studentID <= 0 {
 		return shared.Forbidden(c, "Sesi siswa tidak ditemukan")
 	}

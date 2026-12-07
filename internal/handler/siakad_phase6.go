@@ -13,6 +13,7 @@ import (
 
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/models"
+	"nibasuperapps/internal/modules/shared"
 )
 
 // EvaluateExamEligibility checks finance arrears, LMS task completion, and active dispensations for a student.
@@ -277,7 +278,7 @@ func getActiveExamPeriodID(db *sql.DB) int {
 // GetStudentExamCardStatus returns the student's eligibility checklist for the active exam period.
 func GetStudentExamCardStatus(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		studentID, _ := c.Get("student_id").(int)
+		studentID := shared.StudentIDFromContext(c)
 		epID, _ := strconv.Atoi(c.QueryParam("exam_period_id"))
 		if epID <= 0 {
 			epID = getActiveExamPeriodID(db)
@@ -296,7 +297,7 @@ func GetStudentExamCardStatus(db *sql.DB) echo.HandlerFunc {
 // PrintStudentExamCard enforces the server-side eligibility gate before rendering the printable exam card.
 func PrintStudentExamCard(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		studentID, _ := c.Get("student_id").(int)
+		studentID := shared.StudentIDFromContext(c)
 		epID, _ := strconv.Atoi(c.QueryParam("exam_period_id"))
 		if epID <= 0 {
 			epID = getActiveExamPeriodID(db)

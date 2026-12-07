@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -56,7 +57,13 @@ func StudentLogin(db *sql.DB) echo.HandlerFunc {
 		}
 
 		stLower := strings.ToLower(strings.TrimSpace(status))
-		if stLower != "active" && stLower != "aktif" && stLower != "" {
+		portalMode := "student"
+		switch stLower {
+		case "", "active", "aktif":
+			portalMode = "student"
+		case "graduated", "alumni":
+			portalMode = "alumni"
+		default:
 			return c.JSON(http.StatusForbidden, map[string]string{"message": "Akun siswa nonaktif. Hubungi admin sekolah."})
 		}
 
@@ -96,10 +103,13 @@ func StudentLogin(db *sql.DB) echo.HandlerFunc {
 			studentSessionPrefix+token, id)
 
 		return c.JSON(http.StatusOK, map[string]interface{}{
-			"message": "Login berhasil",
+			"message":     "Login berhasil",
+			"portal_mode": portalMode,
 			"student": map[string]interface{}{
-				"id":   id,
-				"name": name,
+				"id":          id,
+				"name":        name,
+				"status":      status,
+				"portal_mode": portalMode,
 			},
 		})
 	}
@@ -135,6 +145,9 @@ func StudentLogout(db *sql.DB) echo.HandlerFunc {
 }
 
 // StudentAuth guards student portal pages (redirect) and API (401 JSON).
+// Epic 8 (STD-001): the session student_id is normalized to int and enriched
+// with the student's lifecycle status so downstream handlers can rely on one
+// canonical type instead of mixing string/int context assertions.
 func StudentAuth(db *sql.DB) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
@@ -162,7 +175,18 @@ func StudentAuth(db *sql.DB) echo.MiddlewareFunc {
 				}
 			}
 
-			c.Set("student_id", studentID)
+			sidInt, convErr := strconv.Atoi(strings.TrimSpace(studentID))
+			if convErr != nil || sidInt <= 0 {
+				return studentUnauthorized(c)
+			}
+
+			// Canonical typed context for every downstream handler; status is
+			// best-effort so legacy sessions keep working when the row moved.
+			var status string
+			_ = db.QueryRow("SELECT COALESCE(status,'active') FROM students WHERE id = ?", sidInt).Scan(&status)
+
+			c.Set(shared.StudentIDContextKey, sidInt)
+			c.Set(shared.StudentStatusContextKey, strings.ToLower(strings.TrimSpace(status)))
 			return next(c)
 		}
 	}
@@ -175,9 +199,27 @@ func studentUnauthorized(c echo.Context) error {
 	return c.Redirect(http.StatusSeeOther, "/student/login")
 }
 
+// RequireActiveStudent guards workflows restricted to active students (blocking
+// graduated/alumni sessions with 403 Forbidden while keeping archive & Tracer
+// Study endpoints accessible). Epic 8 / STD-012.
+func RequireActiveStudent() echo.MiddlewareFunc {
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			if shared.IsAlumniContext(c) {
+				return c.JSON(http.StatusForbidden, map[string]string{
+					"message": "Fitur ini hanya tersedia untuk siswa aktif (Mode Alumni bersifat baca-saja & Tracer Study)",
+				})
+			}
+			return next(c)
+		}
+	}
+}
+
+// studentIDFromCtx keeps legacy v1 call sites compiling while reading the
+// canonical int value normalized by StudentAuth (Epic 8 / STD-001).
 func studentIDFromCtx(c echo.Context) string {
-	if v, ok := c.Get("student_id").(string); ok {
-		return v
+	if id := shared.StudentIDFromContext(c); id > 0 {
+		return strconv.Itoa(id)
 	}
 	return ""
 }
@@ -185,21 +227,35 @@ func studentIDFromCtx(c echo.Context) string {
 // GetStudentDashboard returns everything the student home page needs in one call.
 func GetStudentDashboard(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		studentID := studentIDFromCtx(c)
+		// Canonical int ID (Epic 8 / STD-001): string context values from
+		// legacy sessions are converted by the shared helper.
+		studentID := shared.StudentIDFromContext(c)
+		if studentID <= 0 {
+			return c.JSON(http.StatusUnauthorized, map[string]string{"message": "Sesi siswa tidak valid"})
+		}
 
 		var (
-			rfid, nis, name, photo, password, birthday, parentName, parentPhone string
-			className                                                            sql.NullString
+			rfid, nis, name, photo, password, birthday, parentName, parentPhone, studentStatus string
+			classID                                                                            int
+			className                                                                          sql.NullString
 		)
+		// COALESCE(rfid_uid): students created without an RFID card store NULL,
+		// which previously failed the Scan and surfaced as a misleading 404.
 		err := db.QueryRow(`
-			SELECT s.rfid_uid, s.nis, s.name, COALESCE(s.photo,''), COALESCE(s.password,''),
-			       COALESCE(s.birthday,''), COALESCE(s.parent_name,''), COALESCE(s.parent_phone,''), c.name
+			SELECT COALESCE(s.rfid_uid,''), s.nis, s.name, COALESCE(s.photo,''), COALESCE(s.password,''),
+			       COALESCE(s.birthday,''), COALESCE(s.parent_name,''), COALESCE(s.parent_phone,''),
+			       COALESCE(s.class_id, 0), c.name, COALESCE(s.status, 'active')
 			FROM students s
 			LEFT JOIN classes c ON s.class_id = c.id
 			WHERE s.id = ?`, studentID).
-			Scan(&rfid, &nis, &name, &photo, &password, &birthday, &parentName, &parentPhone, &className)
+			Scan(&rfid, &nis, &name, &photo, &password, &birthday, &parentName, &parentPhone, &classID, &className, &studentStatus)
 		if err != nil {
 			return c.JSON(http.StatusNotFound, map[string]string{"message": "Siswa tidak ditemukan"})
+		}
+		portalMode := "student"
+		switch strings.ToLower(strings.TrimSpace(studentStatus)) {
+		case "graduated", "alumni":
+			portalMode = "alumni"
 		}
 
 		now := time.Now()
@@ -313,6 +369,20 @@ func GetStudentDashboard(db *sql.DB) echo.HandlerFunc {
 		if pancawalaPoints < 0 {
 			pancawalaPoints = 0
 		}
+		// Dual-Point v2 summary for the home view (STD-002): mirrors the
+		// tab Poin payload so Beranda and Poin never disagree.
+		netScore := achievementPts - violationPts
+		if netScore < 0 {
+			netScore = 0
+		}
+		pointsV2 := map[string]interface{}{
+			"achievement_points": achievementPts,
+			"violation_points":   violationPts,
+			"net_score":          netScore,
+			"achievement_grade":  getAchievementGrade(achievementPts),
+			"violation_level":    getViolationLevel(violationPts),
+			"english_xp":         englishXP,
+		}
 
 		// --- Academic year (e.g. "2025/2026") ---
 		nowMonth := now.Month()
@@ -388,21 +458,118 @@ func GetStudentDashboard(db *sql.DB) echo.HandlerFunc {
 			nextBell = map[string]string{"time": bellTime, "label": bellLabel}
 		}
 
-		// --- Latest announcements ---
-		announcements := []map[string]string{}
-		annRows, err := db.Query(
-			"SELECT title, message, created_at FROM announcements ORDER BY created_at DESC LIMIT 3")
-		if err == nil {
-			defer annRows.Close()
-			for annRows.Next() {
-				var title, message, createdAt string
-				if annRows.Scan(&title, &message, &createdAt) != nil {
-					continue
+		// --- Unpaid finance summary (STD-004, BIGINT Rupiah safe) ---
+		var unpaidCount int
+		var totalUnpaidAmount int64
+		invRows, invErr := db.Query(`
+			SELECT COALESCE(amount, 0), COALESCE(paid_amount, 0)
+			FROM student_invoices
+			WHERE student_id = ? AND status != 'paid' AND amount > paid_amount`, studentID)
+		if invErr == nil {
+			for invRows.Next() {
+				var amt, paid int64
+				if invRows.Scan(&amt, &paid) == nil && amt > paid {
+					unpaidCount++
+					totalUnpaidAmount += amt - paid
 				}
-				announcements = append(announcements, map[string]string{
-					"title": title, "message": message, "created_at": createdAt,
-				})
 			}
+			invRows.Close()
+		}
+
+		// --- Upcoming 7-day agenda count (STD-005) ---
+		agendaEnd := now.AddDate(0, 0, 7).Format("2006-01-02")
+		var upcomingAgendaCount, calAgendaCnt, kbmAgendaCnt int
+		_ = db.QueryRow(`
+			SELECT COUNT(*)
+			FROM academic_calendar_events
+			WHERE is_published = 1 AND end_date >= ? AND start_date <= ?`,
+			today, agendaEnd,
+		).Scan(&calAgendaCnt)
+		if classID > 0 {
+			_ = db.QueryRow(`
+				SELECT COUNT(*)
+				FROM lms_meetings m
+				JOIN teacher_assignments ta ON ta.id = m.assignment_id
+				WHERE m.is_published = 1 AND ta.class_id = ? AND m.meeting_date >= ? AND m.meeting_date <= ?`,
+				classID, today, agendaEnd,
+			).Scan(&kbmAgendaCnt)
+		}
+		upcomingAgendaCount = calAgendaCnt + kbmAgendaCnt
+
+		// --- Latest announcements + portal broadcasts (STD-002) ---
+		// Each item carries id + is_read + source so the UI read-receipt
+		// round-trip works after reload (previously id was missing and read
+		// state was client-side only).
+		type announcementItem struct {
+			ID        int    `json:"id"`
+			Title     string `json:"title"`
+			Message   string `json:"message"`
+			CreatedAt string `json:"created_at"`
+			IsRead    bool   `json:"is_read"`
+			Source    string `json:"source"`
+		}
+		announcements := []announcementItem{}
+		annRows, err := db.Query(`
+			SELECT a.id, COALESCE(a.title,''), COALESCE(a.message,''), COALESCE(a.created_at,''),
+			       CASE WHEN sar.student_id IS NULL THEN 0 ELSE 1 END
+			FROM announcements a
+			LEFT JOIN student_announcement_reads sar
+				ON sar.announcement_id = a.id AND sar.student_id = ?
+			ORDER BY a.created_at DESC
+			LIMIT 5`, studentID)
+		if err == nil {
+			for annRows.Next() {
+				var it announcementItem
+				var readFlag int
+				if annRows.Scan(&it.ID, &it.Title, &it.Message, &it.CreatedAt, &readFlag) == nil {
+					it.IsRead = readFlag == 1
+					it.Source = "announcement"
+					announcements = append(announcements, it)
+				}
+			}
+			annRows.Close()
+		}
+		bcReplacer := strings.NewReplacer(
+			"{{name}}", name,
+			"{{nama}}", name,
+			"{{student_name}}", name,
+			"{{siswa}}", name,
+			"{{class_name}}", className.String,
+			"{{kelas}}", className.String,
+			"{{unpaid_total}}", fmt.Sprintf("Rp %d", totalUnpaidAmount),
+			"{{tunggakan}}", fmt.Sprintf("Rp %d", totalUnpaidAmount),
+		)
+		bcRows, err := db.Query(`
+			SELECT bc.id, COALESCE(bc.title,''), COALESCE(bc.message_template,''), COALESCE(bc.created_at,''),
+			       CASE WHEN sbr.student_id IS NULL THEN 0 ELSE 1 END
+			FROM broadcast_campaigns bc
+			JOIN broadcast_recipients br ON br.campaign_id = bc.id
+			LEFT JOIN student_broadcast_reads sbr ON sbr.campaign_id = bc.id AND sbr.student_id = ?
+			WHERE br.recipient_type = 'student' AND br.recipient_id = ? AND bc.channel = 'portal'
+			ORDER BY bc.created_at DESC
+			LIMIT 5`, studentID, studentID)
+		if err == nil {
+			for bcRows.Next() {
+				var it announcementItem
+				var readFlag int
+				if bcRows.Scan(&it.ID, &it.Title, &it.Message, &it.CreatedAt, &readFlag) == nil {
+					it.Message = bcReplacer.Replace(it.Message)
+					it.IsRead = readFlag == 1
+					it.Source = "broadcast"
+					announcements = append(announcements, it)
+				}
+			}
+			bcRows.Close()
+		}
+		sort.SliceStable(announcements, func(i, j int) bool {
+			ti, tj := parsePortalTimestamp(announcements[i].CreatedAt), parsePortalTimestamp(announcements[j].CreatedAt)
+			if !ti.IsZero() && !tj.IsZero() {
+				return ti.After(tj)
+			}
+			return announcements[i].CreatedAt > announcements[j].CreatedAt
+		})
+		if len(announcements) > 5 {
+			announcements = announcements[:5]
 		}
 
 		photoURL := ""
@@ -411,6 +578,7 @@ func GetStudentDashboard(db *sql.DB) echo.HandlerFunc {
 		}
 
 		return c.JSON(http.StatusOK, map[string]interface{}{
+			"portal_mode": portalMode,
 			"student": map[string]interface{}{
 				"id":           studentID,
 				"nis":          nis,
@@ -420,6 +588,7 @@ func GetStudentDashboard(db *sql.DB) echo.HandlerFunc {
 				"birthday":     birthday,
 				"parent_name":  parentName,
 				"parent_phone": parentPhone,
+				"status":       studentStatus,
 			},
 			"today": map[string]interface{}{
 				"date":         today,
@@ -437,14 +606,35 @@ func GetStudentDashboard(db *sql.DB) echo.HandlerFunc {
 			"weighted_score":     totalPoints,
 			"pancawaluya_points": pancawalaPoints,
 			"violation_points":   violationPts,
-			"academic_year":      academicYear,
-			"month":              stats,
-			"next_bell":          nextBell,
-			"announcements":      announcements,
-			"point_history":      pointHistory,
-			"using_default_pin":  password == "",
+			"points_v2":          pointsV2,
+			"unpaid_summary": map[string]interface{}{
+				"unpaid_count":        unpaidCount,
+				"total_unpaid_amount": totalUnpaidAmount,
+			},
+			"upcoming_agenda_count": upcomingAgendaCount,
+			"academic_year":         academicYear,
+			"month":                 stats,
+			"next_bell":             nextBell,
+			"announcements":         announcements,
+			"point_history":         pointHistory,
+			"using_default_pin":     password == "",
 		})
 	}
+}
+
+// parsePortalTimestamp normalizes the DATETIME/TIMESTAMP text shapes returned
+// by SQLite and MySQL so mixed-source portal feeds can be ordered by time.
+func parsePortalTimestamp(raw string) time.Time {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return time.Time{}
+	}
+	for _, layout := range []string{"2006-01-02 15:04:05", "2006-01-02T15:04:05", time.RFC3339Nano, time.RFC3339, "2006-01-02 15:04", "2006-01-02"} {
+		if t, err := time.Parse(layout, raw); err == nil {
+			return t
+		}
+	}
+	return time.Time{}
 }
 
 // GetStudentPortalProfile returns the logged-in student's full profile.
@@ -604,6 +794,14 @@ func UpdateStudentPortalProfile(db *sql.DB) echo.HandlerFunc {
 		if _, err := db.Exec(query, args...); err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan profil"})
 		}
+		sidInt := shared.StudentIDFromContext(c)
+		_, _ = db.Exec(`
+			INSERT INTO unified_audit_logs (actor_type, actor_id, actor_name, action, module, entity_type, entity_id, student_id, new_values_json, ip_address, user_agent)
+			VALUES ('student', ?, ?, 'STUDENT_PROFILE_UPDATE', 'studentportal', 'students', ?, ?, ?, ?, ?)`,
+			sidInt, "student:"+studentID, sidInt, sidInt,
+			fmt.Sprintf(`{"birthday":%q,"parent_name":%q}`, req.Birthday, req.ParentName),
+			c.RealIP(), c.Request().UserAgent(),
+		)
 		return c.JSON(http.StatusOK, map[string]string{"message": "Profil berhasil diperbarui"})
 	}
 }
@@ -665,17 +863,9 @@ func UploadStudentPhoto(db *sql.DB) echo.HandlerFunc {
 }
 
 // GetStudentClaimRules returns the list of claimable point rules for students.
+// Table DDL lives in versioned migration 006 (Epic 8 / STD-001).
 func GetStudentClaimRules(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		// Ensure point_rules table exists
-		_, _ = db.Exec(`CREATE TABLE IF NOT EXISTS point_rules (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			category TEXT,
-			name TEXT,
-			points INTEGER,
-			description TEXT
-		)`)
-
 		type Rule struct {
 			ID          int    `json:"id"`
 			Category    string `json:"category"`
@@ -706,23 +896,10 @@ func GetStudentClaimRules(db *sql.DB) echo.HandlerFunc {
 }
 
 // GetMyClaimsHistory returns the logged-in student's point claims.
+// Table DDL lives in versioned migration 006 (Epic 8 / STD-001).
 func GetMyClaimsHistory(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		studentID := studentIDFromCtx(c)
-		sid, _ := strconv.Atoi(studentID)
-
-		// Ensure point_claims table exists
-		_, _ = db.Exec(`CREATE TABLE IF NOT EXISTS point_claims (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			student_id INTEGER NOT NULL,
-			rule_id INTEGER NOT NULL,
-			description TEXT,
-			evidence TEXT,
-			status TEXT DEFAULT 'pending',
-			submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-			reviewed_at DATETIME,
-			reviewed_by INTEGER
-		)`)
+		studentID := shared.StudentIDFromContext(c)
 
 		type Claim struct {
 			ID             int    `json:"id"`
@@ -741,8 +918,8 @@ func GetMyClaimsHistory(db *sql.DB) echo.HandlerFunc {
 			       COALESCE(pc.status,'pending'), COALESCE(pc.submitted_at,'')
 			FROM point_claims pc
 			LEFT JOIN point_rules pr ON pc.rule_id = pr.id
-			WHERE pc.student_id = ? OR pc.student_id = ?
-			ORDER BY pc.submitted_at DESC`, studentID, sid)
+			WHERE pc.student_id = ?
+			ORDER BY pc.submitted_at DESC`, studentID)
 		if err != nil {
 			return c.JSON(http.StatusOK, []Claim{})
 		}
@@ -768,7 +945,10 @@ func GetMyClaimsHistory(db *sql.DB) echo.HandlerFunc {
 // SubmitStudentClaim lets a student submit a new point claim (with optional photo evidence).
 func SubmitStudentClaim(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		studentID := studentIDFromCtx(c)
+		studentID := shared.StudentIDFromContext(c)
+		if studentID <= 0 {
+			return c.JSON(http.StatusUnauthorized, map[string]string{"message": "Sesi siswa tidak valid"})
+		}
 
 		ruleIDStr := c.FormValue("rule_id")
 		description := strings.TrimSpace(c.FormValue("description"))
@@ -785,7 +965,7 @@ func SubmitStudentClaim(db *sql.DB) echo.HandlerFunc {
 			description = description + " [" + caption + "]"
 		}
 
-		// Verify rule exists
+		// Ensure claim rule exists before inserting (DDL lives in migration 006).
 		var ruleName string
 		if err := db.QueryRow("SELECT name FROM point_rules WHERE id = ?", ruleID).Scan(&ruleName); err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Jenis kegiatan tidak ditemukan"})
@@ -821,23 +1001,10 @@ func SubmitStudentClaim(db *sql.DB) echo.HandlerFunc {
 			}
 		}
 
-		// Ensure point_claims table exists
-		_, _ = db.Exec(`CREATE TABLE IF NOT EXISTS point_claims (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			student_id INTEGER NOT NULL,
-			rule_id INTEGER NOT NULL,
-			description TEXT,
-			evidence TEXT,
-			status TEXT DEFAULT 'pending',
-			submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-			reviewed_at DATETIME,
-			reviewed_by INTEGER
-		)`)
-
-		sidInt, _ := strconv.Atoi(studentID)
+		// Table DDL lives in versioned migration 006 (Epic 8 / STD-001).
 		_, err = db.Exec(`
 			INSERT INTO point_claims (student_id, rule_id, description, evidence, status)
-			VALUES (?, ?, ?, ?, 'pending')`, sidInt, ruleID, description, evidencePath)
+			VALUES (?, ?, ?, ?, 'pending')`, studentID, ruleID, description, evidencePath)
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal mengajukan klaim: " + err.Error()})
 		}
@@ -846,18 +1013,81 @@ func SubmitStudentClaim(db *sql.DB) echo.HandlerFunc {
 	}
 }
 
-// MarkAnnouncementRead marks a single announcement as read for this student (client-side simulation via 200 OK).
+// MarkAnnouncementRead persists a single read receipt for the logged-in student
+// (Epic 8 / STD-002). Sources: "announcement" (default) or "broadcast" for
+// portal broadcast campaigns. Non-existent or non-addressed items return 404.
 func MarkAnnouncementRead(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		// Simple acknowledgement — read state is tracked client-side in this version.
-		// A future version can persist to announcement_reads table.
+		studentID := shared.StudentIDFromContext(c)
+		if studentID <= 0 {
+			return c.JSON(http.StatusUnauthorized, map[string]string{"message": "Sesi siswa tidak valid"})
+		}
+
+		itemID, err := strconv.Atoi(c.Param("id"))
+		if err != nil || itemID <= 0 {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "ID pengumuman tidak valid"})
+		}
+
+		ins := shared.DetectDialect(db).InsertIgnoreVerb()
+		source := strings.TrimSpace(strings.ToLower(c.QueryParam("source")))
+
+		if source == "broadcast" {
+			var targeted int
+			_ = db.QueryRow(
+				`SELECT COUNT(*) FROM broadcast_recipients
+				 WHERE campaign_id = ? AND recipient_type = 'student' AND recipient_id = ?`,
+				itemID, studentID,
+			).Scan(&targeted)
+			if targeted == 0 {
+				return c.JSON(http.StatusNotFound, map[string]string{"message": "Broadcast tidak ditemukan"})
+			}
+			if _, err := db.Exec(ins+" INTO student_broadcast_reads (student_id, campaign_id) VALUES (?, ?)",
+				studentID, itemID); err != nil {
+				return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan status baca"})
+			}
+			return c.JSON(http.StatusOK, map[string]string{"message": "ok"})
+		}
+
+		var exists int
+		_ = db.QueryRow("SELECT COUNT(*) FROM announcements WHERE id = ?", itemID).Scan(&exists)
+		if exists == 0 {
+			return c.JSON(http.StatusNotFound, map[string]string{"message": "Pengumuman tidak ditemukan"})
+		}
+		if _, err := db.Exec(ins+" INTO student_announcement_reads (student_id, announcement_id) VALUES (?, ?)",
+			studentID, itemID); err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan status baca"})
+		}
 		return c.JSON(http.StatusOK, map[string]string{"message": "ok"})
 	}
 }
 
-// MarkAllAnnouncementsRead marks all announcements as read (client-side acknowledgement).
+// MarkAllAnnouncementsRead marks every school announcement and every portal
+// broadcast addressed to the logged-in student as read (Epic 8 / STD-002).
 func MarkAllAnnouncementsRead(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
+		studentID := shared.StudentIDFromContext(c)
+		if studentID <= 0 {
+			return c.JSON(http.StatusUnauthorized, map[string]string{"message": "Sesi siswa tidak valid"})
+		}
+
+		ins := shared.DetectDialect(db).InsertIgnoreVerb()
+
+		if _, err := db.Exec(
+			ins+" INTO student_announcement_reads (student_id, announcement_id) SELECT ?, id FROM announcements",
+			studentID,
+		); err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menandai pengumuman"})
+		}
+		if _, err := db.Exec(`
+			`+ins+` INTO student_broadcast_reads (student_id, campaign_id)
+			SELECT ?, bc.id
+			FROM broadcast_campaigns bc
+			JOIN broadcast_recipients br ON br.campaign_id = bc.id
+			WHERE br.recipient_type = 'student' AND br.recipient_id = ? AND bc.channel = 'portal'`,
+			studentID, studentID,
+		); err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menandai broadcast"})
+		}
 		return c.JSON(http.StatusOK, map[string]string{"message": "ok"})
 	}
 }

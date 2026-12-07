@@ -1,6 +1,7 @@
 package router
 
 import (
+	"bytes"
 	"database/sql"
 	"html/template"
 	"io"
@@ -23,6 +24,7 @@ import (
 	"nibasuperapps/internal/modules/iam"
 	v2Pastoral "nibasuperapps/internal/modules/pastoral"
 	v2Portal "nibasuperapps/internal/modules/portal"
+	v3StudentPortal "nibasuperapps/internal/modules/studentportal"
 	v2Students "nibasuperapps/internal/modules/students"
 	"nibasuperapps/internal/service"
 	"nibasuperapps/internal/version"
@@ -148,6 +150,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admissionsHandler := v2Admissions.NewHandler(db, storageService)
 	academicHandler := v2Academic.NewHandler(db)
 	centralHandler := v2Central.NewHandler(db)
+	studentPortalHandler := v3StudentPortal.NewHandler(db)
 
 	// SEC-09: Secure IP Extraction against IP spoofing via X-Forwarded-For / X-Real-IP headers
 	e.IPExtractor = echo.ExtractIPDirect()
@@ -840,6 +843,8 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 			if err != nil {
 				return c.String(http.StatusNotFound, "Page not found")
 			}
+			// Inject canonical version string into non-template static views without altering Go template braces in JS.
+			data = bytes.ReplaceAll(data, []byte("__APP_VERSION__"), []byte(version.String()))
 			return c.HTMLBlob(http.StatusOK, data)
 		}
 	}
@@ -1067,22 +1072,33 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	studentPages.GET("/profil", serveStudentPage("app.html"))
 	studentPages.GET("/belajar", serveStudentPage("app.html"))
 	studentPages.GET("/lms", serveStudentPage("app.html"))
+	studentPages.GET("/keuangan", serveStudentPage("app.html"))
+	studentPages.GET("/akademik", serveStudentPage("app.html"))
+	studentPages.GET("/pkl", serveStudentPage("app.html"))
+	studentPages.GET("/ekskul", serveStudentPage("app.html"))
+	studentPages.GET("/alumni", serveStudentPage("app.html"))
 	studentPages.GET("/report-card/print", handler.PrintReportCardPage(db, true))
 	studentPages.GET("/exam-card/print", handler.PrintStudentExamCard(db))
 	studentPages.GET("/finance/receipt/:receipt_no", handler.PrintPaymentReceipt(db, true))
 
+	activeStudentOnly := handler.RequireActiveStudent()
 	studentAPI := e.Group("/api/student")
 	studentAPI.Use(handler.StudentAuth(db))
 	studentAPI.GET("/dashboard", handler.GetStudentDashboard(db))
 	studentAPI.GET("/report-cards", handler.GetStudentPublishedReportCards(db))
+	studentAPI.GET("/academic-highlights", studentPortalHandler.GetAcademicHighlights)
+	studentAPI.GET("/extracurriculars", studentPortalHandler.GetExtracurriculars)
+	studentAPI.POST("/extracurriculars/enroll", studentPortalHandler.EnrollExtracurricular, activeStudentOnly)
+	studentAPI.GET("/points/v2", studentPortalHandler.GetPointsV2)
+	studentAPI.GET("/medical-safety", studentPortalHandler.GetMedicalSafety)
 	studentAPI.GET("/pkl", handler.GetStudentPKL(db))
-	studentAPI.POST("/pkl/journals", handler.CreateStudentPKLJournal(db))
+	studentAPI.POST("/pkl/journals", handler.CreateStudentPKLJournal(db), activeStudentOnly)
 	studentAPI.GET("/invoices", handler.GetStudentInvoices(db))
 	studentAPI.GET("/finance/gateway/orders", financeHandler.StudentListGatewayOrders)
 	studentAPI.POST("/finance/gateway/orders", financeHandler.StudentCreateGatewayOrder)
 	studentAPI.GET("/savings", handler.GetStudentSavings(db))
 	studentAPI.GET("/exam-card/status", handler.GetStudentExamCardStatus(db))
-	studentAPI.GET("/profile", handler.GetStudentPortalProfile(db))
+	studentAPI.GET("/profile", studentPortalHandler.GetProfile)
 	studentAPI.PUT("/profile", handler.UpdateStudentPortalProfile(db))
 	studentAPI.POST("/photo", handler.UploadStudentPhoto(db))
 	studentAPI.PUT("/pin", handler.ChangeStudentPIN(db))
@@ -1091,14 +1107,14 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	studentAPI.GET("/points", handler.GetMyPoints(db))
 	studentAPI.GET("/claim-rules", handler.GetStudentClaimRules(db))
 	studentAPI.GET("/claims", handler.GetMyClaimsHistory(db))
-	studentAPI.POST("/claims", handler.SubmitStudentClaim(db))
+	studentAPI.POST("/claims", handler.SubmitStudentClaim(db), activeStudentOnly)
 	studentAPI.POST("/announcement/:id/read", handler.MarkAnnouncementRead(db))
 	studentAPI.POST("/announcements/read-all", handler.MarkAllAnnouncementsRead(db))
 	studentAPI.GET("/doa", handler.GetDailyPrayers())
 	studentAPI.GET("/tahfidz", pastoralHandler.StudentGetMyTahfidz)
-	studentAPI.GET("/leave-requests", handler.GetStudentLeaveRequests(db))
-	studentAPI.POST("/leave-requests", handler.SubmitStudentLeaveRequest(db, storageService))
-	studentAPI.DELETE("/leave-requests/:id", handler.CancelStudentLeaveRequest(db, storageService))
+	studentAPI.GET("/leave-requests", handler.GetStudentLeaveRequests(db), activeStudentOnly)
+	studentAPI.POST("/leave-requests", handler.SubmitStudentLeaveRequest(db, storageService), activeStudentOnly)
+	studentAPI.DELETE("/leave-requests/:id", handler.CancelStudentLeaveRequest(db, storageService), activeStudentOnly)
 	studentAPI.GET("/alumni-tracer", academicHandler.StudentGetAlumniTracer)
 	studentAPI.PUT("/alumni-tracer", academicHandler.StudentUpdateAlumniTracer)
 
@@ -1108,22 +1124,22 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	studentAPI.GET("/timetable", handler.GetStudentTimetable(db))
 	studentAPI.GET("/courses/:assignment_id", handler.GetStudentCourseDetail(db))
 	studentAPI.GET("/meetings/:meeting_id/discussions", handler.ListLMSDiscussions(db))
-	studentAPI.POST("/discussions", handler.CreateLMSDiscussion(db))
-	studentAPI.POST("/discussions/:id/comments", handler.CreateLMSDiscussionComment(db))
-	studentAPI.POST("/discussions/reactions", handler.ToggleLMSReaction(db))
-	studentAPI.DELETE("/discussions/comments/:id", handler.DeleteLMSDiscussionComment(db))
+	studentAPI.POST("/discussions", handler.CreateLMSDiscussion(db), activeStudentOnly)
+	studentAPI.POST("/discussions/:id/comments", handler.CreateLMSDiscussionComment(db), activeStudentOnly)
+	studentAPI.POST("/discussions/reactions", handler.ToggleLMSReaction(db), activeStudentOnly)
+	studentAPI.DELETE("/discussions/comments/:id", handler.DeleteLMSDiscussionComment(db), activeStudentOnly)
 	studentAPI.GET("/notifications", handler.GetStudentNotifications(db))
 	studentAPI.POST("/notifications/read-all", handler.MarkAllStudentNotificationsRead(db))
 	studentAPI.POST("/notifications/:id/read", handler.MarkStudentNotificationRead(db))
 	studentAPI.GET("/agenda", handler.GetStudentAgenda(db))
-	studentAPI.POST("/assignments/submit", handler.SubmitStudentAssignment(db, storageService))
-	studentAPI.GET("/quizzes/:id", handler.GetStudentQuiz(db))
-	studentAPI.POST("/quizzes/submit", handler.SubmitStudentQuiz(db))
+	studentAPI.POST("/assignments/submit", handler.SubmitStudentAssignment(db, storageService), activeStudentOnly)
+	studentAPI.GET("/quizzes/:id", handler.GetStudentQuiz(db), activeStudentOnly)
+	studentAPI.POST("/quizzes/submit", handler.SubmitStudentQuiz(db), activeStudentOnly)
 
 	// --- ENGLISH DAILY QUEST ROUTES ---
 	studentPages.GET("/english", serveStudentPage("app.html"))
 	studentAPI.GET("/english/quest", handler.GetMyEnglishQuest(db))
-	studentAPI.POST("/english/submit", handler.SubmitEnglishQuest(db))
+	studentAPI.POST("/english/submit", handler.SubmitEnglishQuest(db), activeStudentOnly)
 	studentAPI.GET("/english/profile", handler.GetMyEnglishProfile(db))
 	studentAPI.GET("/english/leaderboard", handler.GetEnglishLeaderboard(db))
 }

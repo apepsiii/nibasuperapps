@@ -10,6 +10,7 @@ import (
 
 	"nibasuperapps/internal/config"
 	"nibasuperapps/internal/models"
+	"nibasuperapps/internal/modules/shared"
 )
 
 func AdminListPKLIndustries(db *sql.DB) echo.HandlerFunc {
@@ -222,20 +223,32 @@ func ApprovePKLJournal(db *sql.DB) echo.HandlerFunc {
 // GetStudentPKL returns the student's active PKL placement and journal entries.
 func GetStudentPKL(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		studentID, _ := c.Get("student_id").(int)
+		studentID := shared.StudentIDFromContext(c)
 		year, _ := GetActiveAcademicPeriod(db)
 
 		var p models.PKLPlacement
 		var mid sql.NullInt64
 		err := db.QueryRow(`
-			SELECT p.id, p.student_id, p.industry_id, COALESCE(i.name,''), p.mentor_staff_id, COALESCE(st.name,''),
-				p.academic_year, COALESCE(p.start_date,''), COALESCE(p.end_date,''), COALESCE(p.final_score,0), COALESCE(p.predicate,''), COALESCE(p.notes,'')
+			SELECT p.id, p.student_id, p.industry_id, COALESCE(i.name,''),
+				COALESCE(i.industry_sector,''), COALESCE(i.city,''), COALESCE(i.mou_number,''),
+				p.mentor_staff_id, COALESCE(st.name,''),
+				p.academic_year, COALESCE(p.start_date,''), COALESCE(p.end_date,''),
+				COALESCE(p.sk_number,''), COALESCE(p.dudi_instructor_name,''), COALESCE(p.dudi_instructor_phone,''),
+				COALESCE(p.dudi_score,0), COALESCE(p.school_score,0), COALESCE(p.final_score,0),
+				COALESCE(p.predicate,''), COALESCE(p.att_present_days,0), COALESCE(p.att_sick_days,0), COALESCE(p.att_absent_days,0),
+				COALESCE(p.competency_desc,''), COALESCE(p.report_signatory,'kepsek'), COALESCE(p.notes,'')
 			FROM pkl_placements p
 			JOIN pkl_industries i ON i.id = p.industry_id
 			LEFT JOIN staff st ON st.id = p.mentor_staff_id
 			WHERE p.student_id = ? AND p.academic_year = ?`, studentID, year).Scan(
-			&p.ID, &p.StudentID, &p.IndustryID, &p.IndustryName, &mid, &p.MentorName,
-			&p.AcademicYear, &p.StartDate, &p.EndDate, &p.FinalScore, &p.Predicate, &p.Notes)
+			&p.ID, &p.StudentID, &p.IndustryID, &p.IndustryName,
+			&p.IndustrySector, &p.City, &p.MoUNumber,
+			&mid, &p.MentorName,
+			&p.AcademicYear, &p.StartDate, &p.EndDate,
+			&p.SKNumber, &p.DUDIInstructorName, &p.DUDIInstructorPhone,
+			&p.DUDIScore, &p.SchoolScore, &p.FinalScore,
+			&p.Predicate, &p.AttPresentDays, &p.AttSickDays, &p.AttAbsentDays,
+			&p.CompetencyDesc, &p.ReportSignatory, &p.Notes)
 		if err != nil {
 			return c.JSON(http.StatusOK, map[string]interface{}{"status": "success", "placement": nil, "journals": []models.PKLJournal{}})
 		}
@@ -266,7 +279,7 @@ func GetStudentPKL(db *sql.DB) echo.HandlerFunc {
 // CreateStudentPKLJournal creates a PKL journal entry for the student's active placement.
 func CreateStudentPKLJournal(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		studentID, _ := c.Get("student_id").(int)
+		studentID := shared.StudentIDFromContext(c)
 		year, _ := GetActiveAcademicPeriod(db)
 
 		var placementID int
