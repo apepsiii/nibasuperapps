@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"nibasuperapps/internal/handler"
+	"nibasuperapps/internal/modules/shared"
 )
 
 // --- P1-1: Attendance Isolation for Students Without RFID (LOG-06) ---
@@ -207,8 +208,13 @@ func TestP1_StudentSession_LifecycleAndExpiration(t *testing.T) {
 	recAuth := httptest.NewRecorder()
 	cAuth := e.NewContext(reqAuth, recAuth)
 
+	// Epic 8 / STD-001: StudentAuth stores the canonical int student_id so the
+	// 11 SIAKAD/alumni handlers and legacy string helpers read one typed value.
 	dummyHandler := func(c echo.Context) error {
-		return c.String(http.StatusOK, "OK: "+c.Get("student_id").(string))
+		if _, ok := c.Get("student_id").(int); !ok {
+			return c.String(http.StatusInternalServerError, "student_id must be stored as int")
+		}
+		return c.String(http.StatusOK, "OK: "+strconv.Itoa(shared.StudentIDFromContext(c)))
 	}
 	err = handler.StudentAuth(app.DB)(dummyHandler)(cAuth)
 	assert.NoError(t, err)
