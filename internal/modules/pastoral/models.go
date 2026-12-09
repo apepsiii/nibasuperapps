@@ -309,6 +309,8 @@ type DisciplinaryActionDTO struct {
 	EndDate            string `json:"end_date,omitempty"`
 	Reason             string `json:"reason"`
 	AttachmentURL      string `json:"attachment_url"`
+	EvidenceURL        string `json:"evidence_url"`
+	DocumentURL        string `json:"document_url"`
 	ParentAcknowledged bool   `json:"parent_acknowledged"`
 	IssuedByUserID     int    `json:"issued_by_user_id"`
 	IssuedByName       string `json:"issued_by_name"`
@@ -323,6 +325,8 @@ type CreateDisciplinaryActionRequest struct {
 	EndDate            string `json:"end_date"`
 	Reason             string `json:"reason"`
 	AttachmentURL      string `json:"attachment_url"`
+	EvidenceURL        string `json:"evidence_url"`
+	DocumentURL        string `json:"document_url"`
 	ParentAcknowledged bool   `json:"parent_acknowledged"`
 }
 

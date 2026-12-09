@@ -3,7 +3,9 @@ package hr
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -12,6 +14,7 @@ import (
 
 	"nibasuperapps/internal/modules/iam"
 	"nibasuperapps/internal/modules/shared"
+	"nibasuperapps/internal/service"
 )
 
 // Handler exposes HTTP endpoints for HR Staff Profiles, Leave Requests, Cover Manager, Rooms, and Subject Departments.
@@ -124,6 +127,60 @@ func (h *Handler) AddStaffDocument(c echo.Context) error {
 		return shared.BadRequest(c, err.Error())
 	}
 	return shared.Created(c, doc, "Dokumen kepegawaian berhasil ditambahkan")
+}
+
+func (h *Handler) UpdateStaffDocument(c echo.Context) error {
+	staffID, err := parsePositiveID(c, "id")
+	if err != nil {
+		return shared.BadRequest(c, err.Error())
+	}
+	docID, err := parsePositiveID(c, "doc_id")
+	if err != nil {
+		return shared.BadRequest(c, err.Error())
+	}
+	var req CreateStaffDocumentRequest
+	if err := c.Bind(&req); err != nil {
+		return shared.BadRequest(c, "Format dokumen tidak valid")
+	}
+	doc, err := h.svc.UpdateStaffDocument(c.Request().Context(), actorFromContext(c), staffID, docID, req)
+	if errors.Is(err, ErrNotFound) {
+		return shared.NotFound(c, "Dokumen tidak ditemukan")
+	}
+	if err != nil {
+		return shared.BadRequest(c, err.Error())
+	}
+	return shared.OK(c, doc, "Dokumen kepegawaian diperbarui")
+}
+
+func (h *Handler) UploadStaffDocumentFile(c echo.Context) error {
+	staffID, err := parsePositiveID(c, "id")
+	if err != nil {
+		return shared.BadRequest(c, err.Error())
+	}
+	fh, err := c.FormFile("file")
+	if err != nil {
+		return shared.BadRequest(c, "File wajib dipilih")
+	}
+	if fh.Size > 10*1024*1024 {
+		return shared.BadRequest(c, "Ukuran file maksimal 10MB")
+	}
+	ext := strings.ToLower(filepath.Ext(fh.Filename))
+	switch ext {
+	case ".pdf", ".jpg", ".jpeg", ".png", ".webp", ".doc", ".docx":
+	default:
+		return shared.BadRequest(c, "Format file harus PDF, JPG, PNG, WEBP, atau DOC/DOCX")
+	}
+	src, err := fh.Open()
+	if err != nil {
+		return shared.BadRequest(c, "Gagal membaca file upload")
+	}
+	defer src.Close()
+	key := fmt.Sprintf("hr/staff_%d_%d%s", staffID, time.Now().UnixNano(), ext)
+	url, err := service.NewStorageService(h.svc.db).UploadFile(c.Request().Context(), key, src, fh.Header.Get("Content-Type"))
+	if err != nil {
+		return shared.BadRequest(c, "Gagal mengunggah file: "+err.Error())
+	}
+	return shared.OK(c, map[string]string{"url": url, "key": key}, "File berhasil diunggah")
 }
 
 func (h *Handler) DeleteStaffDocument(c echo.Context) error {

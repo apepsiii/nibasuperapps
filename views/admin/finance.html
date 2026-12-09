@@ -2,16 +2,28 @@
 <div class="space-y-6">
     <!-- Header & Tabs -->
     <div class="flex flex-col gap-3 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
-        <div>
-            <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">Keuangan &amp; Tagihan SPP</h1>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Tagihan terikat tahun ajaran &amp; kelas, pembayaran parsial event, kwitansi A4/2, kartu SPP, dan Excel</p>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h1 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">Keuangan &amp; Loket Pembayaran Sekolah</h1>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Pemisahan Admin Keuangan (Master, Generate 12 Bulan, Audit &amp; Tutup Kas) dengan Loket Kasir Cepat (POS)</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="switchFinanceTab('checkout')" class="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs">
+                    <i data-lucide="scan-barcode" class="w-3.5 h-3.5"></i>
+                    <span>Buka Loket Kasir (POS)</span>
+                </button>
+                <button type="button" onclick="switchFinanceTab('invoices')" class="px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-semibold inline-flex items-center gap-1.5">
+                    <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+                    <span>Generate Tagihan</span>
+                </button>
+            </div>
         </div>
         <div class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/60 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60 overflow-x-auto max-w-full">
             <button type="button" onclick="switchFinanceTab('dashboard')" id="fin-tab-dashboard" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Dashboard</button>
-            <button type="button" onclick="switchFinanceTab('master')" id="fin-tab-master" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Master Tagihan</button>
-            <button type="button" onclick="switchFinanceTab('invoices')" id="fin-tab-invoices" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Tagihan &amp; Generate</button>
-            <button type="button" onclick="switchFinanceTab('checkout')" id="fin-tab-checkout" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Kasir &amp; Pembayaran</button>
-            <button type="button" onclick="switchFinanceTab('history')" id="fin-tab-history" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Riwayat &amp; Jurnal</button>
+            <button type="button" onclick="switchFinanceTab('checkout')" id="fin-tab-checkout" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Kasir POS (Loket)</button>
+            <button type="button" onclick="switchFinanceTab('master')" id="fin-tab-master" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Master Jenis Biaya</button>
+            <button type="button" onclick="switchFinanceTab('invoices')" id="fin-tab-invoices" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Generate &amp; Daftar Tagihan</button>
+            <button type="button" onclick="switchFinanceTab('history')" id="fin-tab-history" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Riwayat, Void PIN &amp; Shift</button>
             <button type="button" onclick="switchFinanceTab('tariffs')" id="fin-tab-tariffs" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Tarif &amp; Beasiswa</button>
             <button type="button" onclick="switchFinanceTab('spp-card')" id="fin-tab-spp-card" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Kartu SPP</button>
             <button type="button" onclick="switchFinanceTab('savings')" id="fin-tab-savings" class="fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0">Tabungan Siswa</button>
@@ -128,33 +140,37 @@
         </div>
     </section>
 
-    <!-- TAB 0: MASTER TAGIHAN (DAFTAR NAMA TAGIHAN) -->
+    <!-- TAB 0: MASTER JENIS TAGIHAN (ADMIN KEUANGAN) -->
     <section id="fin-sec-master" class="fin-sec hidden space-y-5">
         <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-4">
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100" id="master-ft-title">Tambah Master Nama Tagihan</h2>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Daftarkan nama-nama tagihan sekolah (SPP, Uang Gedung, Seragam, UKK, PKL, Study Tour, dll.)</p>
+                    <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100" id="master-ft-title">Setup Master Jenis Biaya &amp; Sifat Tagihan</h2>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Kelola kategori biaya Rutin/Bulanan (terpecah 12 bulan Juli–Juni) atau Sekali Bayar/Insidental (bisa dicicil / lunas langsung)</p>
                 </div>
                 <button type="button" id="master-ft-cancel" onclick="resetMasterFeeTypeForm()" class="hidden px-3 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs">Batal Edit</button>
             </div>
             <input type="hidden" id="m-ft-id" value="">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
                 <div>
-                    <label for="m-ft-name" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Nama Tagihan *</label>
-                    <input type="text" id="m-ft-name" placeholder="mis. Uang Pangkal / SPP" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5">
+                    <label for="m-ft-code" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Kode Tagihan (Unik) *</label>
+                    <input type="text" id="m-ft-code" placeholder="mis. SPP / GDG" oninput="this.value=this.value.toUpperCase().replace(/\s+/g,'')" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 font-mono uppercase">
                 </div>
                 <div>
-                    <label for="m-ft-cycle" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Siklus</label>
+                    <label for="m-ft-name" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Nama Kategori Biaya *</label>
+                    <input type="text" id="m-ft-name" placeholder="mis. SPP Bulanan / Uang Gedung" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5">
+                </div>
+                <div>
+                    <label for="m-ft-cycle" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Sifat Tagihan</label>
                     <select id="m-ft-cycle" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5">
-                        <option value="monthly">Rutin Bulanan (SPP)</option>
-                        <option value="event">Event / Insidental</option>
+                        <option value="monthly">Rutin / Bulanan (12 Bulan Juli–Juni)</option>
+                        <option value="event">Sekali Bayar / Insidental</option>
                         <option value="semester">Per Semester</option>
                         <option value="annual">Tahunan</option>
                     </select>
                 </div>
                 <div>
-                    <label for="m-ft-amount" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Nominal Default (Rp)</label>
+                    <label for="m-ft-amount" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Nominal Standar (Rp)</label>
                     <input type="text" inputmode="numeric" id="m-ft-amount" placeholder="250.000" class="rupiah-input w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 font-mono">
                 </div>
                 <div>
@@ -162,7 +178,7 @@
                     <input type="text" inputmode="numeric" id="m-ft-min" value="0" class="rupiah-input w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 font-mono">
                 </div>
                 <div class="flex items-end justify-between gap-2">
-                    <label class="flex items-center gap-1.5 text-xs pb-1.5"><input type="checkbox" id="m-ft-partial"> <span>Bisa Cicil</span></label>
+                    <label class="flex items-center gap-1.5 text-xs pb-1.5"><input type="checkbox" id="m-ft-partial"> <span>Bisa Dicicil</span></label>
                     <button type="button" onclick="saveMasterFeeType()" class="px-4 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">Simpan</button>
                 </div>
             </div>
@@ -173,10 +189,11 @@
                 <table class="w-full text-left text-xs">
                     <thead class="bg-zinc-50/80 dark:bg-zinc-900/80 border-b border-zinc-200/80 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
                         <tr>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase">Kode</th>
                             <th class="px-4 py-3 text-[11px] font-semibold uppercase">Nama Tagihan</th>
-                            <th class="px-4 py-3 text-[11px] font-semibold uppercase">Siklus</th>
-                            <th class="px-4 py-3 text-[11px] font-semibold uppercase text-right">Nominal Default</th>
-                            <th class="px-4 py-3 text-[11px] font-semibold uppercase text-center">Cicilan Parsial</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase">Sifat / Siklus</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase text-right">Nominal Standar</th>
+                            <th class="px-4 py-3 text-[11px] font-semibold uppercase text-center">Bisa Cicil</th>
                             <th class="px-4 py-3 text-[11px] font-semibold uppercase text-right">Min. Cicilan</th>
                             <th class="px-4 py-3 text-[11px] font-semibold uppercase text-right">Aksi</th>
                         </tr>
@@ -187,34 +204,110 @@
         </div>
     </section>
 
-    <!-- TAB 1: TAGIHAN & GENERATE -->
-    <section id="fin-sec-invoices" class="fin-sec space-y-5">
+    <!-- TAB 1: ASSIGN & GENERATE TAGIHAN (WITH EXCEPTION PREVIEW) -->
+    <section id="fin-sec-invoices" class="fin-sec hidden space-y-5">
         <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-4">
-            <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Generate Tagihan Massal (Mengikat ke Tahun Ajaran &amp; Kelas Saat Ini)</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <label for="gen-ay" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Tahun Ajaran</label>
-                    <input type="text" id="gen-ay" value="2026/2027" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+                    <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Assign &amp; Generate Tagihan Siswa</h2>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Filter Tahun Ajaran → Tingkat → Kelas → Jenis Biaya → Preview Penyesuaian Per Siswa → Terbitkan Tagihan</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">Admin Keuangan</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+                <div>
+                    <label for="gen-ay" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">1. Tahun Ajaran</label>
+                    <select id="gen-ay" onchange="renderGeneratePeriodPicker()" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5"></select>
                 </div>
                 <div>
-                    <label for="gen-class-id" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Kelas</label>
-                    <select id="gen-class-id" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs"></select>
+                    <label for="gen-grade" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">2. Jenjang / Tingkat</label>
+                    <select id="gen-grade" onchange="onGenerateGradeChange()" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5">
+                        <option value="ALL">Semua Tingkat</option>
+                        <option value="X">Kelas X</option>
+                        <option value="XI">Kelas XI</option>
+                        <option value="XII">Kelas XII</option>
+                    </select>
                 </div>
                 <div>
-                    <label for="gen-fee-type" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Jenis Tagihan</label>
-                    <select id="gen-fee-type" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs"></select>
+                    <label for="gen-class-id" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">3. Target Kelas</label>
+                    <select id="gen-class-id" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5"></select>
                 </div>
                 <div>
-                    <label for="gen-period" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Periode (2026-12 / UKK)</label>
-                    <input type="text" id="gen-period" placeholder="2026-12" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+                    <label for="gen-fee-type" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">4. Jenis Tagihan</label>
+                    <select id="gen-fee-type" onchange="renderGeneratePeriodPicker()" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5"></select>
+                </div>
+                <div>
+                    <label for="gen-amount-override" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Override Nominal (Opsional)</label>
+                    <input type="text" inputmode="numeric" id="gen-amount-override" placeholder="Ikuti Tarif/Default" class="rupiah-input w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 font-mono">
+                </div>
+            </div>
+
+            <!-- Pemilih Periode Dinamis: 12 Bulan Juli-Juni (Bulanan) vs Periode Tunggal (Insidental) -->
+            <div id="gen-monthly-box" class="hidden p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800 space-y-2.5 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-semibold text-zinc-800 dark:text-zinc-200">Pilih Bulan Tagihan Rutin (Juli – Juni)</div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="inline-flex items-center gap-1.5 font-semibold text-zinc-700 dark:text-zinc-300">
+                            <span>Tgl Jatuh Tempo/Bulan:</span>
+                            <input type="number" id="gen-due-day" min="1" max="28" value="10" class="w-16 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-md px-2 py-1 text-center font-mono">
+                        </label>
+                        <button type="button" onclick="toggleAllGenMonths(true)" class="px-2.5 py-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800">Pilih 12 Bulan</button>
+                        <button type="button" onclick="toggleAllGenMonths(false)" class="px-2.5 py-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800">Kosongkan</button>
+                    </div>
+                </div>
+                <div id="gen-months-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
+            </div>
+
+            <div id="gen-event-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                    <label for="gen-period" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Periode / Kode Tagihan (mis. GEDUNG-2026 / SERAGAM)</label>
+                    <input type="text" id="gen-period" placeholder="2026-07 atau GEDUNG-2026" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5">
                 </div>
                 <div>
                     <label for="gen-due-date" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Jatuh Tempo</label>
-                    <input type="date" id="gen-due-date" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+                    <input type="date" id="gen-due-date" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5">
                 </div>
             </div>
-            <div class="flex justify-end">
-                <button type="button" onclick="generateClassInvoices()" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">Generate Tagihan Kelas</button>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                <button type="button" onclick="previewGenerateInvoices()" class="px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs font-semibold inline-flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    <span>1. Preview Target Siswa &amp; Exception</span>
+                </button>
+                <button type="button" onclick="generateClassInvoices()" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>2. Terbitkan Tagihan</span>
+                </button>
+            </div>
+
+            <!-- Tabel Preview Siswa & Penyesuaian Khusus (Exception) -->
+            <div id="genPreviewContainer" class="hidden border border-zinc-200/80 dark:border-zinc-800 rounded-xl overflow-hidden">
+                <div class="p-3.5 bg-zinc-50 dark:bg-zinc-900/80 border-b border-zinc-200/80 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                        <div class="font-bold text-zinc-900 dark:text-zinc-100" id="genPreviewTitle">Preview Siswa Target</div>
+                        <div class="text-[11px] text-zinc-500 dark:text-zinc-400" id="genPreviewSummary">Centang siswa yang diterbitkan &amp; ubah nominal jika ada potongan/beasiswa khusus.</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="toggleAllPreviewStudents(true)" class="px-2.5 py-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-[11px]">Centang Semua</button>
+                        <button type="button" onclick="toggleAllPreviewStudents(false)" class="px-2.5 py-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-[11px]">Kecualikan Semua</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-80">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 sticky top-0">
+                            <tr>
+                                <th class="px-3 py-2 w-10 text-center">Ikut</th>
+                                <th class="px-3 py-2">Siswa &amp; Kelas</th>
+                                <th class="px-3 py-2 text-center">Periode Baru</th>
+                                <th class="px-3 py-2 text-right">Tarif Dasar</th>
+                                <th class="px-3 py-2 text-right">Nominal Net (Edit Exception)</th>
+                                <th class="px-3 py-2">Catatan Penyesuaian</th>
+                            </tr>
+                        </thead>
+                        <tbody id="genPreviewBody" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -223,7 +316,9 @@
                 <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Daftar Tagihan Lintas Tahun Ajaran</h2>
                 <div class="flex flex-wrap items-center gap-2">
                     <input type="text" id="inv-filter-q" aria-label="Cari No Ref atau Siswa" onkeyup="loadInvoices()" placeholder="Cari No. Ref / NIS / Nama..." class="w-48 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
-                    <input type="text" id="inv-filter-ay" aria-label="Filter Tahun Ajaran" onchange="loadInvoices()" placeholder="Semua TA (mis. 2026/2027)" class="w-40 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                    <select id="inv-filter-ay" aria-label="Filter Tahun Ajaran" onchange="loadInvoices()" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                        <option value="">Semua TA</option>
+                    </select>
                     <select id="inv-filter-class" aria-label="Filter Kelas" onchange="loadInvoices()" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs"></select>
                     <select id="inv-filter-status" aria-label="Filter Status" onchange="loadInvoices()" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
                         <option value="">Semua Status</option>
@@ -252,66 +347,152 @@
         </div>
     </section>
 
-    <!-- TAB 2: KASIR MULTI-TAGIHAN & PARSIAL -->
-    <section id="fin-sec-checkout" class="fin-sec hidden space-y-5">
-        <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-4">
-            <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                <div>
-                    <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Kasir Pembayaran Multi-Tagihan &amp; Cicilan Parsial</h2>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Ketik NIS atau Nama Siswa untuk langsung mencari dan memilih tagihan</p>
-                </div>
-                <div class="relative w-full lg:w-80">
-                    <input type="hidden" id="co-student" value="">
-                    <input type="text" id="co-student-search" aria-label="Cari Siswa di Kasir" oninput="filterCashierStudents()" onfocus="filterCashierStudents()"
-                        placeholder="🔍 Ketik Nama / NIS / Kelas siswa..." autocomplete="off"
-                        class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-950/20">
-                    <div id="coStudentDropdown" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-lg divide-y divide-zinc-100 dark:divide-zinc-800 text-xs"></div>
-                </div>
+    <!-- TAB 2: LOKET KASIR / SINGLE PAGE POS -->
+    <section id="fin-sec-checkout" class="fin-sec hidden space-y-4">
+        <!-- Bar Status Shift Kasir (Kunci Tutup Kas) -->
+        <div id="cashierShiftBanner" class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex flex-wrap items-center gap-3">
+                <span id="shiftStatusPill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">Memeriksa Shift...</span>
+                <div id="shiftMetricsInline" class="flex flex-wrap items-center gap-4 text-zinc-600 dark:text-zinc-300"></div>
             </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnOpenShift" onclick="openCashierShiftModal()" class="hidden px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Buka Kasir (Mulai Shift)</button>
+                <button type="button" id="btnCloseShift" onclick="closeCashierShiftModal()" class="hidden px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold">Tutup Kas (Closing Shift)</button>
+                <button type="button" onclick="loadCashierShiftStatus()" class="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">Refresh Shift</button>
+            </div>
+        </div>
 
-            <div id="coSelectedStudentBar" class="hidden flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700 text-xs">
-                <div id="coSelectedStudentInfo" class="font-semibold text-zinc-900 dark:text-zinc-100"></div>
-                <input type="text" id="co-inv-search" aria-label="Filter Tagihan Kasir" onkeyup="filterCashierInvoicesTable()" placeholder="Filter nama tagihan / No. Ref..." class="w-56 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-2.5 py-1 text-xs">
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
-                        <tr>
-                            <th class="px-3 py-2.5 w-10 text-center">Pilih</th>
-                            <th class="px-3 py-2.5 w-12 text-center">No</th>
-                            <th class="px-3 py-2.5">Nama Tagihan</th>
-                            <th class="px-3 py-2.5 text-right">Total</th>
-                            <th class="px-3 py-2.5 text-right">Pembayaran</th>
-                        </tr>
-                    </thead>
-                    <tbody id="coInvoicesBody" class="divide-y divide-zinc-100 dark:divide-zinc-800">
-                        <tr><td colspan="5" class="px-3 py-8 text-center text-zinc-400">Ketik nama atau NIS siswa pada form pencarian di atas, lalu klik nama siswa untuk menampilkan tagihan.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                <div class="flex flex-wrap items-center gap-2">
-                    <select id="co-method" aria-label="Metode Pembayaran" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
-                        <option value="cash">Tunai</option>
-                        <option value="transfer">Transfer Bank</option>
-                        <option value="qris">QRIS</option>
-                    </select>
-                    <input type="text" id="co-note" aria-label="Catatan Pembayaran" placeholder="Catatan kasir (opsional)" class="w-52 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
-                    <label class="flex items-center gap-1.5 text-xs"><input type="checkbox" id="co-send-wa" checked> <span>Kirim Notifikasi WA Ortu</span></label>
-                </div>
-                <div class="flex items-center gap-3">
-                    <div class="text-right">
-                        <div class="text-[10px] uppercase text-zinc-400 font-semibold">Total Akan Dibayar</div>
-                        <div class="text-base font-extrabold font-mono text-zinc-900 dark:text-zinc-100" id="coTotalPayPreview">Rp 0</div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- KIRI: LANGKAH 1 (PENCARIAN SISWA) & LANGKAH 2 (GRID SPP 12 BULAN + TAGIHAN INSIDENTAL) -->
+            <div class="lg:col-span-7 space-y-4">
+                <!-- Langkah 1: Pencarian Siswa -->
+                <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Langkah 1 · Pencarian Siswa / Scan Kartu Pelajar</h2>
+                            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Ketik Nama, NIS, NISN, atau arahkan Scanner Barcode/QR lalu tekan Enter</p>
+                        </div>
+                        <button type="button" onclick="resetCashierPOS(true)" class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-[11px] font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800">Transaksi Baru</button>
                     </div>
-                    <button type="button" onclick="submitMultiCheckout()" class="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">Proses Pembayaran</button>
+                    <div class="relative">
+                        <input type="hidden" id="co-student" value="">
+                        <input type="text" id="co-student-search" aria-label="Cari Siswa di Kasir"
+                            oninput="filterCashierStudents()" onfocus="filterCashierStudents()" onkeydown="handleCashierSearchKey(event)"
+                            placeholder="Scan Barcode/QR atau ketik Nama / NIS / NISN / Kelas..." autocomplete="off"
+                            class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
+                        <div id="coStudentDropdown" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-lg divide-y divide-zinc-100 dark:divide-zinc-800 text-xs"></div>
+                    </div>
+
+                    <!-- Ringkasan Profil Siswa -->
+                    <div id="coSelectedStudentBar" class="hidden flex-col gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800 text-xs">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <div id="coSelectedStudentInfo" class="text-sm font-bold text-zinc-900 dark:text-zinc-100"></div>
+                                <div id="coSelectedStudentMeta" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5"></div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <div class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-right">
+                                    <div class="text-[10px] font-semibold uppercase text-rose-600 dark:text-rose-400">Total Tunggakan Berjalan</div>
+                                    <div id="coStudentArrears" class="text-sm font-extrabold font-mono text-rose-700 dark:text-rose-300">Rp 0</div>
+                                </div>
+                                <div class="px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-right">
+                                    <div class="text-[10px] font-semibold uppercase text-zinc-500">Total Sisa Piutang</div>
+                                    <div id="coStudentTotalUnpaid" class="text-sm font-bold font-mono text-zinc-800 dark:text-zinc-200">Rp 0</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200/60 dark:border-zinc-800">
+                            <input type="text" id="co-inv-search" aria-label="Filter Tagihan Kasir" onkeyup="filterCashierInvoicesTable()" placeholder="Filter tagihan / No. Ref..." class="w-56 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg px-2.5 py-1 text-xs">
+                            <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 font-semibold">Hijau: Lunas</span>
+                                <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 font-semibold">Merah/Kuning: Belum Lunas</span>
+                                <span class="px-2 py-0.5 rounded bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 font-semibold">Abu: Belum Jatuh Tempo</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+
+                <!-- Langkah 2: Seleksi Item & Grid 12 Bulan SPP -->
+                <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Langkah 2 · Pilih Tagihan &amp; Periode</h2>
+                            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Pembayaran SPP bulanan dikunci berurutan dari tunggakan terlama agar tidak melompati bulan</p>
+                        </div>
+                        <button type="button" onclick="selectAllOverduePOS()" class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-[11px] font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800">Centang Semua Tunggakan</button>
+                    </div>
+                    <div id="coPosItemsContainer" class="space-y-4">
+                        <div class="py-10 text-center text-xs text-zinc-400">Cari &amp; pilih siswa di atas untuk menampilkan tagihan SPP (Grid 12 Bulan) dan biaya insidental.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KANAN (STICKY): LANGKAH 3 & 4 (METODE, UANG DITERIMA, KEMBALIAN, CATATAN, PROSES BAYAR) -->
+            <div class="lg:col-span-5 lg:sticky lg:top-4 bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-4">
+                <div class="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Langkah 3 · Pembayaran &amp; Cetak Struk</h2>
+                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Nominal otomatis terakumulasi dari item yang dicentang</p>
+                    </div>
+                    <span id="coSelectedCountBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">0 item</span>
+                </div>
+
+                <!-- Rincian Keranjang Terpilih -->
+                <div id="coSelectedListSummary" class="max-h-44 overflow-y-auto space-y-1.5 text-xs">
+                    <div class="py-4 text-center text-zinc-400">Belum ada tagihan dicentang.</div>
+                </div>
+
+                <!-- Total Tagihan Dipilih -->
+                <div class="p-3.5 rounded-xl bg-zinc-900 dark:bg-zinc-950 text-white flex items-center justify-between">
+                    <span class="text-[11px] uppercase tracking-wider font-semibold text-zinc-300">Total Akan Dibayar</span>
+                    <span id="coTotalPayPreview" class="text-xl font-extrabold font-mono">Rp 0</span>
+                </div>
+
+                <!-- Metode Pembayaran Cepat -->
+                <div class="space-y-1.5 text-xs">
+                    <label class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">Metode Pembayaran</label>
+                    <input type="hidden" id="co-method" value="cash">
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="setCashierMethod('cash')" data-co-method="cash" class="co-method-btn px-3 py-2 rounded-lg border text-xs font-semibold bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-50 dark:text-zinc-900">Tunai</button>
+                        <button type="button" onclick="setCashierMethod('transfer')" data-co-method="transfer" class="co-method-btn px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-semibold">Transfer Bank</button>
+                        <button type="button" onclick="setCashierMethod('qris')" data-co-method="qris" class="co-method-btn px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-semibold">QRIS / VA</button>
+                    </div>
+                </div>
+
+                <!-- Input Uang Diterima & Kembalian (Khusus Tunai) -->
+                <div id="coCashSection" class="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/80 dark:border-zinc-800 space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <label for="co-cash-received" class="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">Uang Diterima (Tunai)</label>
+                        <button type="button" onclick="setCashExact()" class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline">Uang Pas</button>
+                    </div>
+                    <input type="text" inputmode="numeric" id="co-cash-received" oninput="recalcCashierChange()" placeholder="Masukkan nominal uang diterima..." class="rupiah-input w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm font-mono font-bold text-right">
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setCashQuick(50000)" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px] font-mono">50rb</button>
+                        <button type="button" onclick="setCashQuick(100000)" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px] font-mono">100rb</button>
+                        <button type="button" onclick="setCashQuick(200000)" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px] font-mono">200rb</button>
+                        <button type="button" onclick="setCashQuick(500000)" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px] font-mono">500rb</button>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-zinc-200/70 dark:border-zinc-800">
+                        <span class="font-semibold text-zinc-600 dark:text-zinc-400">Kembalian</span>
+                        <span id="coChangeDisplay" class="text-base font-extrabold font-mono text-emerald-600 dark:text-emerald-400">Rp 0</span>
+                    </div>
+                </div>
+
+                <!-- Catatan & Notifikasi WA -->
+                <div class="space-y-2 text-xs">
+                    <label for="co-note" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">Catatan Transaksi (Opsional)</label>
+                    <input type="text" id="co-note" placeholder="mis. Titip bayar via wali kelas / Bukti transfer via WA" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs">
+                    <label class="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 pt-1"><input type="checkbox" id="co-send-wa" checked> <span>Kirim Notifikasi Struk ke WhatsApp Orang Tua</span></label>
+                </div>
+
+                <button type="button" id="btnSubmitCheckout" onclick="submitMultiCheckout()" class="w-full py-3 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-xl text-xs font-bold shadow-2xs transition-all">
+                    Proses Bayar &amp; Terbitkan Kuitansi
+                </button>
             </div>
         </div>
     </section>
 
-    <!-- TAB 2B: RIWAYAT TRANSAKSI & JURNAL AKUNTANSI -->
+    <!-- TAB 2B: RIWAYAT TRANSAKSI, OTORISASI PIN VOID, SHIFT TUTUP KAS & JURNAL AKUNTANSI -->
     <section id="fin-sec-history" class="fin-sec hidden space-y-5">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
@@ -329,6 +510,45 @@
             <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
                 <div class="text-[11px] font-semibold uppercase text-zinc-500">Buku Besar (Kredit)</div>
                 <div class="text-lg font-bold font-mono mt-1 flex items-center gap-2"><span id="ledgerTotalCredit">Rp 0</span><span id="ledgerBalanceBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">BALANCED</span></div>
+            </div>
+        </div>
+
+        <!-- Pengaturan Otorisasi PIN Void Kepala Keuangan / Admin -->
+        <div class="bg-white dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div>
+                <div class="font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                    <span>Otorisasi PIN Pembatalan (Void) Kepala Keuangan / Admin</span>
+                    <span id="voidPinStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600">Memeriksa...</span>
+                </div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Kasir tidak dapat menghapus riwayat pembayaran; pembatalan transaksi (Void) wajib disertai alasan dan PIN Kepala Keuangan/Admin.</p>
+            </div>
+            <button type="button" id="btnConfigureVoidPin" onclick="configureVoidPinModal()" class="hidden px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 font-semibold">Atur / Ubah PIN Void</button>
+        </div>
+
+        <!-- Riwayat Shift Kasir & Tutup Kas -->
+        <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs overflow-hidden">
+            <div class="p-4 border-b border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Riwayat Shift Kasir &amp; Tutup Kas (Closing Drawer)</h2>
+                    <p class="text-[11px] text-zinc-500">Audit kecocokan kas sistem dengan uang fisik di laci loket</p>
+                </div>
+                <button type="button" onclick="loadShiftHistory()" class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-semibold">Muat Ulang</button>
+            </div>
+            <div class="overflow-x-auto max-h-64">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                        <tr>
+                            <th class="px-3 py-2">No. Shift &amp; Kasir</th>
+                            <th class="px-3 py-2">Waktu Buka / Tutup</th>
+                            <th class="px-3 py-2 text-right">Kas Sistem</th>
+                            <th class="px-3 py-2 text-right">Uang Fisik</th>
+                            <th class="px-3 py-2 text-right">Selisih</th>
+                            <th class="px-3 py-2 text-center">Status</th>
+                            <th class="px-3 py-2 text-right">Laporan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="shiftHistoryBody" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+                </table>
             </div>
         </div>
 
@@ -357,7 +577,7 @@
                 <table class="w-full text-left text-xs">
                     <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
                         <tr>
-                            <th class="px-3 py-2.5">No. Kwitansi &amp; Waktu</th>
+                            <th class="px-3 py-2.5">No. Kwitansi &amp; Kasir</th>
                             <th class="px-3 py-2.5">Siswa</th>
                             <th class="px-3 py-2.5 text-right">Total</th>
                             <th class="px-3 py-2.5">Metode</th>
@@ -407,7 +627,7 @@
             <div class="p-4 border-b border-zinc-200/80 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Log Aktivitas Operator</h2>
-                    <p class="text-[11px] text-zinc-500">Rekam jejak seluruh aksi admin/bendahara beserta waktu dan alamat IP</p>
+                    <p class="text-[11px] text-zinc-500">Rekam jejak seluruh aksi admin/bendahara/kasir beserta waktu dan alamat IP</p>
                 </div>
                 <input type="text" id="actlog-q" aria-label="Cari Log Aktivitas" onkeyup="loadFinanceActivityLogs()" placeholder="Cari aksi / user..." class="w-48 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
             </div>
@@ -430,24 +650,14 @@
     <!-- TAB 3: TARIF PER TAHUN AJARAN & BEASISWA -->
     <section id="fin-sec-tariffs" class="fin-sec hidden space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- Master Jenis Tagihan -->
+            <!-- Daftar Ringkas Master Jenis Biaya -->
             <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-3">
-                <h2 class="text-sm font-bold">Jenis Tagihan &amp; Aturan Cicilan</h2>
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                    <input type="text" id="ft-name" aria-label="Nama Jenis Tagihan" placeholder="Nama (mis. Uang UKK)" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5">
-                    <input type="number" id="ft-amount" aria-label="Nominal Default" placeholder="Nominal Default (Rp)" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5">
-                    <select id="ft-cycle" aria-label="Siklus Tagihan" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5">
-                        <option value="monthly">Rutin Bulanan (SPP)</option>
-                        <option value="event">Event / Insidental</option>
-                        <option value="annual">Tahunan</option>
-                    </select>
-                    <input type="number" id="ft-min-inst" aria-label="Minimal Cicilan" placeholder="Min. Cicilan (opsional)" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5">
-                </div>
                 <div class="flex items-center justify-between">
-                    <label class="flex items-center gap-1.5 text-xs"><input type="checkbox" id="ft-partial"> <span>Izinkan Pembayaran Parsial (Cicilan)</span></label>
-                    <button type="button" onclick="createFeeType()" class="px-3.5 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">+ Tambah Jenis</button>
+                    <h2 class="text-sm font-bold">Ringkasan Jenis Biaya</h2>
+                    <button type="button" onclick="switchFinanceTab('master')" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:underline">Kelola di Master Tagihan →</button>
                 </div>
-                <div id="feeTypesList" class="flex flex-wrap gap-1.5 pt-2"></div>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400">Daftar jenis biaya yang tersedia sebagai dasar penetapan tarif per tingkat &amp; Tahun Ajaran.</p>
+                <div id="feeTypesList" class="flex flex-wrap gap-1.5 pt-1"></div>
             </div>
 
             <!-- Tarif per Tahun Ajaran -->
@@ -455,7 +665,7 @@
                 <h2 class="text-sm font-bold">Tarif per Tahun Ajaran &amp; Tingkat</h2>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <select id="tr-fee-type" aria-label="Jenis Tagihan Tarif" class="col-span-2 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5"></select>
-                    <input type="text" id="tr-ay" aria-label="Tahun Ajaran Tarif" value="2026/2027" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5">
+                    <select id="tr-ay" aria-label="Tahun Ajaran Tarif" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5"></select>
                     <select id="tr-grade" aria-label="Tingkat Kelas" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5">
                         <option value="ALL">Semua Tingkat</option>
                         <option value="X">Kelas X</option>
@@ -497,7 +707,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-sm font-bold">Kartu Kontrol SPP 12 Bulan (Juli – Juni)</h2>
                 <div class="flex flex-wrap gap-2">
-                    <input type="text" id="spp-card-ay" aria-label="Tahun Ajaran Kartu SPP" value="2026/2027" class="w-28 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                    <select id="spp-card-ay" aria-label="Tahun Ajaran Kartu SPP" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs"></select>
                     <select id="spp-card-class" aria-label="Kelas Kartu SPP" onchange="loadSPPControlCard()" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs"></select>
                     <button type="button" onclick="loadSPPControlCard()" class="px-3 py-1.5 bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 rounded-lg text-xs font-semibold">Tampilkan</button>
                 </div>
@@ -685,6 +895,10 @@
 </div>
 
 <script>
+    function escHtml(v) {
+        return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     function switchFinanceTab(tab) {
         document.querySelectorAll('.fin-sec').forEach(el => el.classList.add('hidden'));
         const sec = document.getElementById('fin-sec-' + tab);
@@ -698,7 +912,11 @@
             activeBtn.className = 'fin-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs transition-all whitespace-nowrap flex-shrink-0';
         }
         if (tab === 'dashboard') loadFinanceDashboard();
-        if (tab === 'history') { loadTransactions(); loadAccountingLedger(); loadFinanceActivityLogs(); }
+        if (tab === 'checkout') {
+            loadCashierShiftStatus();
+            setTimeout(() => document.getElementById('co-student-search')?.focus(), 50);
+        }
+        if (tab === 'history') { loadVoidPinStatus(); loadShiftHistory(); loadTransactions(); loadAccountingLedger(); loadFinanceActivityLogs(); }
         if (tab === 'tariffs') { loadFeeTariffs(); loadStudentDiscounts(); }
         if (tab === 'savings') loadSavingsAccounts();
         if (tab === 'coa-rab') { loadCOAAccounts(); loadDepartmentBudgets(); }
@@ -716,46 +934,148 @@
         if (e.target && e.target.classList && e.target.classList.contains('rupiah-input')) {
             e.target.value = formatRupiahStr(e.target.value);
             if (e.target.classList.contains('co-amt')) recalcCashierTotal();
+            if (e.target.id === 'co-cash-received') recalcCashierChange();
         }
     });
 
     async function initFinancePage() {
         const urlTab = new URLSearchParams(window.location.search).get('tab') || 'dashboard';
+        await Promise.all([loadFinanceClassesAndStudents(), loadFeeTypes(), loadInvoices(), loadCashierShiftStatus(), loadVoidPinStatus()]);
         switchFinanceTab(urlTab);
-        await Promise.all([loadFinanceClassesAndStudents(), loadFeeTypes(), loadInvoices()]);
+    }
+
+    let classesCache = [];
+    let studentsCache = [];
+    let feeTypesCache = [];
+    let genPreviewData = [];
+    let posStudentData = null;
+    let posInvoicesData = [];
+    let currentCashierShift = null;
+
+    function extractClassGradeJS(name) {
+        const u = String(name || '').trim().toUpperCase();
+        if (u.startsWith('XII')) return 'XII';
+        if (u.startsWith('XI')) return 'XI';
+        if (u.startsWith('X')) return 'X';
+        return 'ALL';
+    }
+
+    function onGenerateGradeChange() {
+        const grade = document.getElementById('gen-grade')?.value || 'ALL';
+        const filtered = grade === 'ALL' ? classesCache : classesCache.filter(c => extractClassGradeJS(c.name) === grade);
+        const labelAll = grade === 'ALL' ? 'Semua Kelas (Semua Tingkat)' : `Semua Kelas Tingkat ${grade}`;
+        const opts = `<option value="ALL">${labelAll}</option>` + filtered.map(c => `<option value="${c.id}">${escHtml(c.name)}</option>`).join('');
+        const sel = document.getElementById('gen-class-id');
+        if (sel) sel.innerHTML = opts;
+        document.getElementById('genPreviewContainer')?.classList.add('hidden');
+        genPreviewData = [];
     }
 
     async function loadFinanceClassesAndStudents() {
-        const [cRes, sRes] = await Promise.all([fetch('/admin/classes/json'), fetch('/admin/finance/students')]);
+        const [cRes, sRes, ayRes] = await Promise.all([
+            fetch('/admin/classes/json'),
+            fetch('/admin/finance/students'),
+            fetch('/admin/academic-years')
+        ]);
         const cJson = await cRes.json();
         const sJson = await sRes.json();
+        const ayJson = ayRes.ok ? await ayRes.json() : { data: [] };
         const classes = Array.isArray(cJson) ? cJson : (cJson.data || []);
         const students = Array.isArray(sJson) ? sJson : (sJson.data || []);
-        const cOpts = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-        document.getElementById('gen-class-id').innerHTML = '<option value="">-- Pilih Kelas --</option>' + cOpts;
+        const ayRows = Array.isArray(ayJson) ? ayJson : (ayJson.data || []);
+        classesCache = classes;
+        studentsCache = students;
+
+        // Deduplicate academic year names preserving active year first
+        const ayNames = [];
+        let activeAYName = '';
+        ayRows.forEach(r => {
+            const nm = (r.name || '').trim();
+            if (nm && !ayNames.includes(nm)) ayNames.push(nm);
+            if (r.is_active && nm && !activeAYName) activeAYName = nm;
+        });
+        if (!ayNames.length) ayNames.push('2026/2027');
+        if (!activeAYName) activeAYName = ayNames[0];
+        const ayOpts = ayNames.map(n => `<option value="${escHtml(n)}" ${n === activeAYName ? 'selected' : ''}>${escHtml(n)}</option>`).join('');
+        ['gen-ay', 'tr-ay', 'spp-card-ay'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = ayOpts;
+        });
+        const invAyEl = document.getElementById('inv-filter-ay');
+        if (invAyEl) invAyEl.innerHTML = '<option value="">Semua TA</option>' + ayNames.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
+
+        const cOpts = classes.map(c => `<option value="${c.id}">${escHtml(c.name)}</option>`).join('');
+        onGenerateGradeChange();
         document.getElementById('inv-filter-class').innerHTML = '<option value="">Semua Kelas</option>' + cOpts;
         document.getElementById('spp-card-class').innerHTML = '<option value="">-- Pilih Kelas --</option>' + cOpts;
 
-        const sOpts = students.map(s => `<option value="${s.id}">${s.name} (${s.nis || '-'})</option>`).join('');
-        studentsCache = students;
+        const sOpts = students.map(s => `<option value="${s.id}">${escHtml(s.name)} (${escHtml(s.nis || '-')})</option>`).join('');
         document.getElementById('dc-student').innerHTML = '<option value="">-- Pilih Siswa --</option>' + sOpts;
         const savStu = document.getElementById('sav-student');
         if (savStu) savStu.innerHTML = '<option value="">-- Pilih Siswa --</option>' + sOpts;
     }
-    let studentsCache = [];
 
-    let feeTypesCache = [];
+    function getAcademicMonthsJS(ay) {
+        const parts = String(ay || '').split('/');
+        let y1 = parseInt(parts[0], 10);
+        if (!y1 || y1 < 2000) {
+            const now = new Date();
+            y1 = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+        }
+        const y2 = y1 + 1;
+        return [
+            { period: `${y1}-07`, label: `Jul ${y1}` }, { period: `${y1}-08`, label: `Agu ${y1}` },
+            { period: `${y1}-09`, label: `Sep ${y1}` }, { period: `${y1}-10`, label: `Okt ${y1}` },
+            { period: `${y1}-11`, label: `Nov ${y1}` }, { period: `${y1}-12`, label: `Des ${y1}` },
+            { period: `${y2}-01`, label: `Jan ${y2}` }, { period: `${y2}-02`, label: `Feb ${y2}` },
+            { period: `${y2}-03`, label: `Mar ${y2}` }, { period: `${y2}-04`, label: `Apr ${y2}` },
+            { period: `${y2}-05`, label: `Mei ${y2}` }, { period: `${y2}-06`, label: `Jun ${y2}` },
+        ];
+    }
+
+    function renderGeneratePeriodPicker() {
+        const ftID = parseInt(document.getElementById('gen-fee-type')?.value || '0', 10);
+        const ft = feeTypesCache.find(x => x.id === ftID);
+        const monthlyBox = document.getElementById('gen-monthly-box');
+        const eventBox = document.getElementById('gen-event-box');
+        const grid = document.getElementById('gen-months-grid');
+        if (!monthlyBox || !eventBox || !grid) return;
+
+        const isMonthly = ft && (ft.is_monthly || ft.billing_cycle === 'monthly');
+        if (isMonthly) {
+            monthlyBox.classList.remove('hidden');
+            eventBox.classList.add('hidden');
+            const months = getAcademicMonthsJS(document.getElementById('gen-ay')?.value);
+            grid.innerHTML = months.map(m => `
+                <label class="flex items-center gap-2 px-2.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer hover:border-zinc-400">
+                    <input type="checkbox" class="gen-month-chk" value="${m.period}" checked>
+                    <span class="font-semibold text-zinc-800 dark:text-zinc-200">${m.label}</span>
+                </label>`).join('');
+        } else {
+            monthlyBox.classList.add('hidden');
+            eventBox.classList.remove('hidden');
+        }
+        document.getElementById('genPreviewContainer')?.classList.add('hidden');
+        genPreviewData = [];
+    }
+
+    function toggleAllGenMonths(checked) {
+        document.querySelectorAll('.gen-month-chk').forEach(ch => { ch.checked = checked; });
+    }
+
     async function loadFeeTypes() {
         const res = await fetch('/admin/finance/fee-types');
         const json = await res.json();
         const rows = json.data || [];
         feeTypesCache = rows;
         const mBody = document.getElementById('masterFeeTypesBody');
+        const cycleLabel = c => c === 'monthly' ? 'Rutin / Bulanan (12 Bln)' : (c === 'event' ? 'Sekali Bayar / Insidental' : c);
         if (mBody) {
             mBody.innerHTML = rows.length ? rows.map(f => `
                 <tr>
-                    <td class="px-4 py-2.5 font-semibold text-zinc-900 dark:text-zinc-100">${f.name}</td>
-                    <td class="px-4 py-2.5 uppercase text-[11px] text-zinc-500">${f.billing_cycle}</td>
+                    <td class="px-4 py-2.5 font-mono text-[11px] font-bold text-zinc-700 dark:text-zinc-300">${escHtml(f.code || '-')}</td>
+                    <td class="px-4 py-2.5 font-semibold text-zinc-900 dark:text-zinc-100">${escHtml(f.name)}</td>
+                    <td class="px-4 py-2.5 text-[11px] text-zinc-500">${cycleLabel(f.billing_cycle)}</td>
                     <td class="px-4 py-2.5 text-right font-mono">Rp ${Number(f.default_amount).toLocaleString('id-ID')}</td>
                     <td class="px-4 py-2.5 text-center">${f.allow_partial ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Ya</span>' : '<span class="text-zinc-400">Tidak</span>'}</td>
                     <td class="px-4 py-2.5 text-right font-mono">Rp ${Number(f.min_installment || 0).toLocaleString('id-ID')}</td>
@@ -763,50 +1083,60 @@
                         <button type="button" onclick="editMasterFeeType(${f.id})" class="px-2.5 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[11px]">Edit</button>
                         <button type="button" onclick="deleteMasterFeeType(${f.id})" class="px-2.5 py-1 rounded bg-rose-600 text-white text-[11px]">Hapus</button>
                     </td>
-                </tr>`).join('') : '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Belum ada master tagihan.</td></tr>';
+                </tr>`).join('') : '<tr><td colspan="7" class="px-4 py-8 text-center text-zinc-400">Belum ada master tagihan.</td></tr>';
         }
-        document.getElementById('feeTypesList').innerHTML = rows.map(f => `
-            <span class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-xs">
-                ${f.name} · <b>Rp ${Number(f.default_amount).toLocaleString('id-ID')}</b> ${f.allow_partial ? '<span class="text-emerald-600">(Cicil)</span>' : ''}
-            </span>`).join('');
-        const opts = '<option value="">-- Pilih Jenis --</option>' + rows.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+        const ftList = document.getElementById('feeTypesList');
+        if (ftList) {
+            ftList.innerHTML = rows.map(f => `
+                <span class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-xs">
+                    <b class="font-mono">[${escHtml(f.code || '-')}]</b> ${escHtml(f.name)} · <b>Rp ${Number(f.default_amount).toLocaleString('id-ID')}</b> ${f.allow_partial ? '<span class="text-emerald-600">(Cicil)</span>' : ''}
+                </span>`).join('');
+        }
+        const opts = '<option value="">-- Pilih Jenis --</option>' + rows.map(f => `<option value="${f.id}">${f.code ? '[' + escHtml(f.code) + '] ' : ''}${escHtml(f.name)}</option>`).join('');
         document.getElementById('gen-fee-type').innerHTML = opts;
         document.getElementById('tr-fee-type').innerHTML = opts;
         document.getElementById('dc-fee-type').innerHTML = opts;
+        renderGeneratePeriodPicker();
     }
 
     function editMasterFeeType(id) {
         const f = feeTypesCache.find(x => x.id === id);
         if (!f) return;
         document.getElementById('m-ft-id').value = f.id;
+        document.getElementById('m-ft-code').value = f.code || '';
         document.getElementById('m-ft-name').value = f.name;
         document.getElementById('m-ft-cycle').value = f.billing_cycle || 'monthly';
-        document.getElementById('m-ft-amount').value = f.default_amount;
-        document.getElementById('m-ft-min').value = f.min_installment || 0;
+        document.getElementById('m-ft-amount').value = formatRupiahStr(f.default_amount);
+        document.getElementById('m-ft-min').value = formatRupiahStr(f.min_installment || 0);
         document.getElementById('m-ft-partial').checked = !!f.allow_partial;
-        document.getElementById('master-ft-title').textContent = 'Edit Master Tagihan';
+        document.getElementById('master-ft-title').textContent = 'Edit Master Jenis Biaya';
         document.getElementById('master-ft-cancel').classList.remove('hidden');
     }
 
     function resetMasterFeeTypeForm() {
         document.getElementById('m-ft-id').value = '';
+        document.getElementById('m-ft-code').value = '';
         document.getElementById('m-ft-name').value = '';
         document.getElementById('m-ft-amount').value = '';
         document.getElementById('m-ft-min').value = '0';
         document.getElementById('m-ft-partial').checked = false;
-        document.getElementById('master-ft-title').textContent = 'Tambah Master Nama Tagihan';
+        document.getElementById('master-ft-title').textContent = 'Setup Master Jenis Biaya & Sifat Tagihan';
         document.getElementById('master-ft-cancel').classList.add('hidden');
     }
 
     async function saveMasterFeeType() {
         const id = document.getElementById('m-ft-id').value;
+        const cycle = document.getElementById('m-ft-cycle').value;
         const payload = {
+            code: document.getElementById('m-ft-code').value.trim().toUpperCase(),
             name: document.getElementById('m-ft-name').value.trim(),
-            billing_cycle: document.getElementById('m-ft-cycle').value,
+            billing_cycle: cycle,
+            is_monthly: cycle === 'monthly',
             default_amount: parseRupiahVal(document.getElementById('m-ft-amount').value),
             min_installment: parseRupiahVal(document.getElementById('m-ft-min').value),
             allow_partial: document.getElementById('m-ft-partial').checked
         };
+        if (!payload.code) return Swal.fire('Perhatian', 'Kode tagihan (unik) wajib diisi', 'warning');
         if (!payload.name) return Swal.fire('Perhatian', 'Nama tagihan wajib diisi', 'warning');
         const url = id ? `/admin/finance/fee-types/${id}` : '/admin/finance/fee-types';
         const method = id ? 'PUT' : 'POST';
@@ -825,23 +1155,10 @@
         else Swal.fire('Gagal', json.message || 'Tidak dapat dihapus', 'error');
     }
 
-    async function createFeeType() {
-        const payload = {
-            name: document.getElementById('ft-name').value.trim(),
-            default_amount: parseFloat(document.getElementById('ft-amount').value || '0'),
-            billing_cycle: document.getElementById('ft-cycle').value,
-            allow_partial: document.getElementById('ft-partial').checked,
-            min_installment: parseFloat(document.getElementById('ft-min-inst').value || '0')
-        };
-        if (!payload.name) return;
-        const res = await fetch('/admin/finance/fee-types', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        if (res.ok) { document.getElementById('ft-name').value = ''; loadFeeTypes(); }
-    }
-
     async function loadFeeTariffs() {
         const res = await fetch('/admin/finance/tariffs');
         const json = await res.json();
-        document.getElementById('tariffsList').innerHTML = (json.data || []).map(t => `<div class="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800"><span>${t.fee_type_name} · TA ${t.academic_year} · Kelas ${t.grade_level}</span><b>Rp ${Number(t.amount).toLocaleString('id-ID')}</b></div>`).join('');
+        document.getElementById('tariffsList').innerHTML = (json.data || []).map(t => `<div class="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800"><span>${escHtml(t.fee_type_name)} · TA ${escHtml(t.academic_year)} · Kelas ${escHtml(t.grade_level)}</span><b>Rp ${Number(t.amount).toLocaleString('id-ID')}</b></div>`).join('');
     }
 
     async function saveFeeTariff() {
@@ -860,7 +1177,7 @@
         const json = await res.json();
         document.getElementById('discountsList').innerHTML = (json.data || []).map(d => `
             <div class="flex justify-between items-center py-1 border-b border-zinc-100 dark:border-zinc-800">
-                <span><b>${d.student_name}</b> · ${d.fee_type_name} · ${d.discount_type === 'percent' ? d.discount_value + '%' : 'Rp ' + Number(d.discount_value).toLocaleString('id-ID')} (${d.reason || '-'})</span>
+                <span><b>${escHtml(d.student_name)}</b> · ${escHtml(d.fee_type_name)} · ${d.discount_type === 'percent' ? d.discount_value + '%' : 'Rp ' + Number(d.discount_value).toLocaleString('id-ID')} (${escHtml(d.reason || '-')})</span>
                 <button type="button" onclick="deleteDiscount(${d.id})" class="text-rose-600 font-semibold">Hapus</button>
             </div>`).join('');
     }
@@ -882,18 +1199,103 @@
         loadStudentDiscounts();
     }
 
-    async function generateClassInvoices() {
-        const payload = {
+    function buildGenerateBasePayload() {
+        const feeTypeID = parseInt(document.getElementById('gen-fee-type').value || '0', 10);
+        const ft = feeTypesCache.find(x => x.id === feeTypeID);
+        const isMonthly = ft && (ft.is_monthly || ft.billing_cycle === 'monthly');
+        const classSel = document.getElementById('gen-class-id').value;
+        const periods = isMonthly
+            ? Array.from(document.querySelectorAll('.gen-month-chk:checked')).map(ch => ch.value)
+            : [];
+        return {
             academic_year: document.getElementById('gen-ay').value.trim(),
-            class_id: parseInt(document.getElementById('gen-class-id').value || '0', 10),
-            fee_type_id: parseInt(document.getElementById('gen-fee-type').value || '0', 10),
-            period: document.getElementById('gen-period').value.trim(),
-            due_date: document.getElementById('gen-due-date').value
+            grade_level: document.getElementById('gen-grade').value,
+            class_id: classSel && classSel !== 'ALL' ? parseInt(classSel, 10) : 0,
+            fee_type_id: feeTypeID,
+            period: isMonthly ? '' : document.getElementById('gen-period').value.trim(),
+            periods,
+            all_12_months: false,
+            amount: parseRupiahVal(document.getElementById('gen-amount-override').value),
+            due_date: document.getElementById('gen-due-date').value,
+            due_day: parseInt(document.getElementById('gen-due-day')?.value || '10', 10)
         };
+    }
+
+    async function previewGenerateInvoices() {
+        const payload = buildGenerateBasePayload();
+        if (!payload.fee_type_id) return Swal.fire('Perhatian', 'Pilih jenis tagihan terlebih dahulu', 'warning');
+        if ((!payload.periods || !payload.periods.length) && !payload.period) {
+            return Swal.fire('Perhatian', 'Pilih minimal satu bulan atau isi kode periode tagihan', 'warning');
+        }
+        const res = await fetch('/admin/finance/invoices/preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!res.ok) return Swal.fire('Gagal Preview', json.message || 'Gagal memuat siswa target', 'error');
+
+        genPreviewData = json.students || [];
+        const box = document.getElementById('genPreviewContainer');
+        const tbody = document.getElementById('genPreviewBody');
+        box.classList.remove('hidden');
+        document.getElementById('genPreviewTitle').textContent = `Preview ${json.fee_type?.name || ''} · TA ${json.academic_year} (${(json.periods || []).length} periode)`;
+        document.getElementById('genPreviewSummary').textContent = `Ditemukan ${genPreviewData.length} siswa aktif. Anda dapat menyesuaikan nominal atau mengecualikan siswa tertentu sebelum klik "Terbitkan Tagihan".`;
+
+        tbody.innerHTML = genPreviewData.length ? genPreviewData.map((s, idx) => `
+            <tr class="gen-prev-row" data-student-id="${s.student_id}">
+                <td class="px-3 py-2 text-center">
+                    <input type="checkbox" class="gen-prev-inc" ${s.include ? 'checked' : ''} onchange="genPreviewData[${idx}].include = this.checked">
+                </td>
+                <td class="px-3 py-2">
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">${escHtml(s.name)}</div>
+                    <div class="text-[10px] font-mono text-zinc-400">${escHtml(s.nis || '-')} · ${escHtml(s.class_name || '-')}</div>
+                </td>
+                <td class="px-3 py-2 text-center">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${s.new_periods_count > 0 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800'}">${s.new_periods_count} baru</span>
+                    ${s.existing_periods_count > 0 ? `<div class="text-[10px] text-zinc-400">${s.existing_periods_count} sdh ada</div>` : ''}
+                </td>
+                <td class="px-3 py-2 text-right font-mono text-zinc-500">Rp ${Number(s.gross_amount).toLocaleString('id-ID')}</td>
+                <td class="px-3 py-2 text-right">
+                    <input type="text" inputmode="numeric" class="gen-prev-amt rupiah-input w-32 text-right font-mono bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-2 py-1"
+                        value="${formatRupiahStr(s.net_amount)}" oninput="genPreviewData[${idx}].net_amount = parseRupiahVal(this.value)">
+                </td>
+                <td class="px-3 py-2">
+                    <input type="text" class="gen-prev-reason w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-2 py-1"
+                        value="${escHtml(s.discount_reason || '')}" placeholder="Keterangan potongan (opsional)" oninput="genPreviewData[${idx}].discount_reason = this.value">
+                </td>
+            </tr>`).join('') : '<tr><td colspan="6" class="px-4 py-6 text-center text-zinc-400">Tidak ada siswa aktif pada filter ini.</td></tr>';
+    }
+
+    function toggleAllPreviewStudents(checked) {
+        document.querySelectorAll('.gen-prev-inc').forEach((chk, idx) => {
+            chk.checked = checked;
+            if (genPreviewData[idx]) genPreviewData[idx].include = checked;
+        });
+    }
+
+    async function generateClassInvoices() {
+        const payload = buildGenerateBasePayload();
+        if (!payload.fee_type_id) return Swal.fire('Perhatian', 'Pilih jenis tagihan terlebih dahulu', 'warning');
+        if ((!payload.periods || !payload.periods.length) && !payload.period) {
+            return Swal.fire('Perhatian', 'Pilih minimal satu bulan atau isi kode periode tagihan', 'warning');
+        }
+        if (genPreviewData.length > 0) {
+            payload.student_overrides = Array.from(document.querySelectorAll('.gen-prev-row')).map(tr => ({
+                student_id: parseInt(tr.dataset.studentId, 10),
+                include: !!tr.querySelector('.gen-prev-inc')?.checked,
+                net_amount: parseRupiahVal(tr.querySelector('.gen-prev-amt')?.value),
+                reason: tr.querySelector('.gen-prev-reason')?.value.trim() || ''
+            }));
+        }
         const res = await fetch('/admin/finance/invoices/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         const json = await res.json();
-        Swal.fire(res.ok ? 'Berhasil' : 'Gagal', json.message || '', res.ok ? 'success' : 'error');
-        if (res.ok) loadInvoices();
+        Swal.fire(res.ok ? 'Tagihan Diterbitkan' : 'Gagal', json.message || '', res.ok ? 'success' : 'error');
+        if (res.ok) {
+            document.getElementById('genPreviewContainer')?.classList.add('hidden');
+            genPreviewData = [];
+            loadInvoices();
+        }
     }
 
     async function loadInvoices() {
@@ -913,140 +1315,626 @@
         tbody.innerHTML = rows.length ? rows.map(inv => {
             const badge = inv.status === 'paid' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : (inv.status === 'partial' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300');
             return `<tr>
-                <td class="px-3 py-2.5 font-mono text-[11px]">${inv.invoice_no || '-'}</td>
-                <td class="px-3 py-2.5 font-semibold"><a href="/admin/finance/student/${inv.student_id}" class="hover:underline text-zinc-900 dark:text-zinc-100">${inv.student_name}</a><div class="text-[10px] text-zinc-400">${inv.class_name || '-'} · TA ${inv.academic_year}</div></td>
-                <td class="px-3 py-2.5">${inv.fee_type_name} (${inv.period})${inv.discount_amount > 0 ? `<div class="text-[10px] text-emerald-600">Diskon: Rp ${Number(inv.discount_amount).toLocaleString('id-ID')}</div>` : ''}</td>
+                <td class="px-3 py-2.5 font-mono text-[11px]">${escHtml(inv.invoice_no || '-')}</td>
+                <td class="px-3 py-2.5 font-semibold"><a href="/admin/finance/student/${inv.student_id}" class="hover:underline text-zinc-900 dark:text-zinc-100">${escHtml(inv.student_name)}</a><div class="text-[10px] text-zinc-400">${escHtml(inv.class_name || '-')} · TA ${escHtml(inv.academic_year)}</div></td>
+                <td class="px-3 py-2.5">${escHtml(inv.fee_type_name)} (${escHtml(inv.period)})${inv.discount_amount > 0 ? `<div class="text-[10px] text-emerald-600">Potongan: Rp ${Number(inv.discount_amount).toLocaleString('id-ID')} ${inv.discount_reason ? '(' + escHtml(inv.discount_reason) + ')' : ''}</div>` : ''}</td>
                 <td class="px-3 py-2.5 text-right font-mono">Rp ${Number(inv.amount).toLocaleString('id-ID')}</td>
                 <td class="px-3 py-2.5 text-right font-mono">Rp ${Number(inv.paid_amount).toLocaleString('id-ID')}</td>
-                <td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badge}">${inv.status}</span></td>
+                <td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badge}">${escHtml(inv.status)}</span></td>
                 <td class="px-3 py-2.5 text-right">${inv.status !== 'paid' ? `<button type="button" onclick="remindWA(${inv.id})" class="px-2.5 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[11px]">WA</button>` : ''}</td>
             </tr>`;
         }).join('') : '<tr><td colspan="7" class="px-4 py-8 text-center text-zinc-400">Tidak ada tagihan.</td></tr>';
     }
 
+    // === KASIR POS: SHIFT & TUTUP KAS ===
+    async function loadCashierShiftStatus() {
+        try {
+            const res = await fetch('/admin/finance/cashier/shift/current');
+            const json = await res.json();
+            if (!res.ok) return;
+            currentCashierShift = json.has_open ? json.shift : null;
+            const pill = document.getElementById('shiftStatusPill');
+            const inline = document.getElementById('shiftMetricsInline');
+            const btnOpen = document.getElementById('btnOpenShift');
+            const btnClose = document.getElementById('btnCloseShift');
+            const btnSubmit = document.getElementById('btnSubmitCheckout');
+
+            if (currentCashierShift) {
+                pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+                pill.textContent = `SHIFT AKTIF: ${currentCashierShift.shift_no}`;
+                inline.innerHTML = `
+                    <span>Kasir: <b>${escHtml(currentCashierShift.cashier_name)}</b></span>
+                    <span>Modal: <b class="font-mono">Rp ${Number(currentCashierShift.opening_cash).toLocaleString('id-ID')}</b></span>
+                    <span>Tunai Masuk: <b class="font-mono text-emerald-600">Rp ${Number(currentCashierShift.total_cash_in).toLocaleString('id-ID')}</b></span>
+                    <span>Estimasi Laci: <b class="font-mono text-zinc-900 dark:text-zinc-100">Rp ${Number(currentCashierShift.expected_cash).toLocaleString('id-ID')}</b></span>`;
+                btnOpen?.classList.add('hidden');
+                btnClose?.classList.remove('hidden');
+                if (btnSubmit) btnSubmit.disabled = false;
+            } else {
+                pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300';
+                pill.textContent = 'KASIR BELUM DIBUKA';
+                const lastInfo = json.last_shift ? `Shift terakhir (${json.last_shift.shift_no}) sudah ditutup pada ${json.last_shift.closed_at || '-'}` : 'Silakan buka shift kasir sebelum memproses pembayaran.';
+                inline.innerHTML = `<span class="text-amber-700 dark:text-amber-300 font-medium">${escHtml(lastInfo)}</span>`;
+                btnOpen?.classList.remove('hidden');
+                btnClose?.classList.add('hidden');
+                if (btnSubmit) btnSubmit.disabled = false;
+            }
+        } catch (_) {}
+    }
+
+    async function openCashierShiftModal() {
+        const { value: form } = await Swal.fire({
+            title: 'Buka Kasir (Mulai Shift)',
+            html: `
+                <div class="text-left text-xs space-y-3">
+                    <div>
+                        <label class="block font-semibold text-zinc-600 mb-1">Modal Awal Laci Kas (Rp)</label>
+                        <input id="swal-open-cash" type="text" inputmode="numeric" value="0" class="swal2-input !m-0 !w-full !text-sm font-mono rupiah-input">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-zinc-600 mb-1">Catatan Pembukaan (Opsional)</label>
+                        <input id="swal-open-note" type="text" placeholder="Shift pagi / loket 1" class="swal2-input !m-0 !w-full !text-xs">
+                    </div>
+                </div>`,
+            showCancelButton: true,
+            confirmButtonText: 'Buka Shift Kasir',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#059669',
+            preConfirm: () => ({
+                opening_cash: parseRupiahVal(document.getElementById('swal-open-cash')?.value || '0'),
+                notes: document.getElementById('swal-open-note')?.value.trim() || ''
+            })
+        });
+        if (!form) return;
+        const res = await fetch('/admin/finance/cashier/shift/open', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(form)
+        });
+        const json = await res.json();
+        if (res.ok) {
+            await loadCashierShiftStatus();
+            Swal.fire('Kasir Dibuka', json.message || 'Shift aktif siap menerima pembayaran.', 'success');
+        } else {
+            Swal.fire('Gagal', json.message || 'Tidak dapat membuka shift kasir.', 'error');
+        }
+    }
+
+    async function closeCashierShiftModal() {
+        await loadCashierShiftStatus();
+        if (!currentCashierShift) return Swal.fire('Info', 'Tidak ada shift aktif.', 'info');
+        const exp = Number(currentCashierShift.expected_cash || 0);
+        const rp = v => 'Rp ' + Number(v || 0).toLocaleString('id-ID');
+
+        const { value: form } = await Swal.fire({
+            title: `Tutup Kas · ${currentCashierShift.shift_no}`,
+            html: `
+                <div class="text-left text-xs space-y-3">
+                    <div class="p-3 rounded-lg bg-zinc-100 text-zinc-800 space-y-1">
+                        <div class="flex justify-between"><span>Modal Awal Laci</span><b class="font-mono">${rp(currentCashierShift.opening_cash)}</b></div>
+                        <div class="flex justify-between"><span>Penerimaan Tunai POS (${currentCashierShift.tx_count} trx)</span><b class="font-mono text-emerald-700">+ ${rp(currentCashierShift.total_cash_in)}</b></div>
+                        <div class="flex justify-between border-t border-zinc-300 pt-1 mt-1"><span><b>Total Kas Sistem (Laci)</b></span><b class="font-mono text-sm">${rp(exp)}</b></div>
+                        <div class="flex justify-between text-[11px] text-zinc-500 pt-1"><span>Non-Tunai (Transfer + QRIS)</span><span class="font-mono">${rp((currentCashierShift.total_transfer_in || 0) + (currentCashierShift.total_qris_in || 0))}</span></div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-zinc-700 mb-1">Total Uang Fisik di Laci (Rp) *</label>
+                        <input id="swal-actual-cash" type="text" inputmode="numeric" value="${formatRupiahStr(exp)}" class="swal2-input !m-0 !w-full !text-sm font-mono rupiah-input">
+                    </div>
+                    <div id="swal-shift-variance" class="text-right font-mono font-bold text-xs text-emerald-700">Selisih: Rp 0 (Pas)</div>
+                    <div>
+                        <label class="block font-semibold text-zinc-700 mb-1">Catatan Rekonsiliasi</label>
+                        <input id="swal-close-note" type="text" placeholder="Berita acara / penjelasan jika ada selisih..." class="swal2-input !m-0 !w-full !text-xs">
+                    </div>
+                </div>`,
+            didOpen: () => {
+                const inp = document.getElementById('swal-actual-cash');
+                const varEl = document.getElementById('swal-shift-variance');
+                const updateVar = () => {
+                    const act = parseRupiahVal(inp.value);
+                    const diff = act - exp;
+                    varEl.textContent = `Selisih: ${diff >= 0 ? '+' : '-'} ${rp(Math.abs(diff))} (${diff === 0 ? 'Pas' : (diff > 0 ? 'Lebih' : 'Kurang')})`;
+                    varEl.className = 'text-right font-mono font-bold text-xs ' + (diff === 0 ? 'text-emerald-700' : (diff > 0 ? 'text-sky-700' : 'text-rose-600'));
+                };
+                inp?.addEventListener('input', updateVar);
+            },
+            showCancelButton: true,
+            confirmButtonText: 'Kunci & Tutup Kas',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#e11d48',
+            preConfirm: () => ({
+                shift_id: currentCashierShift.id,
+                actual_cash: parseRupiahVal(document.getElementById('swal-actual-cash')?.value || '0'),
+                notes: document.getElementById('swal-close-note')?.value.trim() || ''
+            })
+        });
+        if (!form) return;
+
+        const res = await fetch('/admin/finance/cashier/shift/close', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(form)
+        });
+        const json = await res.json();
+        if (!res.ok) return Swal.fire('Gagal', json.message || 'Gagal menutup kas.', 'error');
+
+        await loadCashierShiftStatus();
+        loadShiftHistory();
+        const done = await Swal.fire({
+            title: 'Kas Ditutup & Dikunci',
+            text: json.message || 'Laporan shift kasir telah dikunci.',
+            icon: 'success',
+            showCancelButton: true,
+            confirmButtonText: 'Cetak Berita Acara Tutup Kas',
+            cancelButtonText: 'Tutup',
+            confirmButtonColor: '#18181b'
+        });
+        if (done.isConfirmed && json.shift?.id) {
+            window.open(`/admin/finance/cashier/shifts/${json.shift.id}/print`, '_blank');
+        }
+    }
+
+    async function loadShiftHistory() {
+        const tbody = document.getElementById('shiftHistoryBody');
+        if (!tbody) return;
+        const res = await fetch('/admin/finance/cashier/shifts');
+        const json = await res.json();
+        const rows = json.data || [];
+        const rp = v => 'Rp ' + Number(v || 0).toLocaleString('id-ID');
+        tbody.innerHTML = rows.length ? rows.map(s => {
+            const diff = Number(s.cash_variance || 0);
+            const diffCls = diff === 0 ? 'text-emerald-600' : (diff > 0 ? 'text-sky-600' : 'text-rose-600');
+            return `<tr>
+                <td class="px-3 py-2 font-mono font-semibold">${escHtml(s.shift_no)}<div class="text-[10px] font-sans text-zinc-500">${escHtml(s.cashier_name)}</div></td>
+                <td class="px-3 py-2 font-mono text-[10px]"><div>Buka: ${escHtml(s.opened_at || '-')}</div><div>Tutup: ${escHtml(s.closed_at || 'Aktif')}</div></td>
+                <td class="px-3 py-2 text-right font-mono">${rp(s.expected_cash)}</td>
+                <td class="px-3 py-2 text-right font-mono">${s.status === 'closed' ? rp(s.actual_cash) : '-'}</td>
+                <td class="px-3 py-2 text-right font-mono font-bold ${diffCls}">${s.status === 'closed' ? ((diff >= 0 ? '+' : '-') + ' ' + rp(Math.abs(diff))) : '-'}</td>
+                <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${s.status === 'open' ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}">${escHtml(s.status)}</span></td>
+                <td class="px-3 py-2 text-right"><a href="/admin/finance/cashier/shifts/${s.id}/print" target="_blank" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[11px]">Cetak</a></td>
+            </tr>`;
+        }).join('') : '<tr><td colspan="7" class="px-3 py-6 text-center text-zinc-400">Belum ada riwayat shift kasir.</td></tr>';
+    }
+
+    // === KASIR POS: PENCARIAN SISWA & QR/BARCODE ===
     function filterCashierStudents() {
         const q = (document.getElementById('co-student-search')?.value || '').trim().toLowerCase();
         const dd = document.getElementById('coStudentDropdown');
         if (!dd) return;
         const matches = (studentsCache || []).filter(s =>
-            !q || (s.name || '').toLowerCase().includes(q) || (s.nis || '').toLowerCase().includes(q) || (s.class_name || '').toLowerCase().includes(q)
+            !q ||
+            (s.name || '').toLowerCase().includes(q) ||
+            (s.nis || '').toLowerCase().includes(q) ||
+            (s.nisn || '').toLowerCase().includes(q) ||
+            (s.rfid_uid || '').toLowerCase().includes(q) ||
+            (s.class_name || '').toLowerCase().includes(q)
         ).slice(0, 20);
         dd.innerHTML = matches.length ? matches.map(s => `
-            <button type="button" onclick="selectCashierStudent(${s.id}, '${(s.name || '').replace(/'/g, '')}', '${s.nis || ''}', '${s.class_name || ''}')"
-                class="w-full text-left px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-between">
-                <span class="font-semibold text-zinc-900 dark:text-zinc-100">${s.name}</span>
-                <span class="text-[10px] font-mono text-zinc-500">${s.nis || '-'} · ${s.class_name || '-'}</span>
+            <button type="button" onclick="selectCashierStudent(${s.id})"
+                class="w-full text-left px-3 py-2.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-between gap-2">
+                <div>
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">${escHtml(s.name)}</div>
+                    <div class="text-[10px] text-zinc-400">${escHtml(s.class_name || '-')}</div>
+                </div>
+                <span class="text-[10px] font-mono text-zinc-500">NIS ${escHtml(s.nis || '-')} ${s.nisn ? '· NISN ' + escHtml(s.nisn) : ''}</span>
             </button>`).join('') : '<div class="px-3 py-2 text-zinc-400">Siswa tidak ditemukan.</div>';
         dd.classList.remove('hidden');
     }
 
-    function selectCashierStudent(id, name, nis, className) {
+    async function handleCashierSearchKey(e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const raw = (document.getElementById('co-student-search')?.value || '').trim();
+        if (!raw) return;
+        const res = await fetch('/admin/finance/students?q=' + encodeURIComponent(raw));
+        const json = await res.json();
+        const matches = json.data || [];
+        if (matches.length === 1) {
+            selectCashierStudent(matches[0].id);
+            return;
+        }
+        const qLow = raw.toLowerCase();
+        const exact = matches.find(s =>
+            (s.nis || '').toLowerCase() === qLow ||
+            (s.nisn || '').toLowerCase() === qLow ||
+            (s.rfid_uid || '').toLowerCase() === qLow
+        );
+        if (exact) selectCashierStudent(exact.id);
+        else if (matches.length > 0) filterCashierStudents();
+    }
+
+    function selectCashierStudent(id) {
+        const s = studentsCache.find(x => x.id === id);
         document.getElementById('co-student').value = id;
-        document.getElementById('co-student-search').value = `${name} (${nis || '-'})`;
+        if (s) {
+            document.getElementById('co-student-search').value = `${s.name} (${s.nis || '-'})`;
+        }
         document.getElementById('coStudentDropdown').classList.add('hidden');
         document.getElementById('coSelectedStudentBar').classList.remove('hidden');
         document.getElementById('coSelectedStudentBar').classList.add('flex');
-        document.getElementById('coSelectedStudentInfo').innerHTML = `${name} <span class="font-mono text-zinc-500">(${nis || '-'} · ${className || '-'})</span>`;
         loadStudentCheckoutInvoices();
+    }
+
+    function resetCashierPOS(focusSearch) {
+        document.getElementById('co-student').value = '';
+        document.getElementById('co-student-search').value = '';
+        document.getElementById('co-inv-search').value = '';
+        document.getElementById('co-note').value = '';
+        document.getElementById('co-cash-received').value = '';
+        document.getElementById('coStudentDropdown').classList.add('hidden');
+        document.getElementById('coSelectedStudentBar').classList.add('hidden');
+        document.getElementById('coSelectedStudentBar').classList.remove('flex');
+        posStudentData = null;
+        posInvoicesData = [];
+        document.getElementById('coPosItemsContainer').innerHTML = '<div class="py-10 text-center text-xs text-zinc-400">Cari &amp; pilih siswa di atas untuk menampilkan tagihan SPP (Grid 12 Bulan) dan biaya insidental.</div>';
+        recalcCashierTotal();
+        if (focusSearch) {
+            setTimeout(() => document.getElementById('co-student-search')?.focus(), 40);
+        }
     }
 
     function filterCashierInvoicesTable() {
         const q = (document.getElementById('co-inv-search')?.value || '').trim().toLowerCase();
-        document.querySelectorAll('.co-row').forEach(tr => {
-            tr.classList.toggle('hidden', q !== '' && !tr.textContent.toLowerCase().includes(q));
+        document.querySelectorAll('.co-pos-item').forEach(el => {
+            el.classList.toggle('hidden', q !== '' && !(el.dataset.search || '').toLowerCase().includes(q));
         });
     }
 
-    function recalcCashierTotal() {
-        let sum = 0;
-        document.querySelectorAll('.co-row').forEach(tr => {
-            if (tr.querySelector('.co-chk')?.checked) {
-                sum += parseRupiahVal(tr.querySelector('.co-amt')?.value);
+    function setCashierMethod(method) {
+        document.getElementById('co-method').value = method;
+        document.querySelectorAll('.co-method-btn').forEach(btn => {
+            const active = btn.dataset.coMethod === method;
+            btn.className = 'co-method-btn px-3 py-2 rounded-lg border text-xs font-semibold ' +
+                (active ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-50 dark:text-zinc-900 dark:border-zinc-50' : 'border-zinc-200 dark:border-zinc-700');
+        });
+        const cashSec = document.getElementById('coCashSection');
+        if (cashSec) cashSec.classList.toggle('hidden', method !== 'cash');
+        recalcCashierChange();
+    }
+
+    function getCheckedCashierItems() {
+        const items = [];
+        document.querySelectorAll('.co-chk:checked').forEach(chk => {
+            const invID = parseInt(chk.dataset.invId, 10);
+            const amtEl = document.querySelector(`.co-amt[data-inv-id="${invID}"]`);
+            const amount = amtEl ? parseRupiahVal(amtEl.value) : parseFloat(chk.dataset.rem || '0');
+            items.push({
+                invoice_id: invID,
+                name: chk.dataset.name || 'Tagihan',
+                amount
+            });
+        });
+        return items;
+    }
+
+    function setCashExact() {
+        const total = getCheckedCashierItems().reduce((a, b) => a + b.amount, 0);
+        document.getElementById('co-cash-received').value = formatRupiahStr(Math.round(total));
+        recalcCashierChange();
+    }
+
+    function setCashQuick(val) {
+        document.getElementById('co-cash-received').value = formatRupiahStr(val);
+        recalcCashierChange();
+    }
+
+    function recalcCashierChange() {
+        const method = document.getElementById('co-method')?.value || 'cash';
+        const disp = document.getElementById('coChangeDisplay');
+        if (!disp || method !== 'cash') return;
+        const total = getCheckedCashierItems().reduce((a, b) => a + b.amount, 0);
+        const raw = document.getElementById('co-cash-received')?.value || '';
+        const received = parseRupiahVal(raw);
+        if (!raw.trim()) {
+            disp.textContent = 'Rp 0';
+            disp.className = 'text-base font-extrabold font-mono text-zinc-500';
+            return;
+        }
+        const diff = received - total;
+        if (diff < 0) {
+            disp.textContent = `Kurang Rp ${Number(Math.abs(diff)).toLocaleString('id-ID')}`;
+            disp.className = 'text-base font-extrabold font-mono text-rose-600';
+        } else {
+            disp.textContent = `Rp ${Number(diff).toLocaleString('id-ID')}`;
+            disp.className = 'text-base font-extrabold font-mono text-emerald-600 dark:text-emerald-400';
+        }
+    }
+
+    function enforceSequentialSPPLocks() {
+        const chains = {};
+        document.querySelectorAll('.co-spp-chk').forEach(chk => {
+            const ftID = chk.dataset.feeTypeId;
+            if (!chains[ftID]) chains[ftID] = [];
+            chains[ftID].push(chk);
+        });
+        Object.values(chains).forEach(list => {
+            list.sort((a, b) => {
+                const sa = parseInt(a.dataset.sortKey || '0', 10);
+                const sb = parseInt(b.dataset.sortKey || '0', 10);
+                if (sa !== sb) return sa - sb;
+                return parseInt(a.dataset.invId, 10) - parseInt(b.dataset.invId, 10);
+            });
+            let blocked = false;
+            list.forEach(chk => {
+                const card = chk.closest('.co-spp-cell');
+                if (blocked) {
+                    chk.checked = false;
+                    chk.disabled = true;
+                    if (card) card.classList.add('opacity-55', 'cursor-not-allowed');
+                } else {
+                    chk.disabled = false;
+                    if (card) card.classList.remove('opacity-55', 'cursor-not-allowed');
+                    if (!chk.checked) {
+                        blocked = true;
+                    }
+                }
+            });
+        });
+        recalcCashierTotal();
+    }
+
+    function selectAllOverduePOS() {
+        const chains = {};
+        document.querySelectorAll('.co-spp-chk').forEach(chk => {
+            const ftID = chk.dataset.feeTypeId;
+            if (!chains[ftID]) chains[ftID] = [];
+            chains[ftID].push(chk);
+        });
+        Object.values(chains).forEach(list => {
+            list.sort((a, b) => parseInt(a.dataset.sortKey || '0', 10) - parseInt(b.dataset.sortKey || '0', 10));
+            for (const chk of list) {
+                if (chk.dataset.overdue === '1') {
+                    chk.checked = true;
+                } else {
+                    break;
+                }
             }
         });
-        const el = document.getElementById('coTotalPayPreview');
-        if (el) el.textContent = 'Rp ' + Number(sum).toLocaleString('id-ID');
+        document.querySelectorAll('.co-event-chk').forEach(chk => {
+            if (chk.dataset.overdue === '1') chk.checked = true;
+        });
+        enforceSequentialSPPLocks();
+    }
+
+    function recalcCashierTotal() {
+        const items = getCheckedCashierItems();
+        const sum = items.reduce((a, b) => a + b.amount, 0);
+        const totalEl = document.getElementById('coTotalPayPreview');
+        if (totalEl) totalEl.textContent = 'Rp ' + Number(sum).toLocaleString('id-ID');
+
+        const badge = document.getElementById('coSelectedCountBadge');
+        if (badge) badge.textContent = `${items.length} item`;
+
+        const summaryEl = document.getElementById('coSelectedListSummary');
+        if (summaryEl) {
+            summaryEl.innerHTML = items.length ? items.map(it => `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/70 dark:border-zinc-800">
+                    <span class="truncate text-zinc-700 dark:text-zinc-300">${escHtml(it.name)}</span>
+                    <span class="font-mono font-bold text-zinc-900 dark:text-zinc-100 whitespace-nowrap">Rp ${Number(it.amount).toLocaleString('id-ID')}</span>
+                </div>`).join('') : '<div class="py-4 text-center text-zinc-400">Belum ada tagihan dicentang.</div>';
+        }
+        recalcCashierChange();
     }
 
     async function loadStudentCheckoutInvoices() {
         const sid = document.getElementById('co-student').value;
-        const tbody = document.getElementById('coInvoicesBody');
+        const container = document.getElementById('coPosItemsContainer');
         if (!sid) {
-            tbody.innerHTML = '<tr><td colspan="5" class="px-3 py-8 text-center text-zinc-400">Ketik nama atau NIS siswa pada form pencarian di atas.</td></tr>';
+            resetCashierPOS(false);
+            return;
+        }
+        const res = await fetch(`/admin/finance/cashier/student/${sid}`);
+        const json = await res.json();
+        if (!res.ok) {
+            container.innerHTML = `<div class="py-8 text-center text-xs text-rose-500">${escHtml(json.message || 'Gagal memuat tagihan siswa.')}</div>`;
+            return;
+        }
+        posStudentData = json.student || {};
+        posInvoicesData = json.invoices || [];
+
+        document.getElementById('coSelectedStudentInfo').textContent = posStudentData.name || '-';
+        document.getElementById('coSelectedStudentMeta').textContent =
+            `NIS: ${posStudentData.nis || '-'} · NISN: ${posStudentData.nisn || '-'} · Kelas: ${posStudentData.class_name || '-'} · TA Aktif: ${posStudentData.academic_year || '-'} · Saldo Tabungan: Rp ${Number(posStudentData.savings_balance || 0).toLocaleString('id-ID')}`;
+        document.getElementById('coStudentArrears').textContent = 'Rp ' + Number(posStudentData.total_arrears || 0).toLocaleString('id-ID');
+        document.getElementById('coStudentTotalUnpaid').textContent = 'Rp ' + Number(posStudentData.total_unpaid || 0).toLocaleString('id-ID');
+
+        if (!posInvoicesData.length) {
+            container.innerHTML = '<div class="py-10 text-center text-xs text-zinc-400">Siswa ini belum memiliki tagihan.</div>';
             recalcCashierTotal();
             return;
         }
-        const res = await fetch(`/admin/finance/invoices?student_id=${sid}`);
-        const json = await res.json();
-        const rows = json.data || [];
-        tbody.innerHTML = rows.length ? rows.map((i, idx) => {
-            const isPaid = i.status === 'paid';
-            const rem = Math.max(0, i.amount - i.paid_amount);
-            if (isPaid) {
-                return `<tr class="co-row bg-zinc-50/50 dark:bg-zinc-900/30 text-zinc-400" data-inv-id="${i.id}" data-paid="1">
-                    <td class="px-3 py-2.5 text-center"><span class="text-emerald-600 font-bold">✓</span></td>
-                    <td class="px-3 py-2.5 text-center font-mono">${idx + 1}</td>
-                    <td class="px-3 py-2.5">
-                        <div class="font-semibold text-zinc-600 dark:text-zinc-300">${i.fee_type_name} (${i.period})</div>
-                        <div class="text-[10px] font-mono text-zinc-400">${i.invoice_no || '-'} · TA ${i.academic_year} ${i.class_name ? '· ' + i.class_name : ''}</div>
-                    </td>
-                    <td class="px-3 py-2.5 text-right font-mono">Rp ${Number(i.amount).toLocaleString('id-ID')}</td>
-                    <td class="px-3 py-2.5 text-right"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Sudah Lunas</span></td>
-                </tr>`;
+
+        const byYear = {};
+        posInvoicesData.forEach(inv => {
+            const ay = inv.academic_year || 'Lainnya';
+            if (!byYear[ay]) byYear[ay] = {};
+            const key = `${inv.fee_type_id}__${inv.is_monthly ? 'M' : 'E'}`;
+            if (!byYear[ay][key]) {
+                byYear[ay][key] = {
+                    fee_type_id: inv.fee_type_id,
+                    fee_type_name: inv.fee_type_name,
+                    is_monthly: !!inv.is_monthly,
+                    items: []
+                };
             }
-            return `<tr class="co-row" data-inv-id="${i.id}" data-name="${(i.fee_type_name + ' (' + i.period + ')').replace(/"/g, '&quot;')}">
-                <td class="px-3 py-2.5 text-center"><input type="checkbox" class="co-chk" onchange="recalcCashierTotal()"></td>
-                <td class="px-3 py-2.5 text-center font-mono">${idx + 1}</td>
-                <td class="px-3 py-2.5">
-                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">${i.fee_type_name} (${i.period}) ${i.allow_partial ? '<span class="text-[10px] font-semibold text-sky-600 dark:text-sky-400">[Bisa Cicil]</span>' : ''}</div>
-                    <div class="text-[10px] font-mono text-zinc-400">${i.invoice_no || '-'} · TA ${i.academic_year} ${i.class_name ? '· ' + i.class_name : ''} · Terbayar: Rp ${Number(i.paid_amount).toLocaleString('id-ID')}</div>
-                </td>
-                <td class="px-3 py-2.5 text-right font-mono">
-                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">Rp ${Number(rem).toLocaleString('id-ID')}</div>
-                    <div class="text-[10px] text-zinc-400">dari Rp ${Number(i.amount).toLocaleString('id-ID')}</div>
-                </td>
-                <td class="px-3 py-2.5 text-right">
-                    <input type="text" inputmode="numeric" class="co-amt rupiah-input w-36 text-right font-mono bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-zinc-950/20" value="${formatRupiahStr(Math.round(rem))}" ${!i.allow_partial ? 'readonly' : ''}>
-                </td>
-            </tr>`;
-        }).join('') : '<tr><td colspan="5" class="px-3 py-8 text-center text-zinc-400">Siswa ini belum memiliki tagihan.</td></tr>';
-        recalcCashierTotal();
+            byYear[ay][key].items.push(inv);
+        });
+
+        const years = Object.keys(byYear).sort((a, b) => a.localeCompare(b));
+        let html = '';
+        years.forEach(ay => {
+            const cats = Object.values(byYear[ay]);
+            html += `<div class="space-y-3">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Tahun Ajaran ${escHtml(ay)}</span>
+                </div>`;
+
+            cats.forEach(cat => {
+                if (cat.is_monthly) {
+                    const months = getAcademicMonthsJS(ay);
+                    const invByPeriod = {};
+                    const extraItems = [];
+                    cat.items.forEach(inv => {
+                        if (months.some(m => m.period === inv.period) && !invByPeriod[inv.period]) {
+                            invByPeriod[inv.period] = inv;
+                        } else {
+                            extraItems.push(inv);
+                        }
+                    });
+
+                    const renderMonthlyCell = (slotLabel, inv) => {
+                        if (!inv) {
+                            return `<div class="p-2 rounded-lg border border-dashed border-zinc-200 dark:border-zinc-800 text-center text-[11px] text-zinc-400">
+                                <div class="font-semibold">${escHtml(slotLabel)}</div>
+                                <div class="text-[10px] mt-1">Belum terbit</div>
+                            </div>`;
+                        }
+                        const rem = Number(inv.remaining ?? Math.max(0, inv.amount - inv.paid_amount));
+                        const itemName = `${cat.fee_type_name} (${inv.period_label || inv.period})`;
+                        if (inv.status === 'paid') {
+                            return `<div class="co-pos-item p-2 rounded-lg border border-emerald-200 bg-emerald-50/90 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300 text-[11px]" data-search="${escHtml(itemName + ' ' + inv.invoice_no + ' ' + ay)}">
+                                <div class="flex items-center justify-between font-bold">
+                                    <span>${escHtml(slotLabel)}</span>
+                                    <span>✓</span>
+                                </div>
+                                <div class="font-mono text-[10px] mt-1">Lunas</div>
+                            </div>`;
+                        }
+                        let cellCls = 'border-zinc-300 bg-zinc-100 text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200';
+                        let statusText = 'Blm Jatuh Tempo';
+                        if (inv.status === 'partial') {
+                            cellCls = 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300';
+                            statusText = 'Cicilan';
+                        } else if (inv.is_overdue) {
+                            cellCls = 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300';
+                            statusText = 'Tunggakan';
+                        }
+                        return `<label class="co-pos-item co-spp-cell block p-2 rounded-lg border cursor-pointer transition-all ${cellCls}" data-search="${escHtml(itemName + ' ' + inv.invoice_no + ' ' + ay)}" title="Centang berurutan dari tunggakan paling awal">
+                            <div class="flex items-center justify-between gap-1 font-bold text-[11px]">
+                                <span>${escHtml(slotLabel)}</span>
+                                <input type="checkbox" class="co-chk co-spp-chk"
+                                    data-inv-id="${inv.id}"
+                                    data-fee-type-id="${cat.fee_type_id}"
+                                    data-sort-key="${inv.sort_key || 0}"
+                                    data-overdue="${inv.is_overdue || inv.status === 'partial' ? '1' : '0'}"
+                                    data-rem="${rem}"
+                                    data-name="${escHtml(itemName)}"
+                                    onchange="enforceSequentialSPPLocks()">
+                            </div>
+                            <div class="font-mono text-[10px] font-semibold mt-1">Rp ${rem.toLocaleString('id-ID')}</div>
+                            <div class="text-[9px] opacity-80">${statusText}</div>
+                            <input type="hidden" class="co-amt" data-inv-id="${inv.id}" value="${formatRupiahStr(rem)}">
+                        </label>`;
+                    };
+
+                    html += `<div class="p-3.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div class="text-xs font-bold text-zinc-900 dark:text-zinc-100">${escHtml(cat.fee_type_name)} · Grid 12 Bulan (Jul – Jun)</div>
+                            <span class="text-[10px] text-zinc-500">Urutan bayar terkunci otomatis</span>
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                            ${months.map(m => renderMonthlyCell(m.label, invByPeriod[m.period])).join('')}
+                        </div>`;
+                    if (extraItems.length) {
+                        html += `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">${extraItems.map(inv => renderMonthlyCell(inv.period_label || inv.period, inv)).join('')}</div>`;
+                    }
+                    html += `</div>`;
+                } else {
+                    html += `<div class="p-3.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 space-y-2">
+                        <div class="text-xs font-bold text-zinc-900 dark:text-zinc-100">${escHtml(cat.fee_type_name)} (Sekali Bayar / Insidental)</div>
+                        <div class="divide-y divide-zinc-200/60 dark:divide-zinc-800">
+                            ${cat.items.map(inv => {
+                                const rem = Number(inv.remaining ?? Math.max(0, inv.amount - inv.paid_amount));
+                                const itemName = `${cat.fee_type_name} (${inv.period})`;
+                                if (inv.status === 'paid') {
+                                    return `<div class="co-pos-item py-2 flex items-center justify-between text-xs text-zinc-400" data-search="${escHtml(itemName + ' ' + inv.invoice_no)}">
+                                        <div><span class="font-semibold text-zinc-600 dark:text-zinc-300">${escHtml(inv.period)}</span> · <span class="font-mono text-[10px]">${escHtml(inv.invoice_no)}</span></div>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">✓ Lunas</span>
+                                    </div>`;
+                                }
+                                return `<div class="co-pos-item py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs" data-search="${escHtml(itemName + ' ' + inv.invoice_no)}">
+                                    <label class="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
+                                        <input type="checkbox" class="co-chk co-event-chk mt-0.5"
+                                            data-inv-id="${inv.id}"
+                                            data-overdue="${inv.is_overdue || inv.status === 'partial' ? '1' : '0'}"
+                                            data-rem="${rem}"
+                                            data-name="${escHtml(itemName)}"
+                                            onchange="recalcCashierTotal()">
+                                        <div class="min-w-0">
+                                            <div class="font-semibold text-zinc-900 dark:text-zinc-100">${escHtml(inv.period)} ${inv.allow_partial ? '<span class="text-[10px] text-sky-600 dark:text-sky-400">[Bisa Cicil]</span>' : ''}</div>
+                                            <div class="text-[10px] font-mono text-zinc-400">${escHtml(inv.invoice_no || '-')} · Sisa: Rp ${rem.toLocaleString('id-ID')} dari Rp ${Number(inv.amount).toLocaleString('id-ID')}</div>
+                                        </div>
+                                    </label>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[10px] text-zinc-400">Bayar Rp</span>
+                                        <input type="text" inputmode="numeric" data-inv-id="${inv.id}" class="co-amt rupiah-input w-32 text-right font-mono bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg px-2.5 py-1 text-xs" value="${formatRupiahStr(Math.round(rem))}" ${!inv.allow_partial ? 'readonly' : ''}>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>`;
+                }
+            });
+            html += `</div>`;
+        });
+
+        container.innerHTML = html;
+        enforceSequentialSPPLocks();
     }
 
     async function submitMultiCheckout() {
+        if (!currentCashierShift) {
+            const askOpen = await Swal.fire({
+                title: 'Shift Kasir Belum Dibuka',
+                text: 'Sesuai aturan tutup kas, kasir harus membuka shift terlebih dahulu sebelum menerima pembayaran.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Buka Kasir Sekarang',
+                cancelButtonText: 'Tutup',
+                confirmButtonColor: '#059669'
+            });
+            if (askOpen.isConfirmed) openCashierShiftModal();
+            return;
+        }
+
         const student_id = parseInt(document.getElementById('co-student').value || '0', 10);
         if (!student_id) return Swal.fire('Pilih Siswa', 'Silakan cari dan pilih siswa terlebih dahulu.', 'warning');
 
-        const selectedRows = Array.from(document.querySelectorAll('.co-row')).filter(tr => tr.dataset.paid !== '1' && tr.querySelector('.co-chk')?.checked);
-        if (!selectedRows.length) return Swal.fire('Belum Ada Tagihan Dipilih', 'Centang minimal satu tagihan yang belum lunas untuk diproses.', 'warning');
-
-        const items = selectedRows.map(tr => ({
-            invoice_id: parseInt(tr.dataset.invId, 10),
-            name: tr.dataset.name || 'Tagihan',
-            amount: parseRupiahVal(tr.querySelector('.co-amt').value)
-        }));
+        const items = getCheckedCashierItems();
+        if (!items.length) return Swal.fire('Belum Ada Tagihan Dipilih', 'Centang minimal satu tagihan yang belum lunas untuk diproses.', 'warning');
         if (items.some(it => it.amount <= 0)) {
             return Swal.fire('Nominal Tidak Valid', 'Pastikan nominal pembayaran lebih dari Rp 0.', 'warning');
         }
 
         const totalPay = items.reduce((acc, it) => acc + it.amount, 0);
-        const methodEl = document.getElementById('co-method');
-        const methodLabel = methodEl.options[methodEl.selectedIndex]?.text || methodEl.value;
+        const method = document.getElementById('co-method').value || 'cash';
+        const methodLabel = method === 'transfer' ? 'Transfer Bank' : (method === 'qris' ? 'QRIS / VA' : 'Tunai');
+        const rawCash = (document.getElementById('co-cash-received')?.value || '').trim();
+        let cashReceived = method === 'cash' ? (rawCash ? parseRupiahVal(rawCash) : totalPay) : 0;
+        if (method === 'cash' && cashReceived < totalPay) {
+            return Swal.fire('Uang Diterima Kurang', `Uang diterima (Rp ${Number(cashReceived).toLocaleString('id-ID')}) kurang dari total tagihan (Rp ${Number(totalPay).toLocaleString('id-ID')}).`, 'warning');
+        }
+        const changeAmt = method === 'cash' ? Math.max(0, cashReceived - totalPay) : 0;
+
         const studentLabel = document.getElementById('coSelectedStudentInfo')?.textContent || 'Siswa';
         const sendWA = document.getElementById('co-send-wa').checked;
+        const noteText = document.getElementById('co-note').value.trim();
 
         const detailHtml = `
             <div class="text-left text-xs space-y-3">
-                <div class="p-2.5 rounded-lg bg-zinc-100 text-zinc-800">
-                    <div><b>Siswa:</b> ${studentLabel}</div>
-                    <div><b>Metode:</b> ${methodLabel} · <b>Notif WA:</b> ${sendWA ? 'Ya' : 'Tidak'}</div>
+                <div class="p-2.5 rounded-lg bg-zinc-100 text-zinc-800 space-y-0.5">
+                    <div><b>Siswa:</b> ${escHtml(studentLabel)}</div>
+                    <div><b>Metode:</b> ${escHtml(methodLabel)} · <b>Notif WA:</b> ${sendWA ? 'Ya' : 'Tidak'}</div>
+                    ${noteText ? `<div><b>Catatan:</b> ${escHtml(noteText)}</div>` : ''}
                 </div>
                 <table class="w-full border-collapse text-xs">
                     <thead><tr class="border-b border-zinc-200 text-zinc-500"><th class="py-1 text-left">Tagihan</th><th class="py-1 text-right">Nominal</th></tr></thead>
                     <tbody>
-                        ${items.map(it => `<tr class="border-b border-zinc-100"><td class="py-1.5">${it.name}</td><td class="py-1.5 text-right font-mono font-semibold">Rp ${Number(it.amount).toLocaleString('id-ID')}</td></tr>`).join('')}
+                        ${items.map(it => `<tr class="border-b border-zinc-100"><td class="py-1.5">${escHtml(it.name)}</td><td class="py-1.5 text-right font-mono font-semibold">Rp ${Number(it.amount).toLocaleString('id-ID')}</td></tr>`).join('')}
                     </tbody>
-                    <tfoot><tr><td class="pt-2 font-bold">Total Pembayaran</td><td class="pt-2 text-right font-mono font-extrabold text-sm">Rp ${Number(totalPay).toLocaleString('id-ID')}</td></tr></tfoot>
+                    <tfoot>
+                        <tr><td class="pt-2 font-bold">Total Pembayaran</td><td class="pt-2 text-right font-mono font-extrabold text-sm">Rp ${Number(totalPay).toLocaleString('id-ID')}</td></tr>
+                        ${method === 'cash' ? `<tr><td class="pt-1 text-zinc-500">Uang Diterima</td><td class="pt-1 text-right font-mono">Rp ${Number(cashReceived).toLocaleString('id-ID')}</td></tr><tr><td class="text-emerald-700 font-bold">Kembalian</td><td class="text-right font-mono font-bold text-emerald-700">Rp ${Number(changeAmt).toLocaleString('id-ID')}</td></tr>` : ''}
+                    </tfoot>
                 </table>
             </div>`;
 
@@ -1055,7 +1943,7 @@
             html: detailHtml,
             icon: 'question',
             showCancelButton: true,
-            confirmButtonText: 'Ya, Proses Pembayaran',
+            confirmButtonText: 'Ya, Proses Bayar',
             cancelButtonText: 'Periksa Lagi',
             confirmButtonColor: '#18181b'
         });
@@ -1067,8 +1955,9 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     student_id,
-                    method: methodEl.value,
-                    note: document.getElementById('co-note').value,
+                    method,
+                    cash_received: cashReceived,
+                    note: noteText,
                     send_wa: sendWA,
                     items: items.map(it => ({ invoice_id: it.invoice_id, amount: it.amount }))
                 })
@@ -1079,25 +1968,110 @@
                 return;
             }
 
-            loadStudentCheckoutInvoices();
+            loadCashierShiftStatus();
             loadTransactions();
             loadInvoices();
 
-            const waNote = json.wa_dispatched ? '<br><span class="text-xs text-emerald-600">Notifikasi ucapan terima kasih sedang dikirim ke WhatsApp orang tua.</span>' : '';
+            const waNote = json.wa_dispatched ? '<div class="text-[11px] text-emerald-600 mt-1">Notifikasi WhatsApp sedang dikirim ke orang tua.</div>' : '';
+            const cashNote = method === 'cash' ? `<div>Diterima: <b class="font-mono">Rp ${Number(json.cash_received || cashReceived).toLocaleString('id-ID')}</b> · Kembalian: <b class="font-mono text-emerald-600">Rp ${Number(json.change_amount || changeAmt).toLocaleString('id-ID')}</b></div>` : '';
+            const receiptEncoded = encodeURIComponent(json.receipt_no);
+
             const doneRes = await Swal.fire({
                 title: 'Pembayaran Berhasil',
-                html: `<div class="text-xs text-zinc-600">No. Kwitansi: <b class="font-mono text-zinc-900">${json.receipt_no}</b><br>Total: <b>Rp ${Number(totalPay).toLocaleString('id-ID')}</b>${waNote}</div>`,
                 icon: 'success',
+                html: `
+                    <div class="text-xs text-zinc-600 space-y-2">
+                        <div>No. Kwitansi: <b class="font-mono text-zinc-900">${escHtml(json.receipt_no)}</b></div>
+                        <div>Total Dibayar: <b class="font-mono text-zinc-900">Rp ${Number(totalPay).toLocaleString('id-ID')}</b></div>
+                        ${cashNote}
+                        ${waNote}
+                        <div class="pt-3 flex flex-wrap justify-center gap-2">
+                            <a href="/admin/finance/receipt/${receiptEncoded}?format=58mm" target="_blank" class="px-3 py-2 rounded-lg bg-zinc-900 text-white text-xs font-semibold no-underline">Struk 58mm</a>
+                            <a href="/admin/finance/receipt/${receiptEncoded}?format=80mm" target="_blank" class="px-3 py-2 rounded-lg bg-zinc-800 text-white text-xs font-semibold no-underline">Struk 80mm</a>
+                            <a href="/admin/finance/receipt/${receiptEncoded}?format=a5" target="_blank" class="px-3 py-2 rounded-lg border border-zinc-300 text-zinc-900 text-xs font-semibold no-underline">Kuitansi A5 (½ A4)</a>
+                        </div>
+                    </div>`,
                 showCancelButton: true,
-                confirmButtonText: 'Cetak Bukti Pembayaran',
-                cancelButtonText: 'Tutup',
+                confirmButtonText: 'Transaksi Baru',
+                cancelButtonText: 'Lihat Tagihan Siswa Ini',
                 confirmButtonColor: '#18181b'
             });
             if (doneRes.isConfirmed) {
-                window.open(`/admin/finance/receipt/${encodeURIComponent(json.receipt_no)}`, '_blank');
+                resetCashierPOS(true);
+            } else {
+                document.getElementById('co-cash-received').value = '';
+                document.getElementById('co-note').value = '';
+                loadStudentCheckoutInvoices();
             }
         } catch (err) {
             Swal.fire('Pembayaran Gagal', 'Koneksi ke server terputus. Silakan coba lagi.', 'error');
+        }
+    }
+
+    // === VOID PIN & RIWAYAT ===
+    async function loadVoidPinStatus() {
+        try {
+            const res = await fetch('/admin/finance/void-pin/status');
+            const json = await res.json();
+            if (!res.ok) return;
+            const badge = document.getElementById('voidPinStatusBadge');
+            const btn = document.getElementById('btnConfigureVoidPin');
+            if (badge) {
+                if (json.configured) {
+                    badge.textContent = 'PIN AKTIF';
+                    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+                } else {
+                    badge.textContent = 'BELUM DIATUR';
+                    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300';
+                }
+            }
+            if (btn) {
+                btn.classList.toggle('hidden', !json.can_manage);
+            }
+        } catch (_) {}
+    }
+
+    async function configureVoidPinModal() {
+        const { value: form } = await Swal.fire({
+            title: 'Atur PIN Otorisasi Void',
+            html: `
+                <div class="text-left text-xs space-y-2.5">
+                    <p class="text-[11px] text-zinc-500">PIN ini wajib diinput setiap kali membatalkan transaksi (Void).</p>
+                    <div>
+                        <label class="block font-semibold text-zinc-600 mb-1">Password Akun Anda Saat Ini</label>
+                        <input id="swal-cur-pwd" type="password" class="swal2-input !m-0 !w-full !text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-zinc-600 mb-1">PIN Otorisasi Baru (4–20 karakter)</label>
+                        <input id="swal-new-pin" type="password" class="swal2-input !m-0 !w-full !text-xs" placeholder="mis. 123456">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-zinc-600 mb-1">Konfirmasi PIN Baru</label>
+                        <input id="swal-conf-pin" type="password" class="swal2-input !m-0 !w-full !text-xs">
+                    </div>
+                </div>`,
+            showCancelButton: true,
+            confirmButtonText: 'Simpan PIN',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#18181b',
+            preConfirm: () => ({
+                current_password: document.getElementById('swal-cur-pwd')?.value || '',
+                pin: document.getElementById('swal-new-pin')?.value || '',
+                confirm_pin: document.getElementById('swal-conf-pin')?.value || ''
+            })
+        });
+        if (!form) return;
+        const res = await fetch('/admin/finance/void-pin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(form)
+        });
+        const json = await res.json();
+        if (res.ok) {
+            loadVoidPinStatus();
+            Swal.fire('Tersimpan', json.message || 'PIN Void diperbarui.', 'success');
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal mengatur PIN Void.', 'error');
         }
     }
 
@@ -1121,14 +2095,15 @@
         }
         document.getElementById('txHistoryBody').innerHTML = (json.data || []).length ? (json.data || []).map(t => `
             <tr>
-                <td class="px-3 py-2 font-mono font-semibold">${t.receipt_no}<div class="text-[10px] text-zinc-400 font-sans">${t.paid_at || ''}</div></td>
-                <td class="px-3 py-2">${t.student_name} (${t.class_name || '-'})</td>
+                <td class="px-3 py-2 font-mono font-semibold">${escHtml(t.receipt_no)}<div class="text-[10px] text-zinc-400 font-sans">${escHtml(t.paid_at || '')} · Kasir: ${escHtml(t.recorded_by || '-')}</div></td>
+                <td class="px-3 py-2">${escHtml(t.student_name)} (${escHtml(t.class_name || '-')})</td>
                 <td class="px-3 py-2 text-right font-mono font-semibold">Rp ${Number(t.total_amount).toLocaleString('id-ID')}</td>
-                <td class="px-3 py-2 uppercase">${t.method}</td>
-                <td class="px-3 py-2">${t.voided_at ? `<span class="text-rose-600 font-semibold">VOID (${t.void_reason})</span>` : '<span class="text-emerald-600 font-semibold">SAH</span>'}</td>
-                <td class="px-3 py-2 text-right space-x-1">
-                    <a href="/admin/finance/receipt/${encodeURIComponent(t.receipt_no)}" target="_blank" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[11px]">Cetak A4/2</a>
-                    ${!t.voided_at ? `<button type="button" onclick="voidTx(${t.id})" class="px-2 py-1 rounded bg-rose-600 text-white text-[11px]">Void</button>` : ''}
+                <td class="px-3 py-2 uppercase">${escHtml(t.method)}</td>
+                <td class="px-3 py-2">${t.voided_at ? `<span class="text-rose-600 font-semibold">VOID (${escHtml(t.void_reason)})</span>` : '<span class="text-emerald-600 font-semibold">SAH</span>'}</td>
+                <td class="px-3 py-2 text-right space-x-1 whitespace-nowrap">
+                    <a href="/admin/finance/receipt/${encodeURIComponent(t.receipt_no)}?format=58mm" target="_blank" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[10px]">58mm</a>
+                    <a href="/admin/finance/receipt/${encodeURIComponent(t.receipt_no)}?format=a5" target="_blank" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[10px]">A5</a>
+                    ${!t.voided_at ? `<button type="button" onclick="voidTx(${t.id})" class="px-2 py-1 rounded bg-rose-600 text-white text-[10px]">Void</button>` : ''}
                 </td>
             </tr>`).join('') : '<tr><td colspan="6" class="px-3 py-6 text-center text-zinc-400">Belum ada transaksi.</td></tr>';
     }
@@ -1152,9 +2127,9 @@
         }
         document.getElementById('accountingLedgerBody').innerHTML = (json.data || []).length ? (json.data || []).map(j => `
             <tr>
-                <td class="px-3 py-2 font-mono text-[11px]">${j.entry_date}<div class="text-[10px] text-zinc-500">${j.tx_ref}</div></td>
-                <td class="px-3 py-2 font-semibold">${j.account_code} - ${j.account_name}</td>
-                <td class="px-3 py-2 text-zinc-600 dark:text-zinc-300">${j.description}</td>
+                <td class="px-3 py-2 font-mono text-[11px]">${escHtml(j.entry_date)}<div class="text-[10px] text-zinc-500">${escHtml(j.tx_ref)}</div></td>
+                <td class="px-3 py-2 font-semibold">${escHtml(j.account_code)} - ${escHtml(j.account_name)}</td>
+                <td class="px-3 py-2 text-zinc-600 dark:text-zinc-300">${escHtml(j.description)}</td>
                 <td class="px-3 py-2 text-right font-mono">${j.debit > 0 ? 'Rp ' + Number(j.debit).toLocaleString('id-ID') : '-'}</td>
                 <td class="px-3 py-2 text-right font-mono">${j.credit > 0 ? 'Rp ' + Number(j.credit).toLocaleString('id-ID') : '-'}</td>
             </tr>`).join('') : '<tr><td colspan="5" class="px-3 py-6 text-center text-zinc-400">Belum ada jurnal akuntansi.</td></tr>';
@@ -1169,18 +2144,59 @@
         if (!tbody) return;
         tbody.innerHTML = rows.length ? rows.map(r => `
             <tr>
-                <td class="px-3 py-2 font-mono text-[11px] text-zinc-500">${r.created_at || '-'}</td>
-                <td class="px-3 py-2 font-semibold">${r.actor}<div class="text-[10px] font-mono text-zinc-400">${r.ip_address || '-'}</div></td>
-                <td class="px-3 py-2"><span class="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-mono text-[10px] font-semibold">${r.action}</span></td>
-                <td class="px-3 py-2 text-zinc-700 dark:text-zinc-300">${r.summary}</td>
+                <td class="px-3 py-2 font-mono text-[11px] text-zinc-500">${escHtml(r.created_at || '-')}</td>
+                <td class="px-3 py-2 font-semibold">${escHtml(r.actor)}<div class="text-[10px] font-mono text-zinc-400">${escHtml(r.ip_address || '-')}</div></td>
+                <td class="px-3 py-2"><span class="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-mono text-[10px] font-semibold">${escHtml(r.action)}</span></td>
+                <td class="px-3 py-2 text-zinc-700 dark:text-zinc-300">${escHtml(r.summary)}</td>
             </tr>`).join('') : '<tr><td colspan="4" class="px-3 py-6 text-center text-zinc-400">Belum ada log aktivitas.</td></tr>';
     }
 
     async function voidTx(id) {
-        const { value: reason } = await Swal.fire({ title: 'Batalkan Transaksi (Void)?', input: 'text', inputPlaceholder: 'Alasan pembatalan...', showCancelButton: true });
-        if (!reason) return;
-        const res = await fetch(`/admin/finance/transactions/${id}/void`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) });
-        if (res.ok) { loadTransactions(); loadInvoices(); }
+        const { value: form } = await Swal.fire({
+            title: 'Pembatalan Transaksi (Void)',
+            html: `
+                <div class="text-left text-xs space-y-2.5">
+                    <p class="text-[11px] text-zinc-500">Saldo tagihan akan dipulihkan dan jurnal balik akuntansi dicatat otomatis.</p>
+                    <div>
+                        <label class="block font-semibold text-zinc-700 mb-1">Alasan Pembatalan *</label>
+                        <input id="swal-void-reason" type="text" class="swal2-input !m-0 !w-full !text-xs" placeholder="mis. Salah nominal / double input">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-zinc-700 mb-1">PIN Otorisasi Kepala Keuangan / Admin *</label>
+                        <input id="swal-void-pin" type="password" class="swal2-input !m-0 !w-full !text-xs" placeholder="Masukkan PIN otorisasi...">
+                    </div>
+                </div>`,
+            showCancelButton: true,
+            confirmButtonText: 'Batalkan (Void)',
+            cancelButtonText: 'Tutup',
+            confirmButtonColor: '#e11d48',
+            preConfirm: () => {
+                const reason = document.getElementById('swal-void-reason')?.value.trim() || '';
+                const pin = document.getElementById('swal-void-pin')?.value.trim() || '';
+                if (!reason || !pin) {
+                    Swal.showValidationMessage('Alasan pembatalan dan PIN otorisasi wajib diisi');
+                    return false;
+                }
+                return { reason, pin };
+            }
+        });
+        if (!form) return;
+        const res = await fetch(`/admin/finance/transactions/${id}/void`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(form)
+        });
+        const json = await res.json();
+        if (res.ok) {
+            Swal.fire('Transaksi Dibatalkan', json.message || 'Status void tercatat.', 'success');
+            loadTransactions();
+            loadInvoices();
+            loadAccountingLedger();
+            loadFinanceActivityLogs();
+            loadCashierShiftStatus();
+        } else {
+            Swal.fire('Void Ditolak', json.message || 'Gagal membatalkan transaksi.', 'error');
+        }
     }
 
     async function loadSPPControlCard() {

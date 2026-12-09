@@ -38,38 +38,42 @@
             <span>NIBA Central BI</span>
         </a>
 
-        <!-- Section: BEL & BROADCAST -->
-        <div class="sidebar-menu-header pt-3">Bel & Broadcast</div>
-        <a href="/admin/schedules" class="sidebar-menu-item" data-path="/admin/schedules">
-            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
-            <span>Jadwal Bel</span>
-        </a>
-        <a href="/admin/audio" class="sidebar-menu-item" data-path="/admin/audio">
-            <i data-lucide="music-2" class="w-4 h-4"></i>
-            <span>Audio & Rekaman</span>
-        </a>
-
-        <!-- Section: PRESENSI & KESISWAAN -->
-        <div class="sidebar-menu-header pt-3">Presensi & Siswa</div>
-        <a href="/admin/attendance" class="sidebar-menu-item" data-path="/admin/attendance">
-            <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-            <span>Presensi Harian</span>
-        </a>
+        <!-- Section: AKADEMIK & KURIKULUM -->
+        <div class="sidebar-menu-header pt-3">Akademik &amp; Kurikulum</div>
         <a href="/admin/academics" class="sidebar-menu-item" data-path="/admin/academics">
             <i data-lucide="graduation-cap" class="w-4 h-4"></i>
             <span>Data Master</span>
+        </a>
+        <a href="/admin/journals" class="sidebar-menu-item" data-path="/admin/journals">
+            <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+            <span>Approval Jurnal Guru</span>
         </a>
         <a href="/admin/erapor" class="sidebar-menu-item" data-path="/admin/erapor">
             <i data-lucide="file-badge" class="w-4 h-4"></i>
             <span>e-Rapor, Rollover &amp; Alumni</span>
         </a>
-        <a href="/admin/hr" class="sidebar-menu-item" data-path="/admin/hr">
-            <i data-lucide="briefcase" class="w-4 h-4"></i>
-            <span>HR &amp; Cover Guru</span>
+        <a href="/admin/exam-cards" class="sidebar-menu-item" data-path="/admin/exam-cards">
+            <i data-lucide="id-card" class="w-4 h-4"></i>
+            <span>Kartu Ujian</span>
+        </a>
+
+        <!-- Section: KESISWAAN, KARAKTER & KEHADIRAN -->
+        <div class="sidebar-menu-header pt-3">Kesiswaan &amp; Karakter</div>
+        <a href="/admin/ppdb" class="sidebar-menu-item" data-path="/admin/ppdb">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>PPDB Online</span>
+        </a>
+        <a href="/admin/attendance" class="sidebar-menu-item" data-path="/admin/attendance">
+            <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+            <span>Presensi Harian</span>
         </a>
         <a href="/admin/points" class="sidebar-menu-item" data-path="/admin/points">
             <i data-lucide="award" class="w-4 h-4"></i>
-            <span>Poin & Karakter</span>
+            <span>Poin &amp; Karakter</span>
+        </a>
+        <a href="/admin/pastoral" class="sidebar-menu-item" data-path="/admin/pastoral">
+            <i data-lucide="users-round" class="w-4 h-4"></i>
+            <span>Ekskul, Kohort &amp; SP</span>
         </a>
         <a href="/admin/wellbeing" class="sidebar-menu-item" data-path="/admin/wellbeing">
             <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -79,30 +83,17 @@
             <i data-lucide="heart-pulse" class="w-4 h-4"></i>
             <span>Medical &amp; UKS</span>
         </a>
-        <a href="/admin/pastoral" class="sidebar-menu-item" data-path="/admin/pastoral">
-            <i data-lucide="users-round" class="w-4 h-4"></i>
-            <span>Ekskul, Kohort &amp; SP</span>
-        </a>
         <a href="/admin/tahfidz" class="sidebar-menu-item" data-path="/admin/tahfidz">
             <i data-lucide="book-open-check" class="w-4 h-4"></i>
             <span>Tahfidz &amp; Mutabaah</span>
         </a>
+        <a href="/admin/portal" class="sidebar-menu-item" data-path="/admin/portal">
+            <i data-lucide="megaphone" class="w-4 h-4"></i>
+            <span>Konsultasi &amp; Broadcast</span>
+        </a>
 
-        <!-- Section: SISTEM & LAPORAN -->
-        <div class="sidebar-menu-header pt-3">Sistem & Laporan</div>
-        <a href="/admin/reports" class="sidebar-menu-item" data-path="/admin/reports">
-            <i data-lucide="file-text" class="w-4 h-4"></i>
-            <span>Laporan & Quest</span>
-        </a>
-        <a href="/admin/settings" class="sidebar-menu-item" data-path="/admin/settings">
-            <i data-lucide="settings" class="w-4 h-4"></i>
-            <span>Pengaturan</span>
-        </a>
-        <a href="/admin/journals" class="sidebar-menu-item" data-path="/admin/journals">
-            <i data-lucide="notebook-pen" class="w-4 h-4"></i>
-            <span>Approval Jurnal Guru</span>
-        </a>
-        <!-- Section: KEUANGAN (Dropdown Group) -->
+        <!-- Section: KEUANGAN & KASIR -->
+        <div class="sidebar-menu-header pt-3">Keuangan &amp; Kasir</div>
         <div id="finance-dropdown-container">
             <button type="button" onclick="toggleSidebarDropdown('finance-submenu', 'finance-chevron')"
                 id="finance-parent-btn"
@@ -119,21 +110,21 @@
                     <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
                     <span>Dashboard Keuangan</span>
                 </a>
+                <a href="/admin/finance?tab=checkout" class="sidebar-submenu-item" data-tab="checkout">
+                    <i data-lucide="scan-barcode" class="w-3.5 h-3.5"></i>
+                    <span>Kasir POS (Loket)</span>
+                </a>
                 <a href="/admin/finance?tab=master" class="sidebar-submenu-item" data-tab="master">
                     <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
-                    <span>Master Tagihan</span>
+                    <span>Master Jenis Biaya</span>
                 </a>
                 <a href="/admin/finance?tab=invoices" class="sidebar-submenu-item" data-tab="invoices">
                     <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                    <span>Tagihan &amp; Generate</span>
-                </a>
-                <a href="/admin/finance?tab=checkout" class="sidebar-submenu-item" data-tab="checkout">
-                    <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
-                    <span>Kasir &amp; Pembayaran</span>
+                    <span>Generate &amp; Tagihan</span>
                 </a>
                 <a href="/admin/finance?tab=history" class="sidebar-submenu-item" data-tab="history">
                     <i data-lucide="history" class="w-3.5 h-3.5"></i>
-                    <span>Riwayat &amp; Jurnal Audit</span>
+                    <span>Riwayat, PIN &amp; Shift</span>
                 </a>
                 <a href="/admin/finance?tab=tariffs" class="sidebar-submenu-item" data-tab="tariffs">
                     <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
@@ -161,21 +152,13 @@
                 </a>
             </div>
         </div>
-        <a href="/admin/exam-cards" class="sidebar-menu-item" data-path="/admin/exam-cards">
-            <i data-lucide="id-card" class="w-4 h-4"></i>
-            <span>Kartu Ujian</span>
-        </a>
-        <a href="/admin/ppdb" class="sidebar-menu-item" data-path="/admin/ppdb">
-            <i data-lucide="user-plus" class="w-4 h-4"></i>
-            <span>PPDB Online</span>
-        </a>
-        <a href="/admin/portal" class="sidebar-menu-item" data-path="/admin/portal">
-            <i data-lucide="megaphone" class="w-4 h-4"></i>
-            <span>Konsultasi &amp; Broadcast</span>
-        </a>
 
-        <!-- Section: SARPRAS & ASSET (Dropdown Group) -->
-        <div class="sidebar-menu-header pt-3">Sarpras & Aset</div>
+        <!-- Section: KEPEGAWAIAN, SARPRAS & BEL -->
+        <div class="sidebar-menu-header pt-3">SDM, Sarpras &amp; Bel</div>
+        <a href="/admin/hr" class="sidebar-menu-item" data-path="/admin/hr">
+            <i data-lucide="briefcase" class="w-4 h-4"></i>
+            <span>HR &amp; Cover Guru</span>
+        </a>
         <div id="sarpras-dropdown-container">
             <button type="button" onclick="toggleSidebarDropdown('sarpras-submenu', 'sarpras-chevron')"
                 id="sarpras-parent-btn"
@@ -183,7 +166,7 @@
                 data-path="/admin/sarpras">
                 <div class="flex items-center gap-2.5">
                     <i data-lucide="package" class="w-4 h-4"></i>
-                    <span>Sarpras & Aset</span>
+                    <span>Sarpras &amp; Aset</span>
                 </div>
                 <i data-lucide="chevron-down" id="sarpras-chevron" class="w-3.5 h-3.5 text-zinc-400 transition-transform duration-200"></i>
             </button>
@@ -202,10 +185,29 @@
                 </a>
                 <a href="/admin/sarpras?tab=master" class="sidebar-submenu-item" data-tab="master">
                     <i data-lucide="folder-cog" class="w-3.5 h-3.5"></i>
-                    <span>Ruang & Kategori</span>
+                    <span>Ruang &amp; Kategori</span>
                 </a>
             </div>
         </div>
+        <a href="/admin/schedules" class="sidebar-menu-item" data-path="/admin/schedules">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+            <span>Jadwal Bel</span>
+        </a>
+        <a href="/admin/audio" class="sidebar-menu-item" data-path="/admin/audio">
+            <i data-lucide="music-2" class="w-4 h-4"></i>
+            <span>Audio &amp; Rekaman</span>
+        </a>
+
+        <!-- Section: LAPORAN & SISTEM -->
+        <div class="sidebar-menu-header pt-3">Laporan &amp; Sistem</div>
+        <a href="/admin/reports" class="sidebar-menu-item" data-path="/admin/reports">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>Laporan &amp; Quest</span>
+        </a>
+        <a href="/admin/settings" class="sidebar-menu-item" data-path="/admin/settings">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span>Pengaturan</span>
+        </a>
         <a href="/student/app" target="_blank" class="sidebar-menu-item">
             <i data-lucide="smartphone" class="w-4 h-4"></i>
             <span>Portal Siswa</span>

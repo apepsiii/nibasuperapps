@@ -758,6 +758,77 @@
             </button>
         </div>
     </div>
+
+    <!-- Panel Reset Data Sistem (Multiple Choice + Verifikasi DELETE) -->
+    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-rose-200/80 dark:border-rose-900/50 shadow-2xs p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-rose-100 dark:border-rose-900/40">
+            <div>
+                <h3 class="font-semibold text-sm text-rose-700 dark:text-rose-400 flex items-center gap-2">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Zona Berbahaya · Reset Data Sistem (Multiple Choice)</span>
+                </h3>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Centang kategori data yang ingin dikosongkan, lalu ketik kata <code class="font-mono font-bold text-rose-600">DELETE</code> untuk konfirmasi eksekusi.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 cursor-pointer hover:border-rose-300">
+                <input type="checkbox" class="sys-reset-chk mt-0.5" value="points" onchange="updateResetButtonState()">
+                <div>
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">Jumlah Poin Siswa Keseluruhan</div>
+                    <div class="text-[10px] text-zinc-500">Hapus seluruh riwayat &amp; skor poin prestasi/pelanggaran siswa</div>
+                </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 cursor-pointer hover:border-rose-300">
+                <input type="checkbox" class="sys-reset-chk mt-0.5" value="attendance" onchange="updateResetButtonState()">
+                <div>
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">Data Kehadiran</div>
+                    <div class="text-[10px] text-zinc-500">Hapus presensi gerbang siswa, sholat, staf, &amp; izin</div>
+                </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 cursor-pointer hover:border-rose-300">
+                <input type="checkbox" class="sys-reset-chk mt-0.5" value="teachers" onchange="updateResetButtonState()">
+                <div>
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">Data Guru &amp; Staf</div>
+                    <div class="text-[10px] text-zinc-500">Hapus data GTK, profil HR, dokumen SK, &amp; plotting mengajar</div>
+                </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 cursor-pointer hover:border-rose-300">
+                <input type="checkbox" class="sys-reset-chk mt-0.5" value="students" onchange="updateResetButtonState()">
+                <div>
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">Data Siswa</div>
+                    <div class="text-[10px] text-zinc-500">Hapus seluruh master siswa beserta data terkait siswa</div>
+                </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 cursor-pointer hover:border-rose-300">
+                <input type="checkbox" class="sys-reset-chk mt-0.5" value="finance" onchange="updateResetButtonState()">
+                <div>
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">Data Transaksi Keuangan &amp; Tagihan</div>
+                    <div class="text-[10px] text-zinc-500">Hapus tagihan, kwitansi, kasir shift, tabungan &amp; jurnal</div>
+                </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 cursor-pointer hover:border-rose-300">
+                <input type="checkbox" class="sys-reset-chk mt-0.5" value="logs" onchange="updateResetButtonState()">
+                <div>
+                    <div class="font-semibold text-zinc-900 dark:text-zinc-100">Log Aktivitas &amp; WhatsApp</div>
+                    <div class="text-[10px] text-zinc-500">Bersihkan log audit, log keuangan, &amp; riwayat kirim WA</div>
+                </div>
+            </label>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-end gap-3 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+            <div class="flex items-center gap-2 text-xs">
+                <label for="reset-confirm-input" class="font-semibold text-zinc-700 dark:text-zinc-300">Ketik <span class="font-mono text-rose-600">DELETE</span> untuk verifikasi:</label>
+                <input type="text" id="reset-confirm-input" oninput="updateResetButtonState()" placeholder="DELETE"
+                    class="w-32 bg-zinc-50 dark:bg-zinc-950 border border-rose-300 dark:border-rose-800 rounded-lg px-3 py-1.5 font-mono text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-rose-500/30">
+            </div>
+            <button type="button" id="btn-execute-sys-reset" onclick="executeSystemReset()" disabled
+                class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-all">
+                <i data-lucide="alert-octagon" class="w-3.5 h-3.5"></i>
+                <span>Delete &amp; Reset Terpilih</span>
+            </button>
+        </div>
+    </div>
 </div>
 
 <!-- Modal Add IoT Device -->
@@ -1739,6 +1810,37 @@
             loadSchoolSettings();
         } catch (err) {
             Swal.fire('Error', 'Gagal menyimpan identitas sekolah', 'error');
+        }
+    }
+
+    function updateResetButtonState() {
+        const checkedCount = document.querySelectorAll('.sys-reset-chk:checked').length;
+        const conf = (document.getElementById('reset-confirm-input')?.value || '').trim();
+        const btn = document.getElementById('btn-execute-sys-reset');
+        if (btn) {
+            btn.disabled = !(checkedCount > 0 && conf === 'DELETE');
+        }
+    }
+
+    async function executeSystemReset() {
+        const targets = Array.from(document.querySelectorAll('.sys-reset-chk:checked')).map(el => el.value);
+        const confirmation = (document.getElementById('reset-confirm-input')?.value || '').trim();
+        if (!targets.length) return Swal.fire('Perhatian', 'Centang minimal satu data yang akan direset.', 'warning');
+        if (confirmation !== 'DELETE') return Swal.fire('Verifikasi Gagal', 'Ketik kata DELETE dengan huruf kapital.', 'warning');
+
+        const res = await fetch('/admin/settings/reset-data', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ targets, confirmation })
+        });
+        const json = await res.json();
+        if (res.ok) {
+            document.querySelectorAll('.sys-reset-chk').forEach(el => { el.checked = false; });
+            document.getElementById('reset-confirm-input').value = '';
+            updateResetButtonState();
+            Swal.fire('Reset Berhasil', json.message || 'Data terpilih telah dibersihkan.', 'success');
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal mereset data', 'error');
         }
     }
 </script>

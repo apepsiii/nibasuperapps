@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kwitansi Pembayaran - {{.Tx.ReceiptNo}}</title>
     <style>
-        @page { size: A4 portrait; margin: 10mm; }
         * { box-sizing: border-box; }
         body {
             font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -17,17 +16,30 @@
             line-height: 1.4;
             -webkit-font-smoothing: antialiased;
         }
-        .toolbar { width: 190mm; margin: 0 auto 12px; display: flex; justify-content: space-between; align-items: center; }
+        .toolbar {
+            max-width: 190mm;
+            margin: 0 auto 12px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
         .btn {
-            padding: 8px 16px; border-radius: 8px; border: 1px solid #18181b;
+            padding: 7px 14px; border-radius: 8px; border: 1px solid #18181b;
             background: #18181b; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
         }
         .btn-sec { background: #fff; color: #18181b; border-color: #d4d4d8; }
-        /* Ukuran A4 dibagi 2 */
+        .btn-active { background: #18181b; color: #fff; border-color: #18181b; }
+
+        /* === FORMAT A5 / SETENGAH A4 === */
+        {{if eq .Format "a5"}}
+        @page { size: A4 portrait; margin: 10mm; }
         .receipt-half {
             width: 190mm;
             min-height: 122mm;
-            max-height: 138mm;
             margin: 0 auto;
             background: #ffffff;
             padding: 16px 20px;
@@ -36,11 +48,36 @@
             justify-content: space-between;
             position: relative;
         }
+        .cut-line { width: 190mm; margin: 10px auto 0; border-top: 1px dashed #d4d4d8; text-align: center; font-size: 9px; color: #a1a1aa; padding-top: 3px; }
+        {{else if eq .Format "80mm"}}
+        @page { size: 80mm auto; margin: 3mm; }
+        body { padding: 12px; font-family: ui-monospace, 'Cascadia Mono', 'Courier New', monospace; font-size: 11px; }
+        .receipt-thermal {
+            width: 74mm;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 10px 8px;
+            border: 1px solid #e4e4e7;
+            position: relative;
+        }
+        {{else}}
+        @page { size: 58mm auto; margin: 2mm; }
+        body { padding: 12px; font-family: ui-monospace, 'Cascadia Mono', 'Courier New', monospace; font-size: 10px; }
+        .receipt-thermal {
+            width: 54mm;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 8px 6px;
+            border: 1px solid #e4e4e7;
+            position: relative;
+        }
+        {{end}}
+
         .void-watermark {
             position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%) rotate(-16deg);
-            font-size: 32px; font-weight: 900; color: rgba(225, 29, 72, 0.22);
-            border: 3px solid rgba(225, 29, 72, 0.22); border-radius: 8px;
-            padding: 4px 18px; pointer-events: none; text-transform: uppercase; letter-spacing: 2px;
+            font-size: 28px; font-weight: 900; color: rgba(225, 29, 72, 0.25);
+            border: 3px solid rgba(225, 29, 72, 0.25); border-radius: 8px;
+            padding: 4px 14px; pointer-events: none; text-transform: uppercase; letter-spacing: 2px; z-index: 5;
         }
         .head {
             display: flex; justify-content: space-between; align-items: flex-start;
@@ -86,28 +123,45 @@
         }
         .total-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: #d4d4d8; }
         .total-amount { font-size: 14px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .cash-summary {
+            display: flex; justify-content: flex-end; gap: 16px; margin-top: 6px; font-size: 10px; color: #52525b;
+        }
 
         .foot { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 12px; padding-top: 6px; }
         .sign { text-align: center; width: 145px; font-size: 10px; color: #52525b; }
-        .sign-space { height: 30px; }
+        .sign-space { height: 28px; }
         .sign-name { font-weight: 700; color: #18181b; border-top: 1px solid #d4d4d8; padding-top: 3px; }
         .foot-note { font-size: 9px; color: #a1a1aa; text-align: center; line-height: 1.35; }
-        .cut-line { width: 190mm; margin: 10px auto 0; border-top: 1px dashed #d4d4d8; text-align: center; font-size: 9px; color: #a1a1aa; padding-top: 3px; }
+
+        /* Thermal layout helpers */
+        .th-center { text-align: center; }
+        .th-dash { border-top: 1px dashed #18181b; margin: 6px 0; }
+        .th-row { display: flex; justify-content: space-between; gap: 6px; margin: 2px 0; }
+        .th-bold { font-weight: 700; }
+        .th-item { margin: 5px 0; }
 
         @media print {
             body { background: #fff; padding: 0; }
             .toolbar { display: none !important; }
-            .receipt-half { box-shadow: none; }
+            .receipt-half, .receipt-thermal { box-shadow: none; border: none; }
             .total-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
     </style>
 </head>
 <body>
     <div class="toolbar">
-        <button type="button" class="btn btn-sec" onclick="history.back()">← Kembali</button>
-        <button type="button" class="btn" onclick="window.print()">Cetak Kwitansi (A4 / 2)</button>
+        <div class="toolbar-group">
+            <button type="button" class="btn btn-sec" onclick="history.back()">← Kembali</button>
+        </div>
+        <div class="toolbar-group">
+            <a href="?format=58mm" class="btn {{if eq .Format "58mm"}}btn-active{{else}}btn-sec{{end}}">Thermal 58mm</a>
+            <a href="?format=80mm" class="btn {{if eq .Format "80mm"}}btn-active{{else}}btn-sec{{end}}">Thermal 80mm</a>
+            <a href="?format=a5" class="btn {{if eq .Format "a5"}}btn-active{{else}}btn-sec{{end}}">PDF / A5 (½ A4)</a>
+            <button type="button" class="btn" onclick="window.print()">Cetak Sekarang</button>
+        </div>
     </div>
 
+    {{if eq .Format "a5"}}
     <div class="receipt-half">
         {{if .Tx.VoidedAt}}<div class="void-watermark">DIBATALKAN / VOID</div>{{end}}
         <div>
@@ -117,7 +171,7 @@
                     <div class="school-sub">Bukti Pembayaran Resmi Siswa • Arsip Sekolah / Wali Murid</div>
                 </div>
                 <div style="text-align:right;">
-                    <span class="receipt-badge">Kwitansi Sah</span>
+                    <span class="receipt-badge">{{if .Tx.VoidedAt}}Kwitansi VOID{{else}}Kwitansi Sah{{end}}</span>
                     <div class="receipt-no">{{.Tx.ReceiptNo}}</div>
                     <div class="receipt-date">{{.Tx.PaidAt}}</div>
                 </div>
@@ -163,6 +217,12 @@
                 <span class="total-label">Total Diterima</span>
                 <span class="total-amount">Rp {{.TotalStr}}</span>
             </div>
+            {{if .HasCashDetails}}
+            <div class="cash-summary mono">
+                <span>Uang Diterima: <strong>Rp {{.CashReceivedStr}}</strong></span>
+                <span>Kembalian: <strong>Rp {{.ChangeAmountStr}}</strong></span>
+            </div>
+            {{end}}
         </div>
 
         <div class="foot">
@@ -182,6 +242,54 @@
             </div>
         </div>
     </div>
-    <div class="cut-line">✂ ————————————— Potong di sini (Ukuran ½ Kertas A4) ————————————— ✂</div>
+    <div class="cut-line">✂ ————————————— Potong di sini (Ukuran A5 / ½ Kertas A4) ————————————— ✂</div>
+    {{else}}
+    <div class="receipt-thermal">
+        {{if .Tx.VoidedAt}}<div class="void-watermark">VOID</div>{{end}}
+        <div class="th-center">
+            <div class="th-bold" style="font-size:12px;">{{.SchoolName}}</div>
+            <div>BUKTI PEMBAYARAN RESMI</div>
+            <div style="font-size:9px;">{{.Tx.ReceiptNo}}</div>
+        </div>
+        <div class="th-dash"></div>
+        <div class="th-row"><span>Tgl</span><span>{{.Tx.PaidAt}}</span></div>
+        <div class="th-row"><span>Kasir</span><span>{{.Tx.RecordedBy}}</span></div>
+        <div class="th-row"><span>Siswa</span><span class="th-bold">{{.Tx.StudentName}}</span></div>
+        <div class="th-row"><span>NIS/Kls</span><span>{{.Tx.StudentNIS}}{{if .Tx.ClassName}} / {{.Tx.ClassName}}{{end}}</span></div>
+        <div class="th-row"><span>Metode</span><span>{{.MethodLabel}}</span></div>
+        <div class="th-dash"></div>
+        {{range .Lines}}
+        <div class="th-item">
+            <div class="th-bold">{{.FeeTypeName}} ({{.Period}})</div>
+            <div class="th-row">
+                <span>{{if eq .InvStatus "paid"}}[LUNAS]{{else}}[CICIL #{{.InstallmentNo}}]{{end}}</span>
+                <span class="th-bold">Rp {{.AmountStr}}</span>
+            </div>
+        </div>
+        {{end}}
+        <div class="th-dash"></div>
+        <div class="th-row th-bold" style="font-size:12px;">
+            <span>TOTAL BAYAR</span>
+            <span>Rp {{.TotalStr}}</span>
+        </div>
+        {{if .HasCashDetails}}
+        <div class="th-row"><span>Diterima</span><span>Rp {{.CashReceivedStr}}</span></div>
+        <div class="th-row th-bold"><span>Kembalian</span><span>Rp {{.ChangeAmountStr}}</span></div>
+        {{end}}
+        {{if .Tx.Note}}
+        <div class="th-dash"></div>
+        <div>Ket: {{.Tx.Note}}</div>
+        {{end}}
+        {{if .Tx.VoidedAt}}
+        <div class="th-dash"></div>
+        <div class="th-center th-bold">*** TRANSAKSI DIBATALKAN ({{.Tx.VoidReason}}) ***</div>
+        {{end}}
+        <div class="th-dash"></div>
+        <div class="th-center" style="font-size:9px;">
+            Terima kasih.<br>
+            Simpan struk sebagai bukti pembayaran sah.
+        </div>
+    </div>
+    {{end}}
 </body>
 </html>

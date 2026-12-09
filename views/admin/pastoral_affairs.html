@@ -126,7 +126,8 @@
                             <th class="px-4 py-3">Sanksi &amp; No. Surat</th>
                             <th class="px-4 py-3">Tanggal</th>
                             <th class="px-4 py-3">Pertimbangan</th>
-                            <th class="px-4 py-3 text-right">Konfirmasi Ortu</th>
+                            <th class="px-4 py-3">Bukti &amp; Dokumen SP</th>
+                            <th class="px-4 py-3 text-right">Aksi &amp; Konfirmasi</th>
                         </tr>
                     </thead>
                     <tbody id="disc-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
@@ -134,6 +135,68 @@
             </div>
         </div>
     </section>
+</div>
+
+<!-- Modal Form Sanksi Formal (Create & Edit + Upload Bukti & Dokumen SP) -->
+<div id="discFormModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeDisciplinaryModal()">
+    <div class="w-full max-w-xl bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
+            <h3 id="disc-modal-title" class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Terbitkan Sanksi Formal</h3>
+            <button type="button" onclick="closeDisciplinaryModal()" class="p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500">✕</button>
+        </div>
+        <form onsubmit="submitDisciplinaryForm(event)" class="p-5 space-y-3 text-xs max-h-[80vh] overflow-y-auto">
+            <input type="hidden" id="d-id" value="">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="sm:col-span-2">
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Siswa *</label>
+                    <select id="d-stu" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Jenis Sanksi *</label>
+                    <select id="d-type" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                        <option value="sp1">SP 1</option>
+                        <option value="sp2">SP 2</option>
+                        <option value="sp3">SP 3</option>
+                        <option value="suspension">Skorsing (Suspension)</option>
+                        <option value="withdrawal">Pengunduran Diri</option>
+                        <option value="expulsion">Dikeluarkan</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Nomor Surat (Opsional)</label>
+                    <input type="text" id="d-no" placeholder="mis. 012/SP1/SMK/2026" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Tanggal Mulai *</label>
+                    <input type="date" id="d-start" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Tanggal Berakhir (Opsional)</label>
+                    <input type="date" id="d-end" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Alasan / Pertimbangan *</label>
+                    <textarea id="d-reason" rows="3" required placeholder="Jelaskan kronologi & pertimbangan sanksi..." class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></textarea>
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Upload Bukti Pelanggaran</label>
+                    <input type="file" id="d-evidence-file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onchange="uploadDiscFile('evidence', this)" class="w-full text-[11px]">
+                    <input type="hidden" id="d-evidence-url" value="">
+                    <div id="d-evidence-preview" class="text-[11px] mt-1 text-zinc-500"></div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Upload Dokumen Surat SP</label>
+                    <input type="file" id="d-doc-file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onchange="uploadDiscFile('document', this)" class="w-full text-[11px]">
+                    <input type="hidden" id="d-doc-url" value="">
+                    <div id="d-doc-preview" class="text-[11px] mt-1 text-zinc-500"></div>
+                </div>
+            </div>
+            <div class="pt-3 border-t border-zinc-200/80 dark:border-zinc-800 flex justify-end gap-2">
+                <button type="button" onclick="closeDisciplinaryModal()" class="px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 font-semibold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold">Simpan Sanksi</button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <script>
@@ -319,47 +382,115 @@
         if (res.ok) loadRegisters();
     }
 
+    let discRowsCache = [];
+
     async function loadDisciplinary() {
         const t = document.getElementById('disc-filter-type').value;
         const res = await fetch('/admin/pastoral/disciplinary' + (t ? '?action_type=' + t : ''));
         if (!res.ok) return;
         const json = await res.json();
-        document.getElementById('disc-tbody').innerHTML = (json.data || []).map(d => `
+        const rows = json.data || [];
+        discRowsCache = rows;
+        document.getElementById('disc-tbody').innerHTML = rows.map(d => `
             <tr>
                 <td class="px-4 py-3 font-semibold">${esc(d.student_name)} <span class="text-zinc-400">(${esc(d.student_nis)})</span></td>
                 <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-bold uppercase text-[10px]">${esc(d.action_type)}</span> <span class="font-mono text-[11px] text-zinc-500">${esc(d.letter_number)}</span></td>
                 <td class="px-4 py-3 font-mono text-[11px]">${esc(d.start_date)}${d.end_date ? ' s/d ' + esc(d.end_date) : ''}</td>
                 <td class="px-4 py-3">${esc(d.reason)}</td>
-                <td class="px-4 py-3 text-right">
-                    <button type="button" onclick="toggleDiscAck(${d.id}, ${!d.parent_acknowledged})" class="px-2 py-1 rounded border text-[11px] ${d.parent_acknowledged ? 'border-emerald-300 text-emerald-700' : 'border-zinc-200 text-zinc-600'}">
-                        ${d.parent_acknowledged ? 'Sudah Diketahui Ortu' : 'Tandai Diketahui Ortu'}
+                <td class="px-4 py-3 space-x-1 whitespace-nowrap">
+                    ${d.evidence_url ? `<a href="${esc(d.evidence_url)}" target="_blank" class="px-2 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 text-[10px] hover:underline">Bukti</a>` : '<span class="text-zinc-400 text-[10px]">-</span>'}
+                    ${(d.document_url || d.attachment_url) ? `<a href="${esc(d.document_url || d.attachment_url)}" target="_blank" class="px-2 py-0.5 rounded bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-[10px]">Dokumen SP</a>` : ''}
+                </td>
+                <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                    <button type="button" onclick="toggleDiscAck(${d.id}, ${!d.parent_acknowledged})" class="px-2 py-1 rounded border text-[11px] ${d.parent_acknowledged ? 'border-emerald-300 text-emerald-700' : 'border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300'}">
+                        ${d.parent_acknowledged ? 'Diketahui Ortu' : 'Tandai Ortu'}
                     </button>
+                    <button type="button" onclick="openDisciplinaryPrompt(${d.id})" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[11px]">Edit</button>
+                    <button type="button" onclick="deleteDisciplinary(${d.id})" class="px-2 py-1 rounded bg-rose-600 text-white text-[11px]">Hapus</button>
                 </td>
             </tr>
-        `).join('') || '<tr><td colspan="5" class="px-4 py-8 text-center text-zinc-400">Belum ada catatan sanksi formal.</td></tr>';
+        `).join('') || '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Belum ada catatan sanksi formal.</td></tr>';
     }
 
-    async function openDisciplinaryPrompt() {
-        const stuOpts = studentOptionsCache.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.nis)})</option>`).join('');
-        const { value: v } = await Swal.fire({
-            title: 'Terbitkan Sanksi Formal',
-            html: `<select id="d-stu" class="swal2-input">${stuOpts}</select>` +
-                  `<select id="d-type" class="swal2-input"><option value="sp1">SP 1</option><option value="sp2">SP 2</option><option value="sp3">SP 3</option><option value="suspension">Skorsing</option><option value="withdrawal">Pengunduran Diri</option><option value="expulsion">Dikeluarkan</option></select>` +
-                  `<input id="d-no" class="swal2-input" placeholder="Nomor Surat (opsional)">` +
-                  `<input id="d-start" type="date" class="swal2-input" value="${new Date().toISOString().slice(0,10)}">` +
-                  `<textarea id="d-reason" class="swal2-textarea" placeholder="Alasan / Pertimbangan..."></textarea>`,
-            showCancelButton: true,
-            preConfirm: () => ({
-                student_id: parseInt(document.getElementById('d-stu').value, 10),
-                action_type: document.getElementById('d-type').value,
-                letter_number: document.getElementById('d-no').value.trim(),
-                start_date: document.getElementById('d-start').value,
-                reason: document.getElementById('d-reason').value.trim()
-            })
-        });
-        if (!v || !v.student_id || !v.reason) return;
-        const res = await fetch('/admin/pastoral/disciplinary', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(v) });
+    function openDisciplinaryPrompt(editID) {
+        const stuSel = document.getElementById('d-stu');
+        if (stuSel) {
+            stuSel.innerHTML = '<option value="">-- Pilih Siswa --</option>' + studentOptionsCache.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.nis)})</option>`).join('');
+        }
+        const item = editID ? discRowsCache.find(x => x.id === editID) : null;
+        document.getElementById('disc-modal-title').textContent = item ? 'Edit Sanksi Formal' : 'Terbitkan Sanksi Formal';
+        document.getElementById('d-id').value = item ? item.id : '';
+        document.getElementById('d-stu').value = item ? item.student_id : '';
+        document.getElementById('d-type').value = item ? item.action_type : 'sp1';
+        document.getElementById('d-no').value = item ? (item.letter_number || '') : '';
+        document.getElementById('d-start').value = item ? (item.start_date || '') : new Date().toISOString().slice(0, 10);
+        document.getElementById('d-end').value = item ? (item.end_date || '') : '';
+        document.getElementById('d-reason').value = item ? (item.reason || '') : '';
+        document.getElementById('d-evidence-url').value = item ? (item.evidence_url || '') : '';
+        document.getElementById('d-doc-url').value = item ? (item.document_url || item.attachment_url || '') : '';
+        document.getElementById('d-evidence-file').value = '';
+        document.getElementById('d-doc-file').value = '';
+        document.getElementById('d-evidence-preview').innerHTML = (item && item.evidence_url) ? `<a href="${esc(item.evidence_url)}" target="_blank" class="text-emerald-600 underline">File bukti tersimpan</a>` : '';
+        document.getElementById('d-doc-preview').innerHTML = (item && (item.document_url || item.attachment_url)) ? `<a href="${esc(item.document_url || item.attachment_url)}" target="_blank" class="text-emerald-600 underline">Dokumen SP tersimpan</a>` : '';
+        document.getElementById('discFormModal').classList.remove('hidden');
+    }
+
+    function closeDisciplinaryModal() {
+        document.getElementById('discFormModal')?.classList.add('hidden');
+    }
+
+    async function uploadDiscFile(kind, input) {
+        const f = input?.files?.[0];
+        if (!f) return;
+        const fd = new FormData();
+        fd.append('kind', kind);
+        fd.append('file', f);
+        const res = await fetch('/admin/pastoral/disciplinary/upload', { method: 'POST', body: fd });
+        const json = await res.json();
+        if (!res.ok) return Swal.fire('Upload Gagal', json.message || 'Gagal upload file', 'error');
+        const url = json.data?.url || json.url || '';
+        if (kind === 'evidence') {
+            document.getElementById('d-evidence-url').value = url;
+            document.getElementById('d-evidence-preview').innerHTML = `<a href="${esc(url)}" target="_blank" class="text-emerald-600 underline">Bukti terunggah ✓</a>`;
+        } else {
+            document.getElementById('d-doc-url').value = url;
+            document.getElementById('d-doc-preview').innerHTML = `<a href="${esc(url)}" target="_blank" class="text-emerald-600 underline">Dokumen SP terunggah ✓</a>`;
+        }
+    }
+
+    async function submitDisciplinaryForm(e) {
+        e.preventDefault();
+        const id = document.getElementById('d-id').value;
+        const payload = {
+            student_id: parseInt(document.getElementById('d-stu').value || '0', 10),
+            action_type: document.getElementById('d-type').value,
+            letter_number: document.getElementById('d-no').value.trim(),
+            start_date: document.getElementById('d-start').value,
+            end_date: document.getElementById('d-end').value,
+            reason: document.getElementById('d-reason').value.trim(),
+            evidence_url: document.getElementById('d-evidence-url').value.trim(),
+            document_url: document.getElementById('d-doc-url').value.trim()
+        };
+        if (!payload.student_id || !payload.reason) return Swal.fire('Perhatian', 'Siswa dan alasan wajib diisi', 'warning');
+        const url = id ? `/admin/pastoral/disciplinary/${id}` : '/admin/pastoral/disciplinary';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, { method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+        const json = await res.json();
+        if (res.ok) {
+            closeDisciplinaryModal();
+            loadDisciplinary();
+            Swal.fire('Tersimpan', json.message || 'Data sanksi formal disimpan.', 'success');
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal menyimpan sanksi.', 'error');
+        }
+    }
+
+    async function deleteDisciplinary(id) {
+        const conf = await Swal.fire({ title: 'Hapus Sanksi Formal?', text: 'Data SP ini akan dihapus permanen.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Hapus', confirmButtonColor: '#e11d48' });
+        if (!conf.isConfirmed) return;
+        const res = await fetch(`/admin/pastoral/disciplinary/${id}`, { method: 'DELETE' });
         if (res.ok) loadDisciplinary();
+        else Swal.fire('Gagal', 'Tidak dapat menghapus sanksi formal', 'error');
     }
 
     async function toggleDiscAck(id, ack) {

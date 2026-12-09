@@ -216,6 +216,54 @@ func (s *Service) AddStaffDocument(ctx context.Context, actor iam.ActorContext, 
 	}, nil
 }
 
+func (s *Service) UpdateStaffDocument(ctx context.Context, actor iam.ActorContext, staffID, docID int, req CreateStaffDocumentRequest) (StaffDocument, error) {
+	if staffID <= 0 || docID <= 0 {
+		return StaffDocument{}, errors.New("ID staf atau dokumen tidak valid")
+	}
+	req.DocType = strings.ToLower(strings.TrimSpace(req.DocType))
+	req.Title = strings.TrimSpace(req.Title)
+	req.DocNumber = strings.TrimSpace(req.DocNumber)
+	req.FileURL = strings.TrimSpace(req.FileURL)
+	req.FileKey = strings.TrimSpace(req.FileKey)
+	if req.DocType == "" {
+		req.DocType = "sk_pengangkatan"
+	}
+	if req.Title == "" {
+		return StaffDocument{}, errors.New("judul dokumen wajib diisi")
+	}
+	var err error
+	if req.IssueDate, err = validateOptionalDate(req.IssueDate, "tanggal terbit"); err != nil {
+		return StaffDocument{}, err
+	}
+	if req.ExpiryDate, err = validateOptionalDate(req.ExpiryDate, "tanggal kadaluarsa"); err != nil {
+		return StaffDocument{}, err
+	}
+	err = shared.WithTx(ctx, s.db, func(ctx context.Context, tx *sql.Tx) error {
+		aff, err := s.repo.UpdateStaffDocument(ctx, tx, staffID, docID, req)
+		if err != nil {
+			return err
+		}
+		if aff == 0 {
+			return ErrNotFound
+		}
+		return s.recordAudit(ctx, tx, actor, "UPDATE", "staff_document", docID, nil, req, "Pembaruan dokumen HR staf")
+	})
+	if err != nil {
+		return StaffDocument{}, err
+	}
+	return StaffDocument{
+		ID:         docID,
+		StaffID:    staffID,
+		DocType:    req.DocType,
+		Title:      req.Title,
+		DocNumber:  req.DocNumber,
+		IssueDate:  req.IssueDate,
+		ExpiryDate: req.ExpiryDate,
+		FileURL:    req.FileURL,
+		FileKey:    req.FileKey,
+	}, nil
+}
+
 func (s *Service) DeleteStaffDocument(ctx context.Context, actor iam.ActorContext, staffID, docID int) error {
 	if staffID <= 0 || docID <= 0 {
 		return errors.New("ID staf atau dokumen tidak valid")

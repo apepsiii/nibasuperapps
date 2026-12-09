@@ -412,6 +412,14 @@ func (s *Service) CreateDisciplinaryAction(ctx context.Context, actor iam.ActorC
 		return DisciplinaryActionDTO{}, fmt.Errorf("%w: alasan/pertimbangan sanksi wajib diisi", ErrValidation)
 	}
 	req.AttachmentURL = strings.TrimSpace(req.AttachmentURL)
+	req.EvidenceURL = strings.TrimSpace(req.EvidenceURL)
+	req.DocumentURL = strings.TrimSpace(req.DocumentURL)
+	if req.DocumentURL == "" {
+		req.DocumentURL = req.AttachmentURL
+	}
+	if req.AttachmentURL == "" {
+		req.AttachmentURL = req.DocumentURL
+	}
 
 	sd, err := time.Parse("2006-01-02", strings.TrimSpace(req.StartDate))
 	if err != nil {
@@ -461,11 +469,96 @@ func (s *Service) CreateDisciplinaryAction(ctx context.Context, actor iam.ActorC
 		EndDate:            req.EndDate,
 		Reason:             req.Reason,
 		AttachmentURL:      req.AttachmentURL,
+		EvidenceURL:        req.EvidenceURL,
+		DocumentURL:        req.DocumentURL,
 		ParentAcknowledged: req.ParentAcknowledged,
 		IssuedByUserID:     actor.UserID,
 		IssuedByName:       s.resolveActorName(actor),
 		CreatedAt:          time.Now().Format("2006-01-02 15:04:05"),
 	}, nil
+}
+
+func (s *Service) UpdateDisciplinaryAction(ctx context.Context, actor iam.ActorContext, actionID int, req CreateDisciplinaryActionRequest) (DisciplinaryActionDTO, error) {
+	if actionID <= 0 {
+		return DisciplinaryActionDTO{}, fmt.Errorf("%w: ID sanksi tidak valid", ErrValidation)
+	}
+	if req.StudentID <= 0 {
+		return DisciplinaryActionDTO{}, fmt.Errorf("%w: siswa wajib dipilih", ErrValidation)
+	}
+	req.ActionType = strings.ToLower(strings.TrimSpace(req.ActionType))
+	if !validDisciplinaryTypes[req.ActionType] {
+		return DisciplinaryActionDTO{}, fmt.Errorf("%w: jenis sanksi harus sp1, sp2, sp3, suspension, expulsion, atau withdrawal", ErrValidation)
+	}
+	req.LetterNumber = strings.TrimSpace(req.LetterNumber)
+	req.Reason = strings.TrimSpace(req.Reason)
+	if req.Reason == "" {
+		return DisciplinaryActionDTO{}, fmt.Errorf("%w: alasan/pertimbangan sanksi wajib diisi", ErrValidation)
+	}
+	req.AttachmentURL = strings.TrimSpace(req.AttachmentURL)
+	req.EvidenceURL = strings.TrimSpace(req.EvidenceURL)
+	req.DocumentURL = strings.TrimSpace(req.DocumentURL)
+	if req.DocumentURL == "" {
+		req.DocumentURL = req.AttachmentURL
+	}
+	if req.AttachmentURL == "" {
+		req.AttachmentURL = req.DocumentURL
+	}
+	sd, err := time.Parse("2006-01-02", strings.TrimSpace(req.StartDate))
+	if err != nil {
+		return DisciplinaryActionDTO{}, fmt.Errorf("%w: format start_date harus YYYY-MM-DD", ErrValidation)
+	}
+	req.StartDate = sd.Format("2006-01-02")
+	if edRaw := strings.TrimSpace(req.EndDate); edRaw != "" {
+		ed, err := time.Parse("2006-01-02", edRaw)
+		if err != nil {
+			return DisciplinaryActionDTO{}, fmt.Errorf("%w: format end_date harus YYYY-MM-DD", ErrValidation)
+		}
+		if ed.Before(sd) {
+			return DisciplinaryActionDTO{}, fmt.Errorf("%w: tanggal berakhir tidak boleh sebelum tanggal mulai", ErrValidation)
+		}
+		req.EndDate = ed.Format("2006-01-02")
+	} else {
+		req.EndDate = ""
+	}
+
+	err = shared.WithTx(ctx, s.db, func(ctx context.Context, tx *sql.Tx) error {
+		sid, err := s.repo.UpdateDisciplinaryAction(ctx, tx, actionID, req)
+		if err != nil {
+			return err
+		}
+		return s.recordAudit(ctx, tx, actor, "UPDATE", "pastoral", "student_disciplinary_action", actionID, &sid, nil, req,
+			fmt.Sprintf("Memperbarui sanksi formal #%d (%s)", actionID, strings.ToUpper(req.ActionType)))
+	})
+	if err != nil {
+		return DisciplinaryActionDTO{}, err
+	}
+	return DisciplinaryActionDTO{
+		ID:                 actionID,
+		StudentID:          req.StudentID,
+		ActionType:         req.ActionType,
+		LetterNumber:       req.LetterNumber,
+		StartDate:          req.StartDate,
+		EndDate:            req.EndDate,
+		Reason:             req.Reason,
+		AttachmentURL:      req.AttachmentURL,
+		EvidenceURL:        req.EvidenceURL,
+		DocumentURL:        req.DocumentURL,
+		ParentAcknowledged: req.ParentAcknowledged,
+	}, nil
+}
+
+func (s *Service) DeleteDisciplinaryAction(ctx context.Context, actor iam.ActorContext, actionID int) error {
+	if actionID <= 0 {
+		return fmt.Errorf("%w: ID sanksi tidak valid", ErrValidation)
+	}
+	return shared.WithTx(ctx, s.db, func(ctx context.Context, tx *sql.Tx) error {
+		sid, err := s.repo.DeleteDisciplinaryAction(ctx, tx, actionID)
+		if err != nil {
+			return err
+		}
+		return s.recordAudit(ctx, tx, actor, "DELETE", "pastoral", "student_disciplinary_action", actionID, &sid, nil, nil,
+			fmt.Sprintf("Menghapus sanksi formal #%d", actionID))
+	})
 }
 
 func (s *Service) AcknowledgeDisciplinaryAction(ctx context.Context, actor iam.ActorContext, actionID int, acknowledged bool) error {

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"database/sql"
+	"html/template"
 	"net/http"
 	"path/filepath"
 	"strconv"
@@ -455,7 +456,7 @@ func GetStudentIDCard(db *sql.DB) echo.HandlerFunc {
 				"Name":      student.Name,
 				"ClassName": student.ClassName,
 				"RFID":      student.RFID,
-				"QRImage":   qrImage,
+				"QRImage":   template.URL(qrImage),
 			})
 		}
 

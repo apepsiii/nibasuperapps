@@ -35,7 +35,12 @@
             <div class="bg-white dark:bg-zinc-900/60 p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-3">
                 <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Tambah Tujuan Pembelajaran (TP)</h2>
                 <form onsubmit="submitLearningObjective(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                    <input type="number" id="lo-subject-id" required min="1" placeholder="ID Mapel" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-zinc-900 dark:text-zinc-100">
+                    <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input type="text" id="lo-subject-search" oninput="filterEraporSubjects()" placeholder="Cari Mata Pelajaran (Kode / Nama)..." class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-zinc-900 dark:text-zinc-100">
+                        <select id="lo-subject-id" required class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-zinc-900 dark:text-zinc-100">
+                            <option value="">-- Pilih Mata Pelajaran --</option>
+                        </select>
+                    </div>
                     <select id="lo-grade" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2 text-zinc-900 dark:text-zinc-100">
                         <option value="X">Kelas X (Fase E)</option>
                         <option value="XI">Kelas XI (Fase F)</option>
@@ -101,12 +106,12 @@
             <form onsubmit="executeRolloverWizard(event)" class="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-3 text-xs">
                 <h3 class="font-semibold text-zinc-900 dark:text-zinc-100">Eksekusi Rollover Periode Baru</h3>
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                    <input type="text" id="ro-source-year" placeholder="Tahun Asal (mis. 2026/2027)" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
+                    <select id="ro-source-year" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2"></select>
                     <select id="ro-source-sem" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
                         <option value="2">Semester 2 (Genap)</option>
                         <option value="1">Semester 1 (Ganjil)</option>
                     </select>
-                    <input type="text" id="ro-target-year" required placeholder="Tahun Tujuan (mis. 2027/2028)" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
+                    <select id="ro-target-year" required class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2"></select>
                     <select id="ro-target-sem" class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 px-3 py-2">
                         <option value="1">Semester 1 (Ganjil)</option>
                         <option value="2">Semester 2 (Genap)</option>
@@ -156,6 +161,65 @@
 </div>
 
 <script>
+let eraporSubjectsCache = [];
+async function loadEraporSubjects() {
+    try {
+        const res = await fetch('/admin/subjects');
+        if (!res.ok) return;
+        const json = await res.json();
+        eraporSubjectsCache = Array.isArray(json) ? json : (json.data || []);
+        filterEraporSubjects();
+    } catch (_) {}
+}
+
+function filterEraporSubjects() {
+    const q = (document.getElementById('lo-subject-search')?.value || '').trim().toLowerCase();
+    const sel = document.getElementById('lo-subject-id');
+    if (!sel) return;
+    const prev = sel.value;
+    const filtered = eraporSubjectsCache.filter(s =>
+        !q || (s.name || '').toLowerCase().includes(q) || (s.code || '').toLowerCase().includes(q)
+    );
+    sel.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>' +
+        filtered.map(s => `<option value="${s.id}">${s.code ? '[' + s.code + '] ' : ''}${s.name}</option>`).join('');
+    if (prev && filtered.some(s => String(s.id) === prev)) sel.value = prev;
+}
+
+async function loadEraporAcademicYears() {
+    try {
+        const res = await fetch('/admin/academic-years');
+        if (!res.ok) return;
+        const json = await res.json();
+        const rows = Array.isArray(json) ? json : (json.data || []);
+        const names = [];
+        let activeName = '';
+        rows.forEach(r => {
+            if (r.name && !names.includes(r.name)) names.push(r.name);
+            if (r.is_active && r.name && !activeName) activeName = r.name;
+        });
+        if (!names.length) names.push('2026/2027');
+        if (!activeName) activeName = names[0];
+        const srcEl = document.getElementById('ro-source-year');
+        const tgtEl = document.getElementById('ro-target-year');
+        if (srcEl) srcEl.innerHTML = names.map(n => `<option value="${n}" ${n === activeName ? 'selected' : ''}>${n}</option>`).join('');
+        if (tgtEl) {
+            const parts = activeName.split('/');
+            const nextYear = parts.length === 2 && !isNaN(parseInt(parts[0], 10))
+                ? `${parseInt(parts[0], 10) + 1}/${parseInt(parts[1], 10) + 1}`
+                : '';
+            const targetNames = [...names];
+            if (nextYear && !targetNames.includes(nextYear)) targetNames.unshift(nextYear);
+            tgtEl.innerHTML = targetNames.map(n => `<option value="${n}" ${n === (nextYear || activeName) ? 'selected' : ''}>${n}</option>`).join('');
+        }
+    } catch (_) {}
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadEraporSubjects();
+    loadEraporAcademicYears();
+    loadSyncLogs();
+});
+
 function switchEpic7Tab(tab) {
     ['erapor', 'rollover', 'alumni'].forEach(t => {
         document.getElementById('epic7-tab-' + t).classList.toggle('hidden', t !== tab);

@@ -390,6 +390,7 @@
 
             const docsEl = document.getElementById('hr-documents-list');
             const docs = b.documents || [];
+            hrDocsCache = docs;
             if (docs.length === 0) {
                 docsEl.innerHTML = '<div class="text-zinc-400 text-[11px] py-3">Belum ada dokumen kepegawaian.</div>';
             } else {
@@ -397,9 +398,13 @@
                     <div class="p-2.5 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/30 flex items-center justify-between gap-2">
                         <div class="min-w-0">
                             <div class="font-semibold text-zinc-900 dark:text-zinc-100 truncate">${d.title}</div>
-                            <div class="text-[10px] font-mono text-zinc-500">${d.doc_type} ${d.doc_number ? '• ' + d.doc_number : ''}</div>
+                            <div class="text-[10px] font-mono text-zinc-500">${d.doc_type} ${d.doc_number ? '• ' + d.doc_number : ''} ${d.issue_date ? '• ' + d.issue_date : ''}</div>
                         </div>
-                        <button type="button" onclick="deleteStaffDoc(${d.id})" class="text-rose-600 hover:underline text-[11px] shrink-0">Hapus</button>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${d.file_url ? `<a href="${d.file_url}" target="_blank" class="px-2 py-0.5 rounded bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-[10px] font-semibold">Lihat</a>` : ''}
+                            <button type="button" onclick="promptAddStaffDoc(${d.id})" class="px-2 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 text-[10px] font-semibold">Edit</button>
+                            <button type="button" onclick="deleteStaffDoc(${d.id})" class="text-rose-600 hover:underline text-[10px] font-semibold">Hapus</button>
+                        </div>
                     </div>
                 `).join('');
             }
@@ -435,32 +440,131 @@
         loadStaffHRProfile();
     }
 
-    async function promptAddStaffDoc() {
-        const { value: v } = await Swal.fire({
-            title: 'Tambah Dokumen Kepegawaian',
-            html: '<select id="swal-doc-type" class="swal2-input"><option value="sk_pengangkatan">SK Pengangkatan</option><option value="ijazah">Ijazah</option><option value="serdik">Sertifikat Pendidik</option><option value="ktp">KTP</option><option value="pelatihan">Sertifikat Pelatihan</option></select>' +
-                  '<input id="swal-doc-title" class="swal2-input" placeholder="Judul Dokumen (wajib)">' +
-                  '<input id="swal-doc-no" class="swal2-input" placeholder="Nomor SK / Dokumen">',
-            showCancelButton: true,
-            preConfirm: () => ({
-                doc_type: document.getElementById('swal-doc-type').value,
-                title: document.getElementById('swal-doc-title').value.trim(),
-                doc_number: document.getElementById('swal-doc-no').value.trim()
-            })
-        });
-        if (!v || !v.title) return;
-        const res = await fetch(`/admin/hr/staff/${USER_ID}/documents`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v)
-        });
-        if (res.ok) loadStaffHRProfile();
+    let hrDocsCache = [];
+
+    function promptAddStaffDoc(editDocID) {
+        const doc = editDocID ? hrDocsCache.find(x => x.id === editDocID) : null;
+        document.getElementById('hr-doc-modal-title').textContent = doc ? 'Edit Dokumen & SK Kepegawaian' : 'Tambah Dokumen & SK Kepegawaian';
+        document.getElementById('hr-doc-id').value = doc ? doc.id : '';
+        document.getElementById('hr-doc-type').value = doc ? (doc.doc_type || 'sk_pengangkatan') : 'sk_pengangkatan';
+        document.getElementById('hr-doc-title').value = doc ? (doc.title || '') : '';
+        document.getElementById('hr-doc-no').value = doc ? (doc.doc_number || '') : '';
+        document.getElementById('hr-doc-issue').value = doc ? (doc.issue_date || '') : '';
+        document.getElementById('hr-doc-expiry').value = doc ? (doc.expiry_date || '') : '';
+        document.getElementById('hr-doc-file-url').value = doc ? (doc.file_url || '') : '';
+        document.getElementById('hr-doc-file-key').value = doc ? (doc.file_key || '') : '';
+        document.getElementById('hr-doc-file-input').value = '';
+        document.getElementById('hr-doc-file-preview').innerHTML = (doc && doc.file_url)
+            ? `<a href="${doc.file_url}" target="_blank" class="text-emerald-600 underline font-semibold">Berkas tersimpan ✓</a>`
+            : '';
+        document.getElementById('hrDocModal').classList.remove('hidden');
+    }
+
+    function closeStaffDocModal() {
+        document.getElementById('hrDocModal')?.classList.add('hidden');
+    }
+
+    async function uploadStaffDocFile(input) {
+        const f = input?.files?.[0];
+        if (!f) return;
+        const fd = new FormData();
+        fd.append('file', f);
+        const res = await fetch(`/admin/hr/staff/${USER_ID}/documents/upload`, { method: 'POST', body: fd });
+        const json = await res.json();
+        if (!res.ok) return Swal.fire('Upload Gagal', json.message || 'Gagal mengunggah dokumen', 'error');
+        const url = json.data?.url || '';
+        const key = json.data?.key || '';
+        document.getElementById('hr-doc-file-url').value = url;
+        document.getElementById('hr-doc-file-key').value = key;
+        document.getElementById('hr-doc-file-preview').innerHTML = `<a href="${url}" target="_blank" class="text-emerald-600 underline font-semibold">Berkas terunggah ✓</a>`;
+    }
+
+    async function submitStaffDocForm(e) {
+        e.preventDefault();
+        const docID = document.getElementById('hr-doc-id').value;
+        const payload = {
+            doc_type: document.getElementById('hr-doc-type').value,
+            title: document.getElementById('hr-doc-title').value.trim(),
+            doc_number: document.getElementById('hr-doc-no').value.trim(),
+            issue_date: document.getElementById('hr-doc-issue').value,
+            expiry_date: document.getElementById('hr-doc-expiry').value,
+            file_url: document.getElementById('hr-doc-file-url').value.trim(),
+            file_key: document.getElementById('hr-doc-file-key').value.trim()
+        };
+        if (!payload.title) return Swal.fire('Perhatian', 'Judul dokumen wajib diisi', 'warning');
+        const url = docID ? `/admin/hr/staff/${USER_ID}/documents/${docID}` : `/admin/hr/staff/${USER_ID}/documents`;
+        const method = docID ? 'PUT' : 'POST';
+        const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const json = await res.json();
+        if (res.ok) {
+            closeStaffDocModal();
+            loadStaffHRProfile();
+            Swal.fire({ icon: 'success', title: 'Tersimpan', text: json.message || 'Dokumen kepegawaian disimpan', timer: 1300, showConfirmButton: false });
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal menyimpan dokumen', 'error');
+        }
     }
 
     async function deleteStaffDoc(docID) {
+        const conf = await Swal.fire({ title: 'Hapus Dokumen?', text: 'Dokumen kepegawaian ini akan dihapus.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Hapus', confirmButtonColor: '#e11d48' });
+        if (!conf.isConfirmed) return;
         const res = await fetch(`/admin/hr/staff/${USER_ID}/documents/${docID}`, { method: 'DELETE' });
         if (res.ok) loadStaffHRProfile();
     }
 
     loadStaffHRProfile();
 </script>
+
+<!-- Modal Global Style CRUD & Upload Dokumen Kepegawaian -->
+<div id="hrDocModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeStaffDocModal()">
+    <div class="w-full max-w-lg bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
+            <h3 id="hr-doc-modal-title" class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Tambah Dokumen &amp; SK Kepegawaian</h3>
+            <button type="button" onclick="closeStaffDocModal()" class="p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500">✕</button>
+        </div>
+        <form onsubmit="submitStaffDocForm(event)" class="p-5 space-y-3 text-xs">
+            <input type="hidden" id="hr-doc-id" value="">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Jenis Dokumen *</label>
+                    <select id="hr-doc-type" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                        <option value="sk_pengangkatan">SK Pengangkatan</option>
+                        <option value="ijazah">Ijazah</option>
+                        <option value="serdik">Sertifikat Pendidik</option>
+                        <option value="ktp">KTP</option>
+                        <option value="pelatihan">Sertifikat Pelatihan</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Nomor SK / Dokumen</label>
+                    <input type="text" id="hr-doc-no" placeholder="mis. 800/SK/2026" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Judul Dokumen *</label>
+                    <input type="text" id="hr-doc-title" required placeholder="mis. SK Guru Tetap Yayasan 2026" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Tanggal Terbit</label>
+                    <input type="date" id="hr-doc-issue" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Berlaku Sampai (Opsional)</label>
+                    <input type="date" id="hr-doc-expiry" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Upload File SK / Scan Dokumen</label>
+                    <input type="file" id="hr-doc-file-input" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onchange="uploadStaffDocFile(this)" class="w-full text-[11px]">
+                    <input type="hidden" id="hr-doc-file-url" value="">
+                    <input type="hidden" id="hr-doc-file-key" value="">
+                    <div id="hr-doc-file-preview" class="text-[11px] mt-1"></div>
+                </div>
+            </div>
+            <div class="pt-3 border-t border-zinc-200/80 dark:border-zinc-800 flex justify-end gap-2">
+                <button type="button" onclick="closeStaffDocModal()" class="px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 font-semibold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 font-semibold">Simpan Dokumen</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 {{template "admin_footer" .}}

@@ -231,6 +231,7 @@ type PKLJournal struct {
 // FeeType defines a school billing category (SPP, Praktik, Ujian, Gedung, Event).
 type FeeType struct {
 	ID             int    `json:"id"`
+	Code           string `json:"code"`
 	Name           string `json:"name"`
 	DefaultAmount  int64  `json:"default_amount"`
 	IsMonthly      bool   `json:"is_monthly"`
@@ -279,6 +280,8 @@ type StudentInvoice struct {
 	AcademicYear    string `json:"academic_year"`
 	FeeTypeID       int    `json:"fee_type_id"`
 	FeeTypeName     string `json:"fee_type_name,omitempty"`
+	IsMonthly       bool   `json:"is_monthly"`
+	BillingCycle    string `json:"billing_cycle,omitempty"`
 	AllowPartial    bool   `json:"allow_partial,omitempty"`
 	MinInstallment  int64  `json:"min_installment,omitempty"`
 	Period          string `json:"period"`
@@ -297,10 +300,14 @@ type PaymentTransaction struct {
 	ReceiptNo       string `json:"receipt_no"`
 	StudentID       int    `json:"student_id"`
 	PPDBApplicantID *int   `json:"ppdb_applicant_id,omitempty"`
+	ShiftID         *int   `json:"shift_id,omitempty"`
+	CashierUserID   *int   `json:"cashier_user_id,omitempty"`
 	StudentNIS      string `json:"student_nis,omitempty"`
 	StudentName     string `json:"student_name,omitempty"`
 	ClassName       string `json:"class_name,omitempty"`
 	TotalAmount     int64  `json:"total_amount"`
+	CashReceived    int64  `json:"cash_received"`
+	ChangeAmount    int64  `json:"change_amount"`
 	Method          string `json:"method"`
 	Note            string `json:"note"`
 	RecordedBy      string `json:"recorded_by"`
@@ -308,6 +315,33 @@ type PaymentTransaction struct {
 	VoidedAt        string `json:"voided_at,omitempty"`
 	VoidReason      string `json:"void_reason,omitempty"`
 	VoidedBy        string `json:"voided_by,omitempty"`
+}
+
+// CashierShift tracks daily cashier drawer open/close reconciliation.
+type CashierShift struct {
+	ID               int    `json:"id"`
+	ShiftNo          string `json:"shift_no"`
+	CashierUserID    *int   `json:"cashier_user_id,omitempty"`
+	CashierUsername  string `json:"cashier_username"`
+	CashierName      string `json:"cashier_name"`
+	OpeningCash      int64  `json:"opening_cash"`
+	TotalCashIn      int64  `json:"total_cash_in"`
+	TotalTransferIn  int64  `json:"total_transfer_in"`
+	TotalQRISIn      int64  `json:"total_qris_in"`
+	TotalSavingsIn   int64  `json:"total_savings_in"`
+	TotalSavingsOut  int64  `json:"total_savings_out"`
+	TotalExpenseCash int64  `json:"total_expense_cash"`
+	TotalVoidAmount  int64  `json:"total_void_amount"`
+	TxCount          int    `json:"tx_count"`
+	VoidCount        int    `json:"void_count"`
+	ExpectedCash     int64  `json:"expected_cash"`
+	ActualCash       int64  `json:"actual_cash"`
+	CashVariance     int64  `json:"cash_variance"`
+	Status           string `json:"status"` // open | closed
+	OpenedAt         string `json:"opened_at"`
+	ClosedAt         string `json:"closed_at,omitempty"`
+	ClosedBy         string `json:"closed_by,omitempty"`
+	Notes            string `json:"notes,omitempty"`
 }
 
 // FeePayment records a payment allocation against a StudentInvoice.

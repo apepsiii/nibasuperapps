@@ -40,6 +40,11 @@
                 <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
                 <span>Pelanggaran</span>
             </button>
+            <button type="button" onclick="switchPointTab('disciplinary')" id="point-tab-btn-disciplinary"
+                class="point-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5">
+                <i data-lucide="file-warning" class="w-3.5 h-3.5"></i>
+                <span>Sanksi &amp; SP</span>
+            </button>
             <button type="button" onclick="switchPointTab('rules')" id="point-tab-btn-rules"
                 class="point-nav-btn px-3 py-1.5 rounded-md text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all flex items-center gap-1.5">
                 <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
@@ -442,6 +447,7 @@
         }
         if (tab === 'komposit') loadKompositLeaderboard();
         if (tab === 'rules') loadPointRules();
+        if (tab === 'disciplinary') loadPointDisciplinary();
         if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
@@ -915,5 +921,222 @@
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
     }
+
+    // === SANKSI FORMAL (SP1/SP2/SP3/SKORSING) DI POIN & KARAKTER ===
+    let ptDiscRows = [];
+    let ptDiscStudents = [];
+
+    async function ensurePointDisciplinaryStudents() {
+        if (ptDiscStudents.length) return;
+        try {
+            const res = await fetch('/admin/finance/students');
+            const json = await res.json();
+            ptDiscStudents = json.data || [];
+        } catch (_) {}
+    }
+
+    async function loadPointDisciplinary() {
+        const tbody = document.getElementById('pt-disc-tbody');
+        if (!tbody) return;
+        const t = document.getElementById('pt-disc-filter')?.value || '';
+        const res = await fetch('/admin/pastoral/disciplinary' + (t ? '?action_type=' + t : ''));
+        if (!res.ok) {
+            tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Tidak memiliki akses atau gagal memuat data sanksi formal.</td></tr>';
+            return;
+        }
+        const json = await res.json();
+        const rows = json.data || [];
+        ptDiscRows = rows;
+        const esc = s => !s ? '' : String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        tbody.innerHTML = rows.length ? rows.map(d => `
+            <tr>
+                <td class="px-4 py-3 font-semibold text-zinc-900 dark:text-zinc-100">${esc(d.student_name)} <span class="text-zinc-400 font-mono text-[11px]">(${esc(d.student_nis)})</span></td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-bold uppercase text-[10px]">${esc(d.action_type)}</span> <span class="font-mono text-[11px] text-zinc-500">${esc(d.letter_number)}</span></td>
+                <td class="px-4 py-3 font-mono text-[11px]">${esc(d.start_date)}${d.end_date ? ' s/d ' + esc(d.end_date) : ''}</td>
+                <td class="px-4 py-3 text-zinc-700 dark:text-zinc-300">${esc(d.reason)}</td>
+                <td class="px-4 py-3 space-x-1 whitespace-nowrap">
+                    ${d.evidence_url ? `<a href="${esc(d.evidence_url)}" target="_blank" class="px-2 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 text-[10px] hover:underline">Bukti</a>` : '<span class="text-zinc-400 text-[10px]">-</span>'}
+                    ${(d.document_url || d.attachment_url) ? `<a href="${esc(d.document_url || d.attachment_url)}" target="_blank" class="px-2 py-0.5 rounded bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-[10px]">Dokumen SP</a>` : ''}
+                </td>
+                <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                    <button type="button" onclick="togglePtDiscAck(${d.id}, ${!d.parent_acknowledged})" class="px-2 py-1 rounded border text-[11px] ${d.parent_acknowledged ? 'border-emerald-300 text-emerald-700' : 'border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300'}">${d.parent_acknowledged ? 'Diketahui Ortu' : 'Tandai Ortu'}</button>
+                    <button type="button" onclick="openPtDiscModal(${d.id})" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 text-[11px]">Edit</button>
+                    <button type="button" onclick="deletePtDisc(${d.id})" class="px-2 py-1 rounded bg-rose-600 text-white text-[11px]">Hapus</button>
+                </td>
+            </tr>`).join('') : '<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Belum ada catatan sanksi formal / SP.</td></tr>';
+    }
+
+    async function openPtDiscModal(editID) {
+        await ensurePointDisciplinaryStudents();
+        const sel = document.getElementById('pt-d-stu');
+        if (sel) {
+            sel.innerHTML = '<option value="">-- Pilih Siswa --</option>' + ptDiscStudents.map(s => `<option value="${s.id}">${s.name} (${s.nis || '-'})</option>`).join('');
+        }
+        const item = editID ? ptDiscRows.find(x => x.id === editID) : null;
+        document.getElementById('pt-disc-modal-title').textContent = item ? 'Edit Sanksi Formal & SP' : 'Terbitkan Sanksi Formal / SP';
+        document.getElementById('pt-d-id').value = item ? item.id : '';
+        document.getElementById('pt-d-stu').value = item ? item.student_id : '';
+        document.getElementById('pt-d-type').value = item ? item.action_type : 'sp1';
+        document.getElementById('pt-d-no').value = item ? (item.letter_number || '') : '';
+        document.getElementById('pt-d-start').value = item ? (item.start_date || '') : new Date().toISOString().slice(0, 10);
+        document.getElementById('pt-d-end').value = item ? (item.end_date || '') : '';
+        document.getElementById('pt-d-reason').value = item ? (item.reason || '') : '';
+        document.getElementById('pt-d-evidence-url').value = item ? (item.evidence_url || '') : '';
+        document.getElementById('pt-d-doc-url').value = item ? (item.document_url || item.attachment_url || '') : '';
+        document.getElementById('pt-d-evidence-preview').innerHTML = (item && item.evidence_url) ? `<a href="${item.evidence_url}" target="_blank" class="text-emerald-600 underline">File bukti tersimpan</a>` : '';
+        document.getElementById('pt-d-doc-preview').innerHTML = (item && (item.document_url || item.attachment_url)) ? `<a href="${item.document_url || item.attachment_url}" target="_blank" class="text-emerald-600 underline">Dokumen SP tersimpan</a>` : '';
+        document.getElementById('ptDiscModal').classList.remove('hidden');
+    }
+
+    function closePtDiscModal() {
+        document.getElementById('ptDiscModal')?.classList.add('hidden');
+    }
+
+    async function uploadPtDiscFile(kind, input) {
+        const f = input?.files?.[0];
+        if (!f) return;
+        const fd = new FormData();
+        fd.append('kind', kind);
+        fd.append('file', f);
+        const res = await fetch('/admin/pastoral/disciplinary/upload', { method: 'POST', body: fd });
+        const json = await res.json();
+        if (!res.ok) return Swal.fire('Upload Gagal', json.message || 'Gagal upload file', 'error');
+        const url = json.data?.url || json.url || '';
+        if (kind === 'evidence') {
+            document.getElementById('pt-d-evidence-url').value = url;
+            document.getElementById('pt-d-evidence-preview').innerHTML = `<a href="${url}" target="_blank" class="text-emerald-600 underline">Bukti terunggah ✓</a>`;
+        } else {
+            document.getElementById('pt-d-doc-url').value = url;
+            document.getElementById('pt-d-doc-preview').innerHTML = `<a href="${url}" target="_blank" class="text-emerald-600 underline">Dokumen SP terunggah ✓</a>`;
+        }
+    }
+
+    async function submitPtDiscForm(e) {
+        e.preventDefault();
+        const id = document.getElementById('pt-d-id').value;
+        const payload = {
+            student_id: parseInt(document.getElementById('pt-d-stu').value || '0', 10),
+            action_type: document.getElementById('pt-d-type').value,
+            letter_number: document.getElementById('pt-d-no').value.trim(),
+            start_date: document.getElementById('pt-d-start').value,
+            end_date: document.getElementById('pt-d-end').value,
+            reason: document.getElementById('pt-d-reason').value.trim(),
+            evidence_url: document.getElementById('pt-d-evidence-url').value.trim(),
+            document_url: document.getElementById('pt-d-doc-url').value.trim()
+        };
+        if (!payload.student_id || !payload.reason) return Swal.fire('Perhatian', 'Siswa dan alasan wajib diisi', 'warning');
+        const url = id ? `/admin/pastoral/disciplinary/${id}` : '/admin/pastoral/disciplinary';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, { method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+        const json = await res.json();
+        if (res.ok) {
+            closePtDiscModal();
+            loadPointDisciplinary();
+            Swal.fire('Tersimpan', json.message || 'Sanksi formal disimpan.', 'success');
+        } else {
+            Swal.fire('Gagal', json.message || 'Gagal menyimpan sanksi.', 'error');
+        }
+    }
+
+    async function togglePtDiscAck(id, ack) {
+        const res = await fetch(`/admin/pastoral/disciplinary/${id}/ack`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ parent_acknowledged: ack }) });
+        if (res.ok) loadPointDisciplinary();
+    }
+
+    async function deletePtDisc(id) {
+        const conf = await Swal.fire({ title: 'Hapus Sanksi Formal?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Hapus', confirmButtonColor: '#e11d48' });
+        if (!conf.isConfirmed) return;
+        const res = await fetch(`/admin/pastoral/disciplinary/${id}`, { method: 'DELETE' });
+        if (res.ok) loadPointDisciplinary();
+    }
 </script>
+
+<!-- TAB SANKSI FORMAL & SP DI POIN & KARAKTER -->
+<div id="point-view-disciplinary" class="point-view-content hidden space-y-4">
+    <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+            <select id="pt-disc-filter" onchange="loadPointDisciplinary()" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                <option value="">Semua Jenis Sanksi</option>
+                <option value="sp1">SP 1</option><option value="sp2">SP 2</option><option value="sp3">SP 3</option>
+                <option value="suspension">Skorsing</option><option value="withdrawal">Pengunduran Diri</option><option value="expulsion">Dikeluarkan</option>
+            </select>
+        </div>
+        <button type="button" onclick="openPtDiscModal()" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold">+ Terbitkan Sanksi Formal / SP</button>
+    </div>
+    <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase text-zinc-500">
+                    <tr>
+                        <th class="px-4 py-3">Siswa</th>
+                        <th class="px-4 py-3">Sanksi &amp; No. Surat</th>
+                        <th class="px-4 py-3">Tanggal</th>
+                        <th class="px-4 py-3">Pertimbangan</th>
+                        <th class="px-4 py-3">Bukti &amp; Dokumen SP</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="pt-disc-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Sanksi Formal di Poin & Karakter -->
+<div id="ptDiscModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closePtDiscModal()">
+    <div class="w-full max-w-xl bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
+            <h3 id="pt-disc-modal-title" class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Terbitkan Sanksi Formal / SP</h3>
+            <button type="button" onclick="closePtDiscModal()" class="p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500">✕</button>
+        </div>
+        <form onsubmit="submitPtDiscForm(event)" class="p-5 space-y-3 text-xs max-h-[80vh] overflow-y-auto">
+            <input type="hidden" id="pt-d-id" value="">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="sm:col-span-2">
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Siswa *</label>
+                    <select id="pt-d-stu" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Jenis Sanksi *</label>
+                    <select id="pt-d-type" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                        <option value="sp1">SP 1</option><option value="sp2">SP 2</option><option value="sp3">SP 3</option>
+                        <option value="suspension">Skorsing</option><option value="withdrawal">Pengunduran Diri</option><option value="expulsion">Dikeluarkan</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Nomor Surat</label>
+                    <input type="text" id="pt-d-no" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Tanggal Mulai *</label>
+                    <input type="date" id="pt-d-start" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Tanggal Berakhir</label>
+                    <input type="date" id="pt-d-end" class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Pertimbangan *</label>
+                    <textarea id="pt-d-reason" rows="3" required class="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2"></textarea>
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Upload Bukti</label>
+                    <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onchange="uploadPtDiscFile('evidence', this)" class="w-full text-[11px]">
+                    <input type="hidden" id="pt-d-evidence-url" value="">
+                    <div id="pt-d-evidence-preview" class="text-[11px] mt-1"></div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Upload Dokumen SP</label>
+                    <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onchange="uploadPtDiscFile('document', this)" class="w-full text-[11px]">
+                    <input type="hidden" id="pt-d-doc-url" value="">
+                    <div id="pt-d-doc-preview" class="text-[11px] mt-1"></div>
+                </div>
+            </div>
+            <div class="pt-3 border-t border-zinc-200/80 dark:border-zinc-800 flex justify-end gap-2">
+                <button type="button" onclick="closePtDiscModal()" class="px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 font-semibold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold">Simpan Sanksi</button>
+            </div>
+        </form>
+    </div>
+</div>
 {{template "admin_footer" .}}

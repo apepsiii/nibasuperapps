@@ -85,6 +85,19 @@ func TestSIAKADFinancePro_Tariffs_Partial_MultiCheckout_Void_Receipt(t *testing.
 	assert.Equal(t, 500000.0, netEvent) // 1,000,000 - 50%
 	assert.NoError(t, app.DB.QueryRow("SELECT id FROM student_invoices WHERE student_id = ? AND fee_type_id = ?", studID, ftSPP.ID).Scan(&invSPPID))
 
+	// Open cashier shift & configure Void PIN before POS checkout / void
+	req = httptest.NewRequest(http.MethodPost, "/admin/finance/cashier/shift/open", strings.NewReader(`{"opening_cash":100000,"notes":"Shift Pagi"}`))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	rec = httptest.NewRecorder()
+	assert.NoError(t, handler.AdminOpenCashierShift(app.DB)(e.NewContext(req, rec)))
+	assert.Equal(t, http.StatusCreated, rec.Code)
+
+	req = httptest.NewRequest(http.MethodPost, "/admin/finance/void-pin", strings.NewReader(`{"pin":"654321","confirm_pin":"654321"}`))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	rec = httptest.NewRecorder()
+	assert.NoError(t, handler.AdminSetVoidPin(app.DB)(e.NewContext(req, rec)))
+	assert.Equal(t, http.StatusOK, rec.Code)
+
 	// 2. Partial payment on SPP (allow_partial=false) must fail
 	req = httptest.NewRequest(http.MethodPost, "/admin/finance/checkout", strings.NewReader(`{"student_id":`+strconv.FormatInt(studID, 10)+`,"method":"cash","items":[{"invoice_id":`+strconv.Itoa(invSPPID)+`,"amount":100000}]}`))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
@@ -93,7 +106,7 @@ func TestSIAKADFinancePro_Tariffs_Partial_MultiCheckout_Void_Receipt(t *testing.
 	assert.Equal(t, http.StatusBadRequest, rec.Code)
 
 	// 3. Multi-invoice checkout: full SPP (200k) + partial Uang Gedung (200k) in 1 receipt
-	req = httptest.NewRequest(http.MethodPost, "/admin/finance/checkout", strings.NewReader(`{"student_id":`+strconv.FormatInt(studID, 10)+`,"method":"cash","items":[{"invoice_id":`+strconv.Itoa(invSPPID)+`,"amount":200000},{"invoice_id":`+strconv.Itoa(invEventID)+`,"amount":200000}]}`))
+	req = httptest.NewRequest(http.MethodPost, "/admin/finance/checkout", strings.NewReader(`{"student_id":`+strconv.FormatInt(studID, 10)+`,"method":"cash","cash_received":500000,"items":[{"invoice_id":`+strconv.Itoa(invSPPID)+`,"amount":200000},{"invoice_id":`+strconv.Itoa(invEventID)+`,"amount":200000}]}`))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec = httptest.NewRecorder()
 	assert.NoError(t, handler.AdminCheckoutPayments(app.DB)(e.NewContext(req, rec)))
@@ -101,9 +114,11 @@ func TestSIAKADFinancePro_Tariffs_Partial_MultiCheckout_Void_Receipt(t *testing.
 	var coResp struct {
 		TransactionID int    `json:"transaction_id"`
 		ReceiptNo     string `json:"receipt_no"`
+		ChangeAmount  int64  `json:"change_amount"`
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &coResp)
 	assert.NotEmpty(t, coResp.ReceiptNo)
+	assert.Equal(t, int64(100000), coResp.ChangeAmount)
 
 	// 4. Print A4/2 receipt renders cleanly
 	req = httptest.NewRequest(http.MethodGet, "/admin/finance/receipt/"+coResp.ReceiptNo, nil)
@@ -116,8 +131,17 @@ func TestSIAKADFinancePro_Tariffs_Partial_MultiCheckout_Void_Receipt(t *testing.
 	assert.Contains(t, rec.Body.String(), coResp.ReceiptNo)
 	assert.Contains(t, rec.Body.String(), "Cicilan ke-1")
 
-	// 5. Void transaction -> restores both invoices back to unpaid (paid_amount=0)
-	req = httptest.NewRequest(http.MethodPost, "/admin/finance/transactions/"+strconv.Itoa(coResp.TransactionID)+"/void", strings.NewReader(`{"reason":"Salah nominal"}`))
+	// 5. Void transaction requires valid PIN -> wrong PIN 403, valid PIN 200 & restores both invoices
+	req = httptest.NewRequest(http.MethodPost, "/admin/finance/transactions/"+strconv.Itoa(coResp.TransactionID)+"/void", strings.NewReader(`{"reason":"Salah nominal","pin":"000000"}`))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	rec = httptest.NewRecorder()
+	c = e.NewContext(req, rec)
+	c.SetParamNames("id")
+	c.SetParamValues(strconv.Itoa(coResp.TransactionID))
+	assert.NoError(t, handler.AdminVoidTransaction(app.DB)(c))
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+
+	req = httptest.NewRequest(http.MethodPost, "/admin/finance/transactions/"+strconv.Itoa(coResp.TransactionID)+"/void", strings.NewReader(`{"reason":"Salah nominal","pin":"654321"}`))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec = httptest.NewRecorder()
 	c = e.NewContext(req, rec)

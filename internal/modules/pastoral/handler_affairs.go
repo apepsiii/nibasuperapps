@@ -1,13 +1,17 @@
 package pastoral
 
 import (
+	"fmt"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 
 	"nibasuperapps/internal/modules/shared"
+	"nibasuperapps/internal/service"
 )
 
 // --- V2-021: Ekskul Berkuota, Kohort Khusus (Custom Registers), & Sanksi Formal ---
@@ -230,4 +234,62 @@ func (h *Handler) AcknowledgeDisciplinaryAction(c echo.Context) error {
 		return mapServiceError(c, err, "Gagal memperbarui konfirmasi orang tua")
 	}
 	return shared.OK(c, map[string]any{"id": id, "parent_acknowledged": body.ParentAcknowledged}, "Konfirmasi orang tua diperbarui")
+}
+
+func (h *Handler) UpdateDisciplinaryAction(c echo.Context) error {
+	id, err := parsePositiveID(c, "id")
+	if err != nil {
+		return shared.BadRequest(c, err.Error())
+	}
+	var req CreateDisciplinaryActionRequest
+	if err := c.Bind(&req); err != nil {
+		return shared.BadRequest(c, "Format sanksi formal tidak valid")
+	}
+	item, err := h.svc.UpdateDisciplinaryAction(c.Request().Context(), actorFromContext(c), id, req)
+	if err != nil {
+		return mapServiceError(c, err, "Gagal memperbarui sanksi formal")
+	}
+	return shared.OK(c, item, "Sanksi formal diperbarui")
+}
+
+func (h *Handler) DeleteDisciplinaryAction(c echo.Context) error {
+	id, err := parsePositiveID(c, "id")
+	if err != nil {
+		return shared.BadRequest(c, err.Error())
+	}
+	if err := h.svc.DeleteDisciplinaryAction(c.Request().Context(), actorFromContext(c), id); err != nil {
+		return mapServiceError(c, err, "Gagal menghapus sanksi formal")
+	}
+	return shared.OK(c, map[string]any{"id": id}, "Sanksi formal dihapus")
+}
+
+func (h *Handler) UploadDisciplinaryFile(c echo.Context) error {
+	fh, err := c.FormFile("file")
+	if err != nil {
+		return shared.BadRequest(c, "File wajib dipilih")
+	}
+	if fh.Size > 10*1024*1024 {
+		return shared.BadRequest(c, "Ukuran file maksimal 10MB")
+	}
+	ext := strings.ToLower(filepath.Ext(fh.Filename))
+	switch ext {
+	case ".pdf", ".jpg", ".jpeg", ".png", ".webp", ".doc", ".docx":
+	default:
+		return shared.BadRequest(c, "Format file harus PDF, JPG, PNG, WEBP, atau DOC/DOCX")
+	}
+	src, err := fh.Open()
+	if err != nil {
+		return shared.BadRequest(c, "Gagal membaca file upload")
+	}
+	defer src.Close()
+	kind := strings.ToLower(strings.TrimSpace(c.FormValue("kind")))
+	if kind != "evidence" {
+		kind = "document"
+	}
+	key := fmt.Sprintf("disciplinary/%s_%d%s", kind, time.Now().UnixNano(), ext)
+	url, err := service.NewStorageService(h.svc.db).UploadFile(c.Request().Context(), key, src, fh.Header.Get("Content-Type"))
+	if err != nil {
+		return shared.BadRequest(c, "Gagal mengunggah file: "+err.Error())
+	}
+	return shared.OK(c, map[string]any{"url": url, "key": key}, "File berhasil diunggah")
 }

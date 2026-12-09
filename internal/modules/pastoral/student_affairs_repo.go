@@ -525,6 +525,7 @@ func (r *Repository) ListDisciplinaryActions(ctx context.Context, studentID int,
 		SELECT da.id, da.student_id, COALESCE(s.name, ''), COALESCE(s.nis, ''), COALESCE(c.name, ''),
 		       da.action_type, COALESCE(da.letter_number, ''), CAST(da.start_date AS %s),
 		       COALESCE(CAST(da.end_date AS %s), ''), da.reason, COALESCE(da.attachment_url, ''),
+		       COALESCE(da.evidence_url, ''), COALESCE(NULLIF(da.document_url, ''), da.attachment_url, ''),
 		       da.parent_acknowledged, da.issued_by_user_id, COALESCE(u.full_name, u.username, ''),
 		       COALESCE(CAST(da.created_at AS %s), '')
 		FROM student_disciplinary_actions da
@@ -549,7 +550,7 @@ func (r *Repository) ListDisciplinaryActions(ctx context.Context, studentID int,
 		if err := rows.Scan(
 			&item.ID, &item.StudentID, &item.StudentName, &item.StudentNIS, &item.ClassName,
 			&item.ActionType, &item.LetterNumber, &item.StartDate, &item.EndDate,
-			&item.Reason, &item.AttachmentURL, &ack,
+			&item.Reason, &item.AttachmentURL, &item.EvidenceURL, &item.DocumentURL, &ack,
 			&item.IssuedByUserID, &item.IssuedByName, &item.CreatedAt,
 		); err != nil {
 			return shared.PageResponse[DisciplinaryActionDTO]{}, err
@@ -572,12 +573,16 @@ func (r *Repository) InsertDisciplinaryAction(ctx context.Context, exec shared.S
 	if req.ParentAcknowledged {
 		ack = 1
 	}
+	docURL := req.DocumentURL
+	if docURL == "" {
+		docURL = req.AttachmentURL
+	}
 	res, err := exec.ExecContext(ctx, `
 		INSERT INTO student_disciplinary_actions (
 			student_id, action_type, letter_number, start_date, end_date,
-			reason, attachment_url, parent_acknowledged, issued_by_user_id
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, req.StudentID, req.ActionType, req.LetterNumber, req.StartDate, endDate, req.Reason, req.AttachmentURL, ack, issuedByUserID)
+			reason, attachment_url, evidence_url, document_url, parent_acknowledged, issued_by_user_id
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, req.StudentID, req.ActionType, req.LetterNumber, req.StartDate, endDate, req.Reason, docURL, req.EvidenceURL, docURL, ack, issuedByUserID)
 	if err != nil {
 		return 0, err
 	}
@@ -598,5 +603,46 @@ func (r *Repository) UpdateDisciplinaryAcknowledged(ctx context.Context, exec sh
 		val = 1
 	}
 	_, err := exec.ExecContext(ctx, `UPDATE student_disciplinary_actions SET parent_acknowledged = ? WHERE id = ?`, val, actionID)
+	return studentID, err
+}
+
+func (r *Repository) UpdateDisciplinaryAction(ctx context.Context, exec shared.SQLExecutor, actionID int, req CreateDisciplinaryActionRequest) (int, error) {
+	var existingStudentID int
+	if err := exec.QueryRowContext(ctx, `SELECT student_id FROM student_disciplinary_actions WHERE id = ?`, actionID).Scan(&existingStudentID); err != nil {
+		if err == sql.ErrNoRows {
+			return 0, ErrNotFound
+		}
+		return 0, err
+	}
+	var endDate any
+	if req.EndDate != "" {
+		endDate = req.EndDate
+	}
+	ack := 0
+	if req.ParentAcknowledged {
+		ack = 1
+	}
+	docURL := req.DocumentURL
+	if docURL == "" {
+		docURL = req.AttachmentURL
+	}
+	_, err := exec.ExecContext(ctx, `
+		UPDATE student_disciplinary_actions
+		SET student_id = ?, action_type = ?, letter_number = ?, start_date = ?, end_date = ?,
+		    reason = ?, attachment_url = ?, evidence_url = ?, document_url = ?, parent_acknowledged = ?
+		WHERE id = ?
+	`, req.StudentID, req.ActionType, req.LetterNumber, req.StartDate, endDate, req.Reason, docURL, req.EvidenceURL, docURL, ack, actionID)
+	return req.StudentID, err
+}
+
+func (r *Repository) DeleteDisciplinaryAction(ctx context.Context, exec shared.SQLExecutor, actionID int) (int, error) {
+	var studentID int
+	if err := exec.QueryRowContext(ctx, `SELECT student_id FROM student_disciplinary_actions WHERE id = ?`, actionID).Scan(&studentID); err != nil {
+		if err == sql.ErrNoRows {
+			return 0, ErrNotFound
+		}
+		return 0, err
+	}
+	_, err := exec.ExecContext(ctx, `DELETE FROM student_disciplinary_actions WHERE id = ?`, actionID)
 	return studentID, err
 }

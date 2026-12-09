@@ -386,6 +386,18 @@ func (r *Repository) InsertStaffDocument(ctx context.Context, exec shared.SQLExe
 	return int(id), nil
 }
 
+func (r *Repository) UpdateStaffDocument(ctx context.Context, exec shared.SQLExecutor, staffID, docID int, req CreateStaffDocumentRequest) (int64, error) {
+	res, err := exec.ExecContext(ctx, `
+		UPDATE staff_documents
+		SET doc_type = ?, title = ?, doc_number = ?, issue_date = ?, expiry_date = ?, file_url = ?, file_key = ?
+		WHERE id = ? AND staff_id = ?
+	`, req.DocType, req.Title, req.DocNumber, nullableDate(req.IssueDate), nullableDate(req.ExpiryDate), req.FileURL, req.FileKey, docID, staffID)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
 func (r *Repository) DeleteStaffDocument(ctx context.Context, exec shared.SQLExecutor, staffID, docID int) (int64, error) {
 	res, err := exec.ExecContext(ctx, `DELETE FROM staff_documents WHERE id = ? AND staff_id = ?`, docID, staffID)
 	if err != nil {
