@@ -6,9 +6,13 @@ import (
 	"html/template"
 	"io"
 	"io/fs"
+	"mime"
 	"net/http"
 	"os"
+	"path"
+	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
@@ -225,9 +229,11 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 		templates: template.Must(template.ParseFS(viewsFS, "views/*.html", "views/admin/*.html", "views/print/*.html")),
 	}
 	e.Static("/assets", "public/assets")
-	e.File("/manifest.json", "public/manifest.json")
-	e.Match([]string{http.MethodGet, http.MethodHead}, "/assets/uploads/*", handler.ServeStorageUpload(db, storageService))
 	mediaMethods := []string{http.MethodGet, http.MethodHead}
+	e.Match(mediaMethods, "/manifest.json", serveEmbeddedStaticFile(viewsFS, "public/manifest.json", "public/manifest.json", "application/manifest+json; charset=utf-8"))
+	e.Match(mediaMethods, "/assets/icons/*", serveEmbeddedStaticDir(viewsFS, "public/assets/icons", "public/assets/icons"))
+	e.Match(mediaMethods, "/assets/banners/*", serveEmbeddedStaticDir(viewsFS, "public/assets/banners", "public/assets/banners"))
+	e.Match(mediaMethods, "/assets/uploads/*", handler.ServeStorageUpload(db, storageService))
 	e.Match(mediaMethods, "/assets/audio/*", handler.ServeConfiguredMedia(config.GetUploadPath(), "public/assets/audio"))
 	e.Match(mediaMethods, "/assets/announcement-audio/*", handler.ServeConfiguredMedia(config.GetAudioPath(), "public/assets/audio"))
 	e.Match(mediaMethods, "/assets/photos/*", handler.ServeConfiguredMedia(config.GetPhotoPath(), "public/assets/photos"))
@@ -1216,4 +1222,81 @@ func getEnv(key, def string) string {
 		return v
 	}
 	return def
+}
+
+// serveEmbeddedStaticFile serves a single static asset, preferring the file on disk
+// and falling back to viewsFS when deployed as a standalone binary.
+func serveEmbeddedStaticFile(viewsFS fs.FS, embedPath, diskPath, contentType string) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
+			return echo.ErrMethodNotAllowed
+		}
+		if diskPath != "" {
+			if f, err := os.Open(diskPath); err == nil {
+				defer f.Close()
+				if info, statErr := f.Stat(); statErr == nil && info.Mode().IsRegular() {
+					return serveAssetReader(c, filepath.Base(diskPath), contentType, info.ModTime(), f)
+				}
+			}
+		}
+		data, err := fs.ReadFile(viewsFS, embedPath)
+		if err != nil {
+			return echo.ErrNotFound
+		}
+		return serveAssetReader(c, path.Base(embedPath), contentType, time.Time{}, bytes.NewReader(data))
+	}
+}
+
+// serveEmbeddedStaticDir serves static files under an asset prefix from disk first,
+// falling back to embedded assets in viewsFS when disk files are absent.
+func serveEmbeddedStaticDir(viewsFS fs.FS, embedPrefix, diskDir string) echo.HandlerFunc {
+	cleanPrefix := strings.TrimSuffix(embedPrefix, "/")
+	return func(c echo.Context) error {
+		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
+			return echo.ErrMethodNotAllowed
+		}
+		rel := strings.TrimPrefix(c.Param("*"), "/")
+		if !isSafeAssetRelPath(rel) {
+			return echo.ErrNotFound
+		}
+		contentType := mime.TypeByExtension(strings.ToLower(path.Ext(rel)))
+		if diskDir != "" {
+			if root, err := os.OpenRoot(diskDir); err == nil {
+				defer root.Close()
+				if f, openErr := root.Open(filepath.FromSlash(rel)); openErr == nil {
+					defer f.Close()
+					if info, statErr := f.Stat(); statErr == nil && info.Mode().IsRegular() {
+						return serveAssetReader(c, path.Base(rel), contentType, info.ModTime(), f)
+					}
+				}
+			}
+		}
+		embedPath := path.Join(cleanPrefix, rel)
+		data, err := fs.ReadFile(viewsFS, embedPath)
+		if err != nil {
+			return echo.ErrNotFound
+		}
+		return serveAssetReader(c, path.Base(rel), contentType, time.Time{}, bytes.NewReader(data))
+	}
+}
+
+func isSafeAssetRelPath(rel string) bool {
+	if rel == "" || rel == "." || strings.ContainsRune(rel, '\\') || strings.ContainsRune(rel, '\x00') {
+		return false
+	}
+	if !fs.ValidPath(rel) {
+		return false
+	}
+	return filepath.IsLocal(filepath.FromSlash(rel))
+}
+
+func serveAssetReader(c echo.Context, name, contentType string, modTime time.Time, rs io.ReadSeeker) error {
+	h := c.Response().Header()
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Cache-Control", "public, max-age=86400")
+	if contentType != "" {
+		h.Set(echo.HeaderContentType, contentType)
+	}
+	http.ServeContent(c.Response(), c.Request(), name, modTime, rs)
+	return nil
 }

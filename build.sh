@@ -28,6 +28,7 @@ mkdir -p "${DIST_DIR}"
 mkdir -p "${DIST_DIR}/logs"
 mkdir -p "${DIST_DIR}/public/assets/audio"
 mkdir -p "${DIST_DIR}/public/assets/banners"
+mkdir -p "${DIST_DIR}/public/assets/icons/lifestyle"
 mkdir -p "${DIST_DIR}/public/assets/photos"
 mkdir -p "${DIST_DIR}/public/assets/signage"
 mkdir -p "${DIST_DIR}/public/uploads"
@@ -69,6 +70,16 @@ fi
 if [ -d "public/assets/banners" ]; then
     cp -r public/assets/banners/* "${DIST_DIR}/public/assets/banners/" 2>/dev/null || true
     echo -e "    ✓ Banner SVG LMS disalin"
+fi
+
+if [ -d "public/assets/icons" ]; then
+    cp -r public/assets/icons/* "${DIST_DIR}/public/assets/icons/" 2>/dev/null || true
+    echo -e "    ✓ Ikon SVG Portal Siswa disalin"
+fi
+
+if [ -f "public/manifest.json" ]; then
+    cp public/manifest.json "${DIST_DIR}/public/manifest.json"
+    echo -e "    ✓ manifest.json disalin"
 fi
 
 if [ -d "public/assets/audio" ]; then

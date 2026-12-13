@@ -58,7 +58,7 @@ func getAllSettings(db *sql.DB) map[string]string {
 	return result
 }
 
-//go:embed views/*.html views/admin/*.html views/mobile/*.html views/parent/*.html views/student/*.html views/teacher/*.html views/print/*.html
+//go:embed views/*.html views/admin/*.html views/mobile/*.html views/parent/*.html views/student/*.html views/teacher/*.html views/print/*.html public/assets/icons/lifestyle/*.svg public/assets/banners/*.svg public/manifest.json
 var viewsFS embed.FS
 
 // --- STRUCTS & MODELS ---
@@ -251,10 +251,10 @@ type DashboardData struct {
 		ActiveStudents   int
 		InactiveStudents int
 	}
-	AppVersion string
-	AppName    string
-	BuildDate  string
-	GitCommit  string
+	AppVersion  string
+	AppName     string
+	BuildDate   string
+	GitCommit   string
 	FullVersion string
 	VersionInfo map[string]string
 }
@@ -919,33 +919,33 @@ func (a *App) getDashboardData() DashboardData {
 	})
 
 	data := DashboardData{
-		Username:           "Administrator",
-		Schedules:          schedules,
-		AudioFiles:         audios,
-		Devices:            devices,
-		Majors:             majors,
-		Classes:            classes,
-		Students:           students,
-		StaffList:          staffList,
-		Announcements:      announcements,
-		AttendanceLogs:     logs,
-		AttendanceSettings: attSettings,
+		Username:             "Administrator",
+		Schedules:            schedules,
+		AudioFiles:           audios,
+		Devices:              devices,
+		Majors:               majors,
+		Classes:              classes,
+		Students:             students,
+		StaffList:            staffList,
+		Announcements:        announcements,
+		AttendanceLogs:       logs,
+		AttendanceSettings:   attSettings,
 		PresentStudents:      presentList,
 		AbsentStudents:       absentList,
 		StaffAttendanceList:  staffAttendanceList,
 		StaffAttendanceStats: staffStats,
 		RunningTexts:         runningTexts,
-		SignageMedia:       signageMedia,
-		ChartWeeklyClass:   string(jsonChart1),
-		ChartStatus:        string(jsonChart2),
-		ChartArrival:       string(jsonChart3),
-		Leaderboard:        leaderboard,
-		AppVersion:         GetVersionString(),
-		AppName:            AppName,
-		BuildDate:          BuildDate,
-		GitCommit:          GitCommit,
-		FullVersion:        GetFullVersionString(),
-		VersionInfo:        GetVersionInfo(),
+		SignageMedia:         signageMedia,
+		ChartWeeklyClass:     string(jsonChart1),
+		ChartStatus:          string(jsonChart2),
+		ChartArrival:         string(jsonChart3),
+		Leaderboard:          leaderboard,
+		AppVersion:           GetVersionString(),
+		AppName:              AppName,
+		BuildDate:            BuildDate,
+		GitCommit:            GitCommit,
+		FullVersion:          GetFullVersionString(),
+		VersionInfo:          GetVersionInfo(),
 	}
 	data.Stats.TotalSchedules = len(schedules)
 	data.Stats.NextBell = a.GetNextBell()
@@ -1713,7 +1713,7 @@ func (a *App) VerifyFaceAttendanceHandler(c echo.Context) error {
 			pointDescription = "Hadir Wajah Tepat Waktu (+20)"
 		}
 
-	// B. Jam Terlambat (misal 07:16 s/d sebelum jam pulang)
+		// B. Jam Terlambat (misal 07:16 s/d sebelum jam pulang)
 	} else if timeStr > arrEnd && timeStr < depStart {
 		if checkInCount > 0 {
 			// Sudah absen datang, sekarang belum masuk jam pulang!
@@ -1734,7 +1734,7 @@ func (a *App) VerifyFaceAttendanceHandler(c echo.Context) error {
 		pointsChange = -10
 		pointDescription = "Terlambat Wajah (-10)"
 
-	// C. Jam Pulang (misal 15:00/15:30 s/d 18:00)
+		// C. Jam Pulang (misal 15:00/15:30 s/d 18:00)
 	} else if timeStr >= depStart && (depEnd == "" || timeStr <= depEnd) {
 		if checkOutCount > 0 {
 			return c.JSON(http.StatusOK, map[string]interface{}{
@@ -1753,7 +1753,7 @@ func (a *App) VerifyFaceAttendanceHandler(c echo.Context) error {
 		pointsChange = 0
 		pointDescription = "Pulang Tepat Waktu (+0)"
 
-	// D. Di luar jam operasional (misal sebelum 06:00 pagi atau tengah malam lewat 18:00)
+		// D. Di luar jam operasional (misal sebelum 06:00 pagi atau tengah malam lewat 18:00)
 	} else {
 		if checkInCount > 0 && checkOutCount > 0 {
 			return c.JSON(http.StatusOK, map[string]interface{}{
