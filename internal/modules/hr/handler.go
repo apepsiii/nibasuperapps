@@ -15,6 +15,7 @@ import (
 	"nibasuperapps/internal/modules/iam"
 	"nibasuperapps/internal/modules/shared"
 	"nibasuperapps/internal/service"
+	"nibasuperapps/pkg/utils"
 )
 
 // Handler exposes HTTP endpoints for HR Staff Profiles, Leave Requests, Cover Manager, Rooms, and Subject Departments.
@@ -175,8 +176,12 @@ func (h *Handler) UploadStaffDocumentFile(c echo.Context) error {
 		return shared.BadRequest(c, "Gagal membaca file upload")
 	}
 	defer src.Close()
+	validated, contentType, err := utils.ValidateDocumentFile(src, fh.Filename, fh.Size, 10*1024*1024)
+	if err != nil {
+		return shared.BadRequest(c, err.Error())
+	}
 	key := fmt.Sprintf("hr/staff_%d_%d%s", staffID, time.Now().UnixNano(), ext)
-	url, err := service.NewStorageService(h.svc.db).UploadFile(c.Request().Context(), key, src, fh.Header.Get("Content-Type"))
+	url, err := service.NewStorageService(h.svc.db).UploadFile(c.Request().Context(), key, validated, contentType)
 	if err != nil {
 		return shared.BadRequest(c, "Gagal mengunggah file: "+err.Error())
 	}

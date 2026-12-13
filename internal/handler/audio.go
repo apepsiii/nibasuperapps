@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"bytes"
 	"database/sql"
 	"fmt"
 	"io"
@@ -13,6 +14,7 @@ import (
 	"github.com/labstack/echo/v4"
 
 	"nibasuperapps/internal/config"
+	"nibasuperapps/pkg/utils"
 )
 
 const (
@@ -65,24 +67,15 @@ func UploadAudio(db *sql.DB) echo.HandlerFunc {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "File bukan audio yang valid"})
 		}
 
-		os.MkdirAll(config.GetUploadPath(), 0755)
+		if err := os.MkdirAll(config.GetUploadPath(), 0755); err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyiapkan direktori audio"})
+		}
 		baseName := strings.TrimSuffix(filepath.Base(file.Filename), ext)
-		safeFilename := baseName + ext
+		safeFilename := fmt.Sprintf("%s_%d%s", baseName, time.Now().UnixNano(), ext)
 		dstPath := filepath.Join(config.GetUploadPath(), safeFilename)
-		if _, err := os.Stat(dstPath); err == nil {
-			safeFilename = fmt.Sprintf("%s_%d%s", baseName, time.Now().Unix(), ext)
-			dstPath = filepath.Join(config.GetUploadPath(), safeFilename)
-		}
 
-		dst, err := os.Create(dstPath)
-		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan file"})
-		}
-		defer dst.Close()
-
-		dst.Write(buf[:n])
-		if _, err = io.Copy(dst, src); err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyalin file"})
+		if err := utils.SaveUploadedFile(io.MultiReader(bytes.NewReader(buf[:n]), src), dstPath); err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan file audio"})
 		}
 
 		db.Exec("INSERT INTO audio_files (file_name, display_name) VALUES (?, ?)", safeFilename, displayName)

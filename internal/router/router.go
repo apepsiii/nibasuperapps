@@ -163,6 +163,17 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 		AllowHeaders: []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
 	}))
 	e.Use(appMiddleware.SecurityHeaders())
+	isRestore := func(c echo.Context) bool {
+		return c.Path() == "/admin/restore" || c.Path() == "/admin/backup/restore"
+	}
+	e.Use(middleware.BodyLimitWithConfig(middleware.BodyLimitConfig{
+		Limit:   "64M",
+		Skipper: isRestore,
+	}))
+	e.Use(middleware.BodyLimitWithConfig(middleware.BodyLimitConfig{
+		Limit:   handler.RestoreBodyLimit,
+		Skipper: func(c echo.Context) bool { return !isRestore(c) },
+	}))
 	e.Use(appMiddleware.CSRF())
 
 	e.HTTPErrorHandler = func(err error, c echo.Context) {
@@ -213,7 +224,11 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 		templates: template.Must(template.ParseFS(viewsFS, "views/*.html", "views/admin/*.html", "views/print/*.html")),
 	}
 	e.Static("/assets", "public/assets")
-	e.Static("/assets/uploads", "public/uploads")
+	e.Match([]string{http.MethodGet, http.MethodHead}, "/assets/uploads/*", handler.ServeStorageUpload(db, storageService))
+	mediaMethods := []string{http.MethodGet, http.MethodHead}
+	e.Match(mediaMethods, "/assets/audio/*", handler.ServeConfiguredMedia(config.GetUploadPath(), "public/assets/audio"))
+	e.Match(mediaMethods, "/assets/announcement-audio/*", handler.ServeConfiguredMedia(config.GetAudioPath(), "public/assets/audio"))
+	e.Match(mediaMethods, "/assets/photos/*", handler.ServeConfiguredMedia(config.GetPhotoPath(), "public/assets/photos"))
 
 	// --- PUBLIC ROUTES ---
 	e.GET("/", func(c echo.Context) error { return c.Render(http.StatusOK, "index.html", nil) })
@@ -791,7 +806,9 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	admin.GET("/dual-point/input", func(c echo.Context) error { return c.Render(http.StatusOK, "admin_dual_point_input.html", nil) }, requirePerm("pastoral.points.write"))
 	admin.GET("/dual-point/leaderboard", func(c echo.Context) error { return c.Render(http.StatusOK, "admin_dual_point_leaderboard.html", nil) }, requirePerm("pastoral.points.read"))
 	admin.GET("/dual-point/reports", func(c echo.Context) error { return c.Render(http.StatusOK, "admin_dual_point_reports.html", nil) }, requirePerm("pastoral.points.read"))
-	admin.GET("/dual-point/student/:id", func(c echo.Context) error { return c.Render(http.StatusOK, "admin_dual_point_student_detail.html", nil) }, requirePerm("pastoral.points.read"))
+	admin.GET("/dual-point/student/:id", func(c echo.Context) error {
+		return c.Render(http.StatusOK, "admin_dual_point_student_detail.html", nil)
+	}, requirePerm("pastoral.points.read"))
 	admin.GET("/dual-point/rules", func(c echo.Context) error { return c.Render(http.StatusOK, "admin_dual_point_rules.html", nil) }, requirePerm("pastoral.points.read"))
 
 	// English Daily Quest Admin

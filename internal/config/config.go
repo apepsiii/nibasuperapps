@@ -73,6 +73,7 @@ var (
 // Optional yamlData may be passed for backwards compatibility.
 func Load(yamlData ...[]byte) error {
 	config = &AppConfig{}
+	resolvedPath := GetConfigPath()
 
 	// If default YAML bytes provided, start from that
 	if len(yamlData) > 0 && len(yamlData[0]) > 0 {
@@ -80,8 +81,8 @@ func Load(yamlData ...[]byte) error {
 	}
 
 	// 1. Check if config.yaml exists on disk
-	if _, err := os.Stat(configPath); err == nil {
-		data, err := os.ReadFile(configPath)
+	if _, err := os.Stat(resolvedPath); err == nil {
+		data, err := os.ReadFile(resolvedPath)
 		if err != nil {
 			return err
 		}
@@ -90,12 +91,21 @@ func Load(yamlData ...[]byte) error {
 		}
 	} else if os.IsNotExist(err) {
 		// 2. If config.yaml does not exist, check config.example.yaml
-		examplePath := "config.example.yaml"
+		examplePath := filepath.Join(filepath.Dir(resolvedPath), "config.example.yaml")
+		if _, err := os.Stat(examplePath); os.IsNotExist(err) {
+			examplePath = "config.example.yaml"
+		}
 		if exampleData, err := os.ReadFile(examplePath); err == nil {
-			_ = yaml.Unmarshal(exampleData, config)
-			_ = os.WriteFile(configPath, exampleData, 0644)
+			if err := yaml.Unmarshal(exampleData, config); err != nil {
+				return err
+			}
+			if err := os.WriteFile(resolvedPath, exampleData, 0600); err != nil {
+				return err
+			}
 		} else if len(yamlData) > 0 && len(yamlData[0]) > 0 {
-			_ = os.WriteFile(configPath, yamlData[0], 0644)
+			if err := os.WriteFile(resolvedPath, yamlData[0], 0600); err != nil {
+				return err
+			}
 		} else {
 			// 3. Otherwise generate default config file
 			if err := createDefaultConfig(); err != nil {
@@ -115,14 +125,15 @@ func Load(yamlData ...[]byte) error {
 // prefer Load([]byte) with an embedded default.
 func InitConfig() error {
 	config = &AppConfig{}
+	resolvedPath := GetConfigPath()
 
-	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+	if _, err := os.Stat(resolvedPath); os.IsNotExist(err) {
 		if err := createDefaultConfig(); err != nil {
 			return err
 		}
 	}
 
-	data, err := os.ReadFile(configPath)
+	data, err := os.ReadFile(resolvedPath)
 	if err != nil {
 		return err
 	}
@@ -169,7 +180,8 @@ func createDefaultConfig() error {
 		return err
 	}
 
-	return os.WriteFile(configPath, data, 0644)
+	*config = defaultConfig
+	return os.WriteFile(GetConfigPath(), data, 0600)
 }
 
 func GetConfig() *AppConfig {
@@ -195,7 +207,11 @@ func GetServerHost() string {
 
 func GetDBConfig() DatabaseConfig {
 	if config != nil {
-		return config.Database
+		db := config.Database
+		if db.Driver != "mysql" {
+			db.Path = getEnv("DB_PATH", db.Path)
+		}
+		return db
 	}
 	return DatabaseConfig{
 		Driver:   getEnv("DB_DRIVER", "sqlite"),
@@ -221,15 +237,31 @@ func IsMySQL() bool {
 }
 
 func GetPaths() PathsConfig {
+	paths := PathsConfig{
+		Upload:  "public/assets/audio",
+		Photo:   "public/assets/photos",
+		Signage: "public/assets/signage",
+		Audio:   "public/assets/audio",
+	}
 	if config != nil {
-		return config.Paths
+		if config.Paths.Upload != "" {
+			paths.Upload = config.Paths.Upload
+		}
+		if config.Paths.Photo != "" {
+			paths.Photo = config.Paths.Photo
+		}
+		if config.Paths.Signage != "" {
+			paths.Signage = config.Paths.Signage
+		}
+		if config.Paths.Audio != "" {
+			paths.Audio = config.Paths.Audio
+		}
 	}
-	return PathsConfig{
-		Upload:  getEnv("UPLOAD_PATH", "public/assets/audio"),
-		Photo:   getEnv("PHOTO_PATH", "public/assets/photos"),
-		Signage: getEnv("SIGNAGE_PATH", "public/assets/signage"),
-		Audio:   getEnv("AUDIO_PATH", "public/assets/audio"),
-	}
+	paths.Upload = getEnv("UPLOAD_PATH", paths.Upload)
+	paths.Photo = getEnv("PHOTO_PATH", paths.Photo)
+	paths.Signage = getEnv("SIGNAGE_PATH", paths.Signage)
+	paths.Audio = getEnv("AUDIO_PATH", paths.Audio)
+	return paths
 }
 
 func GetAuth() AuthConfig {
@@ -319,7 +351,8 @@ func UpdateAdminPassword(newHash string) error {
 	if config != nil {
 		config.Auth.AdminPass = newHash
 	}
-	data, err := os.ReadFile(configPath)
+	resolvedPath := GetConfigPath()
+	data, err := os.ReadFile(resolvedPath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			cfg := GetConfig()
@@ -327,7 +360,7 @@ func UpdateAdminPassword(newHash string) error {
 			if merr != nil {
 				return merr
 			}
-			return os.WriteFile(configPath, out, 0644)
+			return os.WriteFile(resolvedPath, out, 0600)
 		}
 		return err
 	}
@@ -340,7 +373,7 @@ func UpdateAdminPassword(newHash string) error {
 			}
 			return m
 		})
-		return os.WriteFile(configPath, []byte(out), 0644)
+		return os.WriteFile(resolvedPath, []byte(out), 0600)
 	}
 	// auth section exists but no admin_password key: append it after admin_user
 	reUser := regexp.MustCompile(`(?m)^([ \t]*admin_user[ \t]*:[ \t]*).*$`)
@@ -348,13 +381,13 @@ func UpdateAdminPassword(newHash string) error {
 		out := reUser.ReplaceAllStringFunc(string(data), func(m string) string {
 			return m + "\n  admin_password: " + newHash
 		})
-		return os.WriteFile(configPath, []byte(out), 0644)
+		return os.WriteFile(resolvedPath, []byte(out), 0600)
 	}
 	out, merr := yaml.Marshal(GetConfig())
 	if merr != nil {
 		return merr
 	}
-	return os.WriteFile(configPath, out, 0644)
+	return os.WriteFile(resolvedPath, out, 0600)
 }
 
 func GetCookieName() string {
@@ -366,8 +399,21 @@ func GetSecretKey() string {
 }
 
 func GetConfigPath() string {
-	exePath, _ := os.Executable()
-	return filepath.Join(filepath.Dir(exePath), "config.yaml")
+	if envPath := os.Getenv("CONFIG_PATH"); envPath != "" {
+		return envPath
+	}
+	if configPath != "" {
+		if _, err := os.Stat(configPath); err == nil {
+			return configPath
+		}
+	}
+	if exePath, err := os.Executable(); err == nil {
+		candidate := filepath.Join(filepath.Dir(exePath), "config.yaml")
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+	}
+	return configPath
 }
 
 func GetWeatherConfig() WeatherConfig {

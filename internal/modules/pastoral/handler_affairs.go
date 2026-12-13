@@ -12,6 +12,7 @@ import (
 
 	"nibasuperapps/internal/modules/shared"
 	"nibasuperapps/internal/service"
+	"nibasuperapps/pkg/utils"
 )
 
 // --- V2-021: Ekskul Berkuota, Kohort Khusus (Custom Registers), & Sanksi Formal ---
@@ -282,12 +283,16 @@ func (h *Handler) UploadDisciplinaryFile(c echo.Context) error {
 		return shared.BadRequest(c, "Gagal membaca file upload")
 	}
 	defer src.Close()
+	validated, contentType, err := utils.ValidateDocumentFile(src, fh.Filename, fh.Size, 10*1024*1024)
+	if err != nil {
+		return shared.BadRequest(c, err.Error())
+	}
 	kind := strings.ToLower(strings.TrimSpace(c.FormValue("kind")))
 	if kind != "evidence" {
 		kind = "document"
 	}
 	key := fmt.Sprintf("disciplinary/%s_%d%s", kind, time.Now().UnixNano(), ext)
-	url, err := service.NewStorageService(h.svc.db).UploadFile(c.Request().Context(), key, src, fh.Header.Get("Content-Type"))
+	url, err := service.NewStorageService(h.svc.db).UploadFile(c.Request().Context(), key, validated, contentType)
 	if err != nil {
 		return shared.BadRequest(c, "Gagal mengunggah file: "+err.Error())
 	}

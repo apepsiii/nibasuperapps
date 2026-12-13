@@ -61,9 +61,9 @@ if [ -f "config.example.yaml" ]; then
     echo -e "    ✓ config.example.yaml disalin"
 fi
 
+# FS-13: Jangan salin config.yaml lokal (mengandung secret/kredensial) ke paket distribusi.
 if [ -f "config.yaml" ]; then
-    cp config.yaml "${DIST_DIR}/config.yaml"
-    echo -e "    ✓ config.yaml disalin"
+    echo -e "    ${YELLOW}⚠ config.yaml dilewati (gunakan config.example.yaml atau environment variable di server)${NC}"
 fi
 
 if [ -d "public/assets/banners" ]; then

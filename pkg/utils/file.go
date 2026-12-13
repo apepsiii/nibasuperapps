@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -54,14 +55,34 @@ func SaveUploadedFile(file io.Reader, dstPath string) error {
 		return err
 	}
 
-	dst, err := os.Create(dstPath)
+	tmp, err := os.CreateTemp(dir, ".upload_*.tmp")
 	if err != nil {
 		return err
 	}
-	defer dst.Close()
+	tmpPath := tmp.Name()
+	success := false
+	defer func() {
+		if !success {
+			_ = os.Remove(tmpPath)
+		}
+	}()
 
-	_, err = io.Copy(dst, file)
-	return err
+	if _, err := io.Copy(tmp, file); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpPath, dstPath); err != nil {
+		return err
+	}
+	success = true
+	return nil
 }
 
 func ExtractBase64Data(dataStr string) string {
@@ -87,12 +108,50 @@ func SaveBase64Image(base64Data, dstPath string) error {
 		return err
 	}
 
-	dir := filepath.Dir(dstPath)
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return err
+	return SaveUploadedFile(bytes.NewReader(decoded), dstPath)
+}
+
+var allowedDocumentMIME = map[string]map[string]string{
+	".pdf":  {"application/pdf": "application/pdf"},
+	".jpg":  {"image/jpeg": "image/jpeg"},
+	".jpeg": {"image/jpeg": "image/jpeg"},
+	".png":  {"image/png": "image/png"},
+	".webp": {"image/webp": "image/webp"},
+	".doc":  {"application/octet-stream": "application/msword", "application/x-ole-storage": "application/msword"},
+	".docx": {"application/zip": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/octet-stream": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"},
+}
+
+// ValidateDocumentFile validates extension, size, and sniffed MIME bytes for
+// document uploads (HR, Pastoral, etc.), returning a replayable reader and a
+// server-derived Content-Type instead of trusting client headers (FS-10).
+func ValidateDocumentFile(src io.Reader, filename string, fileSize, maxSize int64) (io.Reader, string, error) {
+	if maxSize > 0 && fileSize > maxSize {
+		return nil, "", errors.New("ukuran file melebihi batas maksimal")
+	}
+	ext := strings.ToLower(filepath.Ext(filename))
+	allowed, ok := allowedDocumentMIME[ext]
+	if !ok {
+		return nil, "", errors.New("format file harus PDF, JPG, PNG, WEBP, atau DOC/DOCX")
 	}
 
-	return os.WriteFile(dstPath, decoded, 0644)
+	buf := make([]byte, 512)
+	n, err := src.Read(buf)
+	if err != nil && err != io.EOF {
+		return nil, "", errors.New("gagal membaca isi file")
+	}
+	sniffed := http.DetectContentType(buf[:n])
+	// Strip parameters such as "; charset=utf-8"
+	if idx := strings.Index(sniffed, ";"); idx != -1 {
+		sniffed = strings.TrimSpace(sniffed[:idx])
+	}
+	if sniffed == "text/html" || sniffed == "image/svg+xml" {
+		return nil, "", errors.New("tipe konten file tidak diizinkan")
+	}
+	canonicalCT, ok := allowed[sniffed]
+	if !ok {
+		return nil, "", errors.New("isi file tidak sesuai dengan ekstensi yang diunggah")
+	}
+	return io.MultiReader(bytes.NewReader(buf[:n]), src), canonicalCT, nil
 }
 
 func GetPhotoExtension(filename string) string {
@@ -116,6 +175,24 @@ func BuildPhotoFilename(nis string, ext string) string {
 		safeNIS = "siswa"
 	}
 	return safeNIS + "_" + time.Now().Format("20060102150405") + ext
+}
+
+// SafeUploadFilename builds a collision-resistant, traversal-safe filename
+// from a prefix, a user-derived identifier (such as NIS), and an extension.
+func SafeUploadFilename(prefix, identifier, ext string) string {
+	safePrefix := sanitizeFileToken(prefix)
+	if safePrefix == "" {
+		safePrefix = "file"
+	}
+	safeID := sanitizeFileToken(identifier)
+	if safeID == "" {
+		safeID = "item"
+	}
+	safeExt := strings.ToLower(strings.TrimSpace(ext))
+	if safeExt == "" || !strings.HasPrefix(safeExt, ".") || strings.ContainsAny(safeExt, "/\\") {
+		safeExt = ".jpg"
+	}
+	return safePrefix + "_" + safeID + "_" + strconv.FormatInt(time.Now().UnixNano(), 10) + safeExt
 }
 
 // unsafeTokenChars matches everything that is not safe inside a filename.

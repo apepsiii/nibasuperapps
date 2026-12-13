@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"embed"
 	"encoding/base64"
@@ -11,6 +12,8 @@ import (
 	"log"
 	"log/slog"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -24,6 +27,7 @@ import (
 	"nibasuperapps/internal/handler"
 	"nibasuperapps/internal/repository"
 	"nibasuperapps/internal/router"
+	"nibasuperapps/internal/service"
 )
 
 // --- DRY HELPER FUNCTIONS ---
@@ -1981,7 +1985,7 @@ func (a *App) SyncHandler(c echo.Context) error {
 			"time":      time.Now().Format("15:04"), // Play now
 			"label":     a.activeAnnouncment.Title,
 			"audio":     a.activeAnnouncment.AudioFile,
-			"audio_url": "/assets/audio/" + a.activeAnnouncment.AudioFile,
+			"audio_url": "/assets/announcement-audio/" + a.activeAnnouncment.AudioFile,
 			"type":      "announcement", // Differentiate from regular bell
 		}
 		// Add to the beginning of the slice
@@ -2350,10 +2354,33 @@ func main() {
 	}
 	slog.Info("starting "+AppName, "version", GetVersionString(), "build", BuildDate, "commit", GitCommit)
 
+	// Ensure all media and upload directories exist at startup (FS-09, FS-19).
+	for _, dir := range []string{
+		config.GetPhotoPath(),
+		config.GetAudioPath(),
+		config.GetUploadPath(),
+		config.GetSignagePath(),
+		filepath.Join(".", "public", "uploads", "lms"),
+	} {
+		if dir == "" {
+			continue
+		}
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			log.Fatalf("Failed to create required directory %q: %v", dir, err)
+		}
+	}
+
+	if err := handler.ApplyPendingRestore(); err != nil {
+		log.Fatalf("Failed to apply pending SQLite restore: %v", err)
+	}
+
 	app := &App{}
 
 	db := repository.InitDB()
 	app.DB = db
+	if err := service.NewStorageService(db).MigrateLegacyUploadURLs(context.Background()); err != nil {
+		log.Fatalf("Failed to migrate legacy R2 upload links: %v", err)
+	}
 	repository.CreateDefaultOperator(db)
 
 	// Start the scheduler

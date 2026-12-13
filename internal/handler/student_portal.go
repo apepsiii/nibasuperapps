@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -812,8 +813,8 @@ func UploadStudentPhoto(db *sql.DB) echo.HandlerFunc {
 		studentID := studentIDFromCtx(c)
 
 		// Get student NIS for filename
-		var nis string
-		if err := db.QueryRow("SELECT nis FROM students WHERE id = ?", studentID).Scan(&nis); err != nil {
+		var nis, oldPhoto string
+		if err := db.QueryRow("SELECT nis, COALESCE(photo, '') FROM students WHERE id = ?", studentID).Scan(&nis, &oldPhoto); err != nil {
 			return c.JSON(http.StatusNotFound, map[string]string{"message": "Siswa tidak ditemukan"})
 		}
 
@@ -831,7 +832,7 @@ func UploadStudentPhoto(db *sql.DB) echo.HandlerFunc {
 				return c.JSON(http.StatusBadRequest, map[string]string{"message": verr.Error()})
 			}
 			ext := utils.GetPhotoExtension(file.Filename)
-			filename := utils.BuildPhotoFilename(nis, ext)
+			filename := utils.SafeUploadFilename("photo", nis, ext)
 			dstPath := filepath.Join(config.GetPhotoPath(), filename)
 			if err := utils.SaveUploadedFile(validated, dstPath); err != nil {
 				return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan foto"})
@@ -843,7 +844,7 @@ func UploadStudentPhoto(db *sql.DB) echo.HandlerFunc {
 			if captured == "" {
 				return c.JSON(http.StatusBadRequest, map[string]string{"message": "Tidak ada foto yang dikirim"})
 			}
-			filename := utils.BuildPhotoFilename(nis, ".jpg")
+			filename := utils.SafeUploadFilename("photo", nis, ".jpg")
 			dstPath := filepath.Join(config.GetPhotoPath(), filename)
 			if err := utils.SaveBase64Image(captured, dstPath); err != nil {
 				return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal menyimpan foto"})
@@ -851,9 +852,16 @@ func UploadStudentPhoto(db *sql.DB) echo.HandlerFunc {
 			photoFile = filename
 		}
 
-		if _, err := db.Exec("UPDATE students SET photo = ? WHERE id = ?", photoFile, studentID); err != nil {
+		result, err := db.Exec("UPDATE students SET photo = ? WHERE id = ? AND COALESCE(photo, '') = ?", photoFile, studentID, oldPhoto)
+		if err != nil {
+			_ = os.Remove(filepath.Join(config.GetPhotoPath(), photoFile))
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memperbarui data foto"})
 		}
+		if count, err := result.RowsAffected(); err == nil && count == 0 {
+			_ = os.Remove(filepath.Join(config.GetPhotoPath(), photoFile))
+			return c.JSON(http.StatusConflict, map[string]string{"message": "Foto berubah. Muat ulang sebelum mengganti foto."})
+		}
+		removeUnreferencedStudentPhoto(db, oldPhoto)
 
 		return c.JSON(http.StatusOK, map[string]interface{}{
 			"message":   "Foto berhasil diperbarui",
@@ -982,7 +990,7 @@ func SubmitStudentClaim(db *sql.DB) echo.HandlerFunc {
 				var nis string
 				db.QueryRow("SELECT nis FROM students WHERE id = ?", studentID).Scan(&nis)
 				ext := utils.GetPhotoExtension(file.Filename)
-				filename := fmt.Sprintf("claim_%s_%d%s", nis, time.Now().UnixNano(), ext)
+				filename := utils.SafeUploadFilename("claim", nis, ext)
 				dstPath := filepath.Join(config.GetPhotoPath(), filename)
 				validated, verr := utils.ValidatePhotoFile(src, file.Filename, file.Size)
 				if verr == nil {
@@ -994,7 +1002,7 @@ func SubmitStudentClaim(db *sql.DB) echo.HandlerFunc {
 		} else if b64 := c.FormValue("evidence_base64"); b64 != "" {
 			var nis string
 			db.QueryRow("SELECT nis FROM students WHERE id = ?", studentID).Scan(&nis)
-			filename := fmt.Sprintf("claim_%s_%d.jpg", nis, time.Now().UnixNano())
+			filename := utils.SafeUploadFilename("claim", nis, ".jpg")
 			dstPath := filepath.Join(config.GetPhotoPath(), filename)
 			if utils.SaveBase64Image(b64, dstPath) == nil {
 				evidencePath = "/assets/photos/" + filename

@@ -3,7 +3,9 @@ package handler
 import (
 	"database/sql"
 	"html/template"
+	"io"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -121,63 +123,68 @@ func UpdateStudent(db *sql.DB) echo.HandlerFunc {
 			hashedPassword = string(hash)
 		}
 
-		photoFile := ""
-
+		var photoExtension string
+		var savePhoto func(string) error
 		file, err := c.FormFile("photo")
 		if err == nil {
-			src, err := file.Open()
-			if err == nil {
-				defer src.Close()
-				validated, verr := utils.ValidatePhotoFile(src, file.Filename, file.Size)
-				if verr != nil {
-					return c.JSON(http.StatusBadRequest, map[string]string{"message": verr.Error()})
-				}
-				ext := utils.GetPhotoExtension(file.Filename)
-				filename := utils.BuildPhotoFilename(nis, ext)
-				dstPath := filepath.Join(config.GetPhotoPath(), filename)
-				if err := utils.SaveUploadedFile(validated, dstPath); err == nil {
-					photoFile = filename
-					// Update with photo
-					if hashedPassword != "" {
-						db.Exec("UPDATE students SET rfid_uid=?, nis=?, nis_siswa=?, name=?, parent_name=?, parent_phone=?, class_id=?, photo=?, birthday=?, status=?, password=? WHERE id=?", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, hashedPassword, id)
-					} else {
-						db.Exec("UPDATE students SET rfid_uid=?, nis=?, nis_siswa=?, name=?, parent_name=?, parent_phone=?, class_id=?, photo=?, birthday=?, status=? WHERE id=?", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, id)
-					}
-					if sid, err2 := strconv.Atoi(id); err2 == nil && sid > 0 {
-						syncStudentV2Columns(db, sid, nisSiswa, birthday)
-					}
-					return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Data siswa diperbarui"})
-				}
+			src, openErr := file.Open()
+			if openErr != nil {
+				return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal membuka foto siswa"})
 			}
+			defer src.Close()
+			var validated io.Reader
+			validated, err = utils.ValidatePhotoFile(src, file.Filename, file.Size)
+			if err != nil {
+				return c.JSON(http.StatusBadRequest, map[string]string{"message": err.Error()})
+			}
+			photoExtension = utils.GetPhotoExtension(file.Filename)
+			savePhoto = func(dst string) error { return utils.SaveUploadedFile(validated, dst) }
 		} else {
 			capturedPhoto := c.FormValue("captured_photo")
 			if capturedPhoto != "" {
-				filename := utils.BuildPhotoFilename(nis, ".jpg")
-				dstPath := filepath.Join(config.GetPhotoPath(), filename)
-				if err := utils.SaveBase64Image(capturedPhoto, dstPath); err == nil {
-					photoFile = filename
-					// Update with captured photo
-					if hashedPassword != "" {
-						db.Exec("UPDATE students SET rfid_uid=?, nis=?, nis_siswa=?, name=?, parent_name=?, parent_phone=?, class_id=?, photo=?, birthday=?, status=?, password=? WHERE id=?", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, hashedPassword, id)
-					} else {
-						db.Exec("UPDATE students SET rfid_uid=?, nis=?, nis_siswa=?, name=?, parent_name=?, parent_phone=?, class_id=?, photo=?, birthday=?, status=? WHERE id=?", rfidVal, nis, nisSiswa, name, parentName, phone, classID, photoFile, birthday, status, id)
-					}
-					if sid, err2 := strconv.Atoi(id); err2 == nil && sid > 0 {
-						syncStudentV2Columns(db, sid, nisSiswa, birthday)
-					}
-					return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Data siswa diperbarui"})
-				}
+				photoExtension = ".jpg"
+				savePhoto = func(dst string) error { return utils.SaveBase64Image(capturedPhoto, dst) }
 			}
 		}
 
-		// Update without photo
+		query := "UPDATE students SET rfid_uid=?, nis=?, nis_siswa=?, name=?, parent_name=?, parent_phone=?, class_id=?, birthday=?, status=?"
+		args := []any{rfidVal, nis, nisSiswa, name, parentName, phone, classID, birthday, status}
 		if hashedPassword != "" {
-			_, err = db.Exec("UPDATE students SET rfid_uid=?, nis=?, nis_siswa=?, name=?, parent_name=?, parent_phone=?, class_id=?, birthday=?, status=?, password=? WHERE id=?", rfidVal, nis, nisSiswa, name, parentName, phone, classID, birthday, status, hashedPassword, id)
-		} else {
-			_, err = db.Exec("UPDATE students SET rfid_uid=?, nis=?, nis_siswa=?, name=?, parent_name=?, parent_phone=?, class_id=?, birthday=?, status=? WHERE id=?", rfidVal, nis, nisSiswa, name, parentName, phone, classID, birthday, status, id)
+			query += ", password=?"
+			args = append(args, hashedPassword)
 		}
+		var oldPhoto, newPhotoPath string
+		if savePhoto != nil {
+			if err := db.QueryRow("SELECT COALESCE(photo, '') FROM students WHERE id=?", id).Scan(&oldPhoto); err != nil {
+				if err == sql.ErrNoRows {
+					return c.JSON(http.StatusNotFound, map[string]string{"message": "Siswa tidak ditemukan"})
+				}
+				return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal membaca foto lama"})
+			}
+			newPhoto := utils.SafeUploadFilename("photo", nis, photoExtension)
+			newPhotoPath = filepath.Join(config.GetPhotoPath(), newPhoto)
+			if err := savePhoto(newPhotoPath); err != nil {
+				return c.JSON(http.StatusBadRequest, map[string]string{"message": "Gagal menyimpan foto siswa"})
+			}
+			query += ", photo=? WHERE id=? AND COALESCE(photo, '')=?"
+			args = append(args, newPhoto, id, oldPhoto)
+		} else {
+			query += " WHERE id=?"
+			args = append(args, id)
+		}
+		result, err := db.Exec(query, args...)
 		if err != nil {
+			if newPhotoPath != "" {
+				_ = os.Remove(newPhotoPath)
+			}
 			return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
+		}
+		if newPhotoPath != "" {
+			if count, err := result.RowsAffected(); err == nil && count == 0 {
+				_ = os.Remove(newPhotoPath)
+				return c.JSON(http.StatusConflict, map[string]string{"message": "Data siswa berubah. Muat ulang sebelum mengganti foto."})
+			}
+			removeUnreferencedStudentPhoto(db, oldPhoto)
 		}
 		if sid, err2 := strconv.Atoi(id); err2 == nil && sid > 0 {
 			syncStudentV2Columns(db, sid, nisSiswa, birthday)
@@ -240,12 +247,28 @@ func DeleteStudent(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		id := c.Param("id")
 		if id != "" && id != "0" {
+			var oldPhoto string
+			_ = db.QueryRow("SELECT COALESCE(photo, '') FROM students WHERE id=?", id).Scan(&oldPhoto)
 			_, err := db.Exec("DELETE FROM students WHERE id=?", id)
 			if err != nil {
 				return c.JSON(http.StatusInternalServerError, map[string]string{"message": err.Error()})
 			}
+			removeUnreferencedStudentPhoto(db, oldPhoto)
 		}
 		return c.JSON(http.StatusOK, map[string]string{"status": "success", "message": "Siswa dihapus"})
+	}
+}
+
+func removeUnreferencedStudentPhoto(db *sql.DB, name string) {
+	if name == "" || !filepath.IsLocal(name) || filepath.Base(name) != name || strings.ContainsAny(name, "/\\") {
+		return
+	}
+	var refs int
+	if err := db.QueryRow("SELECT COUNT(*) FROM students WHERE photo=?", name).Scan(&refs); err == nil && refs == 0 {
+		file := filepath.Join(config.GetPhotoPath(), name)
+		if info, err := os.Lstat(file); err == nil && info.Mode().IsRegular() {
+			_ = os.Remove(file)
+		}
 	}
 }
 

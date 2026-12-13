@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 
@@ -13,11 +14,42 @@ import (
 	"nibasuperapps/pkg/utils"
 )
 
+const (
+	maxImportFileSize = 15 * 1024 * 1024 // 15 MB
+	maxImportCSVRows  = 50000
+)
+
+func readBoundedCSV(src io.Reader) ([][]string, error) {
+	limited := &io.LimitedReader{R: src, N: maxImportFileSize + 1}
+	reader := csv.NewReader(limited)
+	var records [][]string
+	for {
+		rec, err := reader.Read()
+		if limited.N == 0 {
+			return nil, fmt.Errorf("ukuran file CSV melebihi 15 MB")
+		}
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		records = append(records, rec)
+		if len(records) > maxImportCSVRows {
+			return nil, fmt.Errorf("jumlah baris CSV melebihi batas maksimal (%d)", maxImportCSVRows)
+		}
+	}
+	return records, nil
+}
+
 func ImportStudents(db *sql.DB) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		file, err := c.FormFile("file")
 		if err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "File tidak ditemukan"})
+		}
+		if file.Size > maxImportFileSize {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Ukuran file maksimal 15 MB"})
 		}
 
 		src, err := file.Open()
@@ -26,10 +58,9 @@ func ImportStudents(db *sql.DB) echo.HandlerFunc {
 		}
 		defer src.Close()
 
-		reader := csv.NewReader(src)
-		records, err := reader.ReadAll()
+		records, err := readBoundedCSV(src)
 		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Format CSV salah"})
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Format CSV salah atau terlalu besar: " + err.Error()})
 		}
 
 		classMap := make(map[string]int)
@@ -104,6 +135,9 @@ func ImportStaff(db *sql.DB) echo.HandlerFunc {
 		if err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "File tidak ditemukan"})
 		}
+		if file.Size > maxImportFileSize {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Ukuran file maksimal 15 MB"})
+		}
 
 		src, err := file.Open()
 		if err != nil {
@@ -111,10 +145,9 @@ func ImportStaff(db *sql.DB) echo.HandlerFunc {
 		}
 		defer src.Close()
 
-		reader := csv.NewReader(src)
-		records, err := reader.ReadAll()
+		records, err := readBoundedCSV(src)
 		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Format CSV salah"})
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Format CSV salah atau terlalu besar: " + err.Error()})
 		}
 
 		tx, _ := db.Begin()
@@ -176,6 +209,9 @@ func ImportStudentsJSON(db *sql.DB) echo.HandlerFunc {
 		if err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"message": "File tidak ditemukan"})
 		}
+		if file.Size > maxImportFileSize {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Ukuran file maksimal 15 MB"})
+		}
 		clean := c.FormValue("clean") == "true"
 
 		src, err := file.Open()
@@ -184,8 +220,13 @@ func ImportStudentsJSON(db *sql.DB) echo.HandlerFunc {
 		}
 		defer src.Close()
 
-		byteValue := make([]byte, file.Size)
-		src.Read(byteValue)
+		byteValue, err := io.ReadAll(io.LimitReader(src, maxImportFileSize+1))
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal membaca file JSON"})
+		}
+		if len(byteValue) > maxImportFileSize {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "Ukuran file maksimal 15 MB"})
+		}
 
 		var export JSONExport
 		err = json.Unmarshal(byteValue, &export)
