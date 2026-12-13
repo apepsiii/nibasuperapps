@@ -42,13 +42,16 @@ File ini adalah instruksi operasional untuk AI Coding Agent (Gemini, Claude, Cop
 - **Prinsip Mobile-First & Desktop Centering:**
   - Tampilan dirancang native mobile, namun pada desktop harus selalu rapi berada di tengah dalam `.mobile-container` (max-width 480px, centered dengan border/shadow halus).
   - Pastikan seluruh view section (Home, Presensi, QR, Poin, English, Notifikasi, Cuaca, Profil, Belajar/LMS) berada di dalam `div.mobile-container > main#main-content`. Jangan pernah membiarkan penutup `</div>` ganda yang memotong container lebih awal.
-- **Palet Warna Electric Violet FinTech:**
-  - Kartu hero & header menggunakan gradient gelap elegan: `linear-gradient(135deg, #1A0B2E 0%, #2E1065 60%, #4C1D95 100%)`.
-  - Teks di atas kartu gelap **wajib kontras terang**: `text-white` untuk jam/angka utama, `text-purple-200` atau `text-purple-300` untuk label dan unit (WIB).
-- **Hero Attendance Card (Presensi Gerbang):**
-  - Menggantikan quick actions bar lama di posisi floating hero (`-mt-7 relative z-20`).
-  - DOM IDs wajib dijaga untuk binding JavaScript: `#todayDateBadge`, `#todayInStatus`, `#todayInTime`, `#todayInLabel`, `#todayOutTime`, `#todayOutLabel`, `#holidayNoteHome`.
-  - Fungsi `renderTodayAttendance(today)` di JS **dilarang** meng-override teks jam menjadi gelap (`text-text-main` / `text-text-muted`). Selalu gunakan `text-white` dan badge semi-transparan `bg-emerald-500/25 text-emerald-300 border border-emerald-500/30`.
+- **Palet Warna Warm Minimalist Mobile Native (Cream & Sunny Amber):**
+  - Canvas utama: `#F5F4F0` (Warm Cream); Dark mode: `#1C1B19` (Warm Charcoal).
+  - Kartu/surface: putih `#FFFFFF` dengan `rounded-[24px]`–`rounded-[28px]` dan bayangan hangat tipis; aksen utama **Sunny Amber** (`#F9B932`) dengan teks `#1C1917` / `#6D3B2A`.
+  - Kartu pastel pendukung: Blush Pink (`#F8DCE0`), Lavender (`#E6E0FB`), Sage (`#E3ECD5`), Warm Sand (`#D6CFC2`).
+  - Tipografi: `Plus Jakarta Sans` dengan `tabular-nums` pada angka jam dan poin.
+- **Hero Attendance Card (Presensi Gerbang) & Kalender 7 Hari:**
+  - Strip kalender mingguan (`#homeWeekStrip`) dengan tanggal aktif berbentuk lingkaran Amber `#F9B932`.
+  - Kartu hero Amber dengan ilustrasi SVG matahari & perbukitan ringan berdampingan dengan peek card Poin (`#D6CFC2`).
+  - DOM IDs wajib dijaga untuk binding JavaScript: `#todayDateBadge`, `#todayInStatus`, `#todayInTime`, `#todayInLabel`, `#todayOutTime`, `#todayOutLabel`, `#holidayNoteHome`, `#balanceAmount`, `#balanceEyeIcon`.
+  - Fungsi `renderTodayAttendance(today)` di JS wajib mempertahankan kontras gelap (`text-[#1C1917]` / `text-[#6D3B2A]`) di atas kartu Amber dengan pill status earthy (`#789A3D`, `#6D3B2A`, `bg-white/75`).
 - **Modul Doa Harian & Dzikir:**
   - Endpoint backend terpusat di `internal/handler/doa.go` (`GET /api/student/doa`) dengan cache in-memory 1 jam.
   - UI modal berada di `#doaModal`, dipanggil via `openDoaModal()`.

@@ -16,8 +16,18 @@ type AppConfig struct {
 	Database DatabaseConfig `yaml:"database"`
 	Paths    PathsConfig    `yaml:"paths"`
 	Auth     AuthConfig     `yaml:"auth"`
-	Log      LogConfig      `yaml:"log"`
-	Weather  WeatherConfig  `yaml:"weather"`
+	Log        LogConfig        `yaml:"log"`
+	Weather    WeatherConfig    `yaml:"weather"`
+	IslamicAPI IslamicAPIConfig `yaml:"islamic_api"`
+}
+
+type IslamicAPIConfig struct {
+	BaseURL         string `yaml:"base_url"`
+	APIKey          string `yaml:"api_key"`
+	SholatKode      string `yaml:"sholat_kode"`
+	Latitude        string `yaml:"latitude"`
+	Longitude       string `yaml:"longitude"`
+	CacheTTLMinutes int    `yaml:"cache_ttl_minutes"`
 }
 
 type WeatherConfig struct {
@@ -425,6 +435,26 @@ func GetWeatherConfig() WeatherConfig {
 		City:    getEnv("WEATHER_CITY", "Bogor"),
 		Country: getEnv("WEATHER_COUNTRY", "ID"),
 	}
+}
+
+func GetIslamicAPIConfig() IslamicAPIConfig {
+	var cfg IslamicAPIConfig
+	if config != nil {
+		cfg = config.IslamicAPI
+	}
+	if cfg.BaseURL == "" {
+		cfg.BaseURL = getEnv("AHMADSANUSI_BASE_URL", "https://api.ahmadsanusi.com")
+	}
+	if envKey := os.Getenv("AHMADSANUSI_API_KEY"); envKey != "" {
+		cfg.APIKey = envKey
+	}
+	if cfg.SholatKode == "" {
+		cfg.SholatKode = getEnv("AHMADSANUSI_SHOLAT_KODE", "32.01")
+	}
+	if cfg.CacheTTLMinutes <= 0 {
+		cfg.CacheTTLMinutes = 360 // 6 hours default
+	}
+	return cfg
 }
 
 func getEnv(key, defaultValue string) string {

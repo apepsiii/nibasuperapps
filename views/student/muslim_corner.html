@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#F5F4F0">
+    <title>Muslim Corner — SMK NIBA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        arabic: ['"Scheherazade New"', '"Amiri"', '"Noto Sans Arabic"', 'serif']
+                    }
+                }
+            }
+        };
+        (function () {
+            const t = localStorage.getItem('theme') || 'light';
+            document.documentElement.classList.toggle('dark', t === 'dark');
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    <style>
+        body {
+            background: #E8E5DD;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #1C1917;
+            -webkit-font-smoothing: antialiased;
+        }
+        .mobile-container {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            background: #F5F4F0;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 28px 60px -20px rgba(28, 25, 23, 0.22);
+        }
+        @media (min-width: 640px) {
+            body { align-items: center; }
+            .mobile-container {
+                height: 92vh;
+                max-height: 900px;
+                border-radius: 44px;
+                border: 10px solid #FFFFFF;
+                overflow: hidden;
+                min-height: auto;
+            }
+        }
+        html.dark body { background: #121110; color: #F5F4F0; }
+        html.dark .mobile-container { background: #1C1B19; border-color: #27272a; }
+        html.dark .bg-white { background-color: #292724 !important; border-color: #3B3833 !important; }
+        html.dark .text-\[\#1C1917\] { color: #F5F4F0 !important; }
+        .font-arabic {
+            font-family: 'Scheherazade New', 'Amiri', 'Noto Sans Arabic', serif;
+            line-height: 2.25;
+            direction: rtl;
+            unicode-bidi: isolate;
+        }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .btn-soft:active { transform: scale(0.96); }
+        .shadow-softer { box-shadow: 0 4px 16px -6px rgba(28, 25, 23, 0.06); }
+        .shadow-soft { box-shadow: 0 6px 24px -8px rgba(28, 25, 23, 0.08); }
+    </style>
+</head>
+
+<body>
+    <div class="mobile-container">
+        <main class="flex-1 overflow-y-auto hide-scrollbar pb-10">
+            <!-- Native Header -->
+            <div class="pt-9 px-5 pb-4">
+                <div class="flex items-center justify-between mb-4">
+                    <a href="/student/app"
+                        class="w-10 h-10 rounded-full bg-white border border-[#EAE6DE] flex items-center justify-center shadow-softer btn-soft" aria-label="Kembali">
+                        <i class="ph-bold ph-caret-left text-lg text-[#1C1917]"></i>
+                    </a>
+                    <div class="text-center">
+                        <h1 class="text-[17px] font-extrabold text-[#1C1917] leading-tight">Muslim Corner</h1>
+                        <p class="text-[10px] font-semibold text-[#78716C] tracking-wider uppercase">SMK NIBA</p>
+                    </div>
+                    <button type="button" onclick="initMuslimCorner()"
+                        class="w-10 h-10 rounded-full bg-white border border-[#EAE6DE] flex items-center justify-center shadow-softer btn-soft" title="Muat Ulang">
+                        <i class="ph-bold ph-arrows-clockwise text-base text-[#1C1917]"></i>
+                    </button>
+                </div>
+
+                <!-- Segmented Pill Tabs -->
+                <div class="grid grid-cols-4 gap-1 bg-[#ECEAE4] p-1 rounded-full">
+                    <button type="button" id="mcTab-home" onclick="switchMCTab('home')" class="mc-tab py-2 rounded-full text-[11px] font-bold bg-white text-[#1C1917] shadow-softer transition-all">Ringkas</button>
+                    <button type="button" id="mcTab-doa" onclick="switchMCTab('doa')" class="mc-tab py-2 rounded-full text-[11px] font-semibold text-[#78716C] transition-all">Doa</button>
+                    <button type="button" id="mcTab-quran" onclick="switchMCTab('quran')" class="mc-tab py-2 rounded-full text-[11px] font-semibold text-[#78716C] transition-all">Qur'an</button>
+                    <button type="button" id="mcTab-sholat" onclick="switchMCTab('sholat')" class="mc-tab py-2 rounded-full text-[11px] font-semibold text-[#78716C] transition-all">Sholat</button>
+                </div>
+            </div>
+
+            <!-- Setup Notice (shown only when api_key is not configured yet) -->
+            <div id="mcSetupBanner" class="hidden px-5 mb-4">
+                <div class="rounded-[24px] p-4 bg-[#FEF3C7] border border-[#F5E1A4] text-[#6D3B2A] space-y-1.5">
+                    <div class="flex items-center gap-2 font-bold text-xs">
+                        <i class="ph-fill ph-warning-circle text-base"></i>
+                        <span>API Key Ahmad Sanusi Belum Diatur</span>
+                    </div>
+                    <p class="text-[11px] leading-relaxed">
+                        Isi <code class="bg-white/70 px-1.5 py-0.5 rounded font-mono text-[10px]">islamic_api.api_key</code> di <code class="bg-white/70 px-1.5 py-0.5 rounded font-mono text-[10px]">config.yaml</code> (atau env <code class="bg-white/70 px-1.5 py-0.5 rounded font-mono text-[10px]">AHMADSANUSI_API_KEY</code>) lalu restart server.
+                    </p>
+                </div>
+            </div>
+
+            <!-- TAB 1: RINGKASAN -->
+            <section id="mcPane-home" class="mc-pane px-5 space-y-4">
+                <!-- Hijri Date & Sunnah Hero Card -->
+                <div class="rounded-[26px] p-5 bg-[#E3ECD5] border border-[#D4E2BD] shadow-softer relative overflow-hidden">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#4B6325]">Kalender Hijriah</span>
+                            <h2 id="mcHijriDate" class="text-xl font-extrabold text-[#1C1917] mt-1">Memuat...</h2>
+                            <p id="mcHijriNote" class="text-[11px] text-[#57534E] mt-1 font-medium">Menghubungkan ke server Islami...</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-white/85 flex items-center justify-center p-2 shadow-softer flex-shrink-0">
+                            <img src="/assets/icons/lifestyle/landmark.svg" alt="" class="w-8 h-8">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ayat Harian -->
+                <div class="bg-white rounded-[24px] p-5 border border-[#EAE6DE] shadow-softer space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#6D3B2A] flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-[#F9B932]"></span>
+                            Ayat Hari Ini
+                        </span>
+                        <span id="mcQuranDailyRef" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#6D3B2A]">Al-Qur'an</span>
+                    </div>
+                    <p id="mcQuranDailyArab" class="font-arabic text-2xl text-[#1C1917] text-right">Memuat ayat...</p>
+                    <p id="mcQuranDailyTr" class="text-xs text-[#57534E] leading-relaxed italic"></p>
+                </div>
+
+                <!-- Hadits Harian -->
+                <div class="bg-white rounded-[24px] p-5 border border-[#EAE6DE] shadow-softer space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#4B6325] flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-[#789A3D]"></span>
+                            Hadits Hari Ini
+                        </span>
+                        <span id="mcHaditsRef" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#E3ECD5] text-[#4B6325]">Hadits</span>
+                    </div>
+                    <p id="mcHaditsArab" class="font-arabic text-xl text-[#1C1917] text-right">Memuat hadits...</p>
+                    <p id="mcHaditsTr" class="text-xs text-[#57534E] leading-relaxed"></p>
+                </div>
+            </section>
+
+            <!-- TAB 2: DOA & DZIKIR -->
+            <section id="mcPane-doa" class="mc-pane hidden px-5 space-y-4">
+                <div class="flex gap-2">
+                    <input type="text" id="mcDoaSearch" placeholder="Cari doa (tidur, belajar, makan)..."
+                        class="flex-1 px-4 py-2.5 bg-white border border-[#EAE6DE] rounded-full text-xs focus:outline-none focus:ring-2 focus:ring-[#F9B932]/40">
+                    <button type="button" onclick="searchDoa()"
+                        class="px-4 py-2.5 rounded-full bg-[#F9B932] text-[#1C1917] text-xs font-bold btn-soft shadow-softer">Cari</button>
+                </div>
+                <div id="mcDoaCats" class="flex gap-2 overflow-x-auto hide-scrollbar pb-1"></div>
+                <div id="mcDoaList" class="space-y-2.5">
+                    <div class="text-center text-xs text-[#78716C] py-8">Memuat kategori doa...</div>
+                </div>
+            </section>
+
+            <!-- TAB 3: AL-QUR'AN -->
+            <section id="mcPane-quran" class="mc-pane hidden px-5 space-y-3.5">
+                <input type="text" id="mcSurahSearch" oninput="filterSurahs()" placeholder="Cari surah (Al Fatihah, Yasin, Al Mulk)..."
+                    class="w-full px-4 py-2.5 bg-white border border-[#EAE6DE] rounded-full text-xs focus:outline-none focus:ring-2 focus:ring-[#F9B932]/40">
+                <div class="flex gap-2">
+                    <button type="button" onclick="setSurahLocFilter('all', this)" class="surah-loc-chip px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-[#F9B932] text-[#1C1917]">Semua</button>
+                    <button type="button" onclick="setSurahLocFilter('Makkiyah', this)" class="surah-loc-chip px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-white text-[#57534E] border border-[#EAE6DE]">Makkiyah</button>
+                    <button type="button" onclick="setSurahLocFilter('Madaniyah', this)" class="surah-loc-chip px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-white text-[#57534E] border border-[#EAE6DE]">Madaniyah</button>
+                </div>
+                <div id="mcSurahList" class="space-y-2.5">
+                    <div class="text-center text-xs text-[#78716C] py-8">Memuat daftar surah...</div>
+                </div>
+            </section>
+
+            <!-- TAB 4: JADWAL SHOLAT, COUNTDOWN & 1 BULAN -->
+            <section id="mcPane-sholat" class="mc-pane hidden px-5 space-y-4">
+                <!-- Countdown Hero Banner -->
+                <div class="rounded-[26px] p-5 bg-[#1C1917] text-white shadow-soft relative overflow-hidden">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-[#F9B932]">Sholat Berikutnya</p>
+                            <h3 id="mcNextPrayerCountdown" class="text-[20px] font-extrabold leading-snug mt-1">Menghitung waktu...</h3>
+                            <p id="mcNextPrayerSub" class="text-[11px] text-white/65 mt-0.5">—</p>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <span id="mcQiblaDeg" class="inline-block text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-[#F9B932] tabular-nums">Kiblat -</span>
+                            <p id="mcSholatLocation" class="text-[10px] text-white/60 mt-1.5">Memuat...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Swipeable Prayer Cards Carousel -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-[#78716C]">Geser Jadwal Sholat</h4>
+                        <span class="text-[10px] text-[#A8A29E]">Hari ini</span>
+                    </div>
+                    <div id="mcSholatCarousel" class="flex gap-3 overflow-x-auto hide-scrollbar pb-1 snap-x snap-mandatory">
+                        <div class="w-full text-center text-xs text-[#78716C] py-6">Memuat jadwal sholat...</div>
+                    </div>
+                </div>
+
+                <!-- Jadwal Adzan Hari Ini -->
+                <div class="bg-white rounded-[24px] p-4 border border-[#EAE6DE] shadow-softer space-y-1">
+                    <div class="flex items-center justify-between pb-2 mb-1 border-b border-[#F0EEE9]">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1C1917]">Jadwal Adzan Hari Ini</h3>
+                        <span id="mcSholatDateLabel" class="text-[10px] font-semibold text-[#78716C]">—</span>
+                    </div>
+                    <div id="mcSholatGrid" class="divide-y divide-[#F5F4F0]">
+                        <div class="text-center text-xs text-[#78716C] py-6">Memuat...</div>
+                    </div>
+                </div>
+
+                <!-- Full 1-Month Prayer Schedule -->
+                <div class="bg-white rounded-[24px] p-4 border border-[#EAE6DE] shadow-softer space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-[#1C1917]">Jadwal Sholat 1 Bulan</h3>
+                            <p id="mcMonthTitle" class="text-[11px] text-[#78716C]">Bulan ini</p>
+                        </div>
+                        <button type="button" id="mcLoadMonthBtn" onclick="toggleMonthlySchedule()"
+                            class="px-3.5 py-2 rounded-full bg-[#F9B932] hover:bg-[#F5AD1B] text-[#1C1917] text-[11px] font-bold btn-soft shadow-softer">
+                            Lihat 1 Bulan
+                        </button>
+                    </div>
+                    <div id="mcMonthWrap" class="hidden overflow-x-auto -mx-1 px-1">
+                        <div id="mcMonthBody" class="text-xs text-[#57534E] text-center py-4">Memuat jadwal 1 bulan...</div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[24px] p-4 border border-[#EAE6DE] shadow-softer space-y-2.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-[#4B6325]">Jadwal Puasa Sunnah</h3>
+                    <div id="mcPuasaList" class="space-y-2 text-xs text-[#57534E]">Memuat...</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Detail Modal (Doa / Surah Ayat Reader) -->
+    <div id="mcDetailModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-[#F5F4F0] w-full max-w-[460px] rounded-t-[28px] sm:rounded-[28px] p-5 max-h-[85vh] flex flex-col shadow-2xl">
+            <div class="w-10 h-1 bg-[#D6CFC2] rounded-full mx-auto mb-3 sm:hidden"></div>
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#EAE6DE]">
+                <h3 id="mcModalTitle" class="text-sm font-extrabold text-[#1C1917] truncate">Detail</h3>
+                <button type="button" onclick="closeMCModal()" class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#1C1917]">
+                    <i class="ph-bold ph-x text-sm"></i>
+                </button>
+            </div>
+            <div id="mcModalBody" class="overflow-y-auto pt-4 space-y-3 hide-scrollbar"></div>
+        </div>
+    </div>
+
+    <script>
+        let allSurahs = [];
+        let loadedTabs = {};
+
+        function esc(s) {
+            return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+
+        function unwrap(j) {
+            if (!j) return null;
+            if (j.data !== undefined) return j.data;
+            return j;
+        }
+
+        function unwrapList(j) {
+            const d = unwrap(j);
+            if (Array.isArray(d)) return d;
+            if (d && Array.isArray(d.items)) return d.items;
+            if (d && Array.isArray(d.results)) return d.results;
+            if (d && Array.isArray(d.list)) return d.list;
+            if (d && Array.isArray(d.doa)) return d.doa;
+            if (d && Array.isArray(d.ayat)) return d.ayat;
+            if (d && Array.isArray(d.surah)) return d.surah;
+            if (d && Array.isArray(d.puasa)) return d.puasa;
+            return [];
+        }
+
+        function switchMCTab(tab) {
+            document.querySelectorAll('.mc-pane').forEach(p => p.classList.add('hidden'));
+            document.getElementById('mcPane-' + tab).classList.remove('hidden');
+            document.querySelectorAll('.mc-tab').forEach(b => {
+                b.className = 'mc-tab py-2 rounded-full text-[11px] font-semibold text-[#78716C] transition-all';
+            });
+            document.getElementById('mcTab-' + tab).className = 'mc-tab py-2 rounded-full text-[11px] font-bold bg-white text-[#1C1917] shadow-softer transition-all';
+            if (!loadedTabs[tab]) {
+                loadedTabs[tab] = true;
+                if (tab === 'doa') loadDoaCategories();
+                if (tab === 'quran') loadSurahs();
+                if (tab === 'sholat') loadSholatTab();
+            }
+        }
+
+        function openMCModal(title, html) {
+            document.getElementById('mcModalTitle').textContent = title;
+            document.getElementById('mcModalBody').innerHTML = html;
+            document.getElementById('mcDetailModal').classList.remove('hidden');
+        }
+        function closeMCModal() {
+            stopSurahAudio();
+            document.getElementById('mcDetailModal').classList.add('hidden');
+        }
+
+        async function apiGet(path) {
+            const r = await fetch(path);
+            const j = await r.json().catch(() => ({}));
+            if (r.status === 503 && j.configured === false) {
+                document.getElementById('mcSetupBanner').classList.remove('hidden');
+                throw new Error('NOT_CONFIGURED');
+            }
+            if (!r.ok) throw new Error(j.message || ('HTTP ' + r.status));
+            return j;
+        }
+
+        async function initMuslimCorner() {
+            loadedTabs = { home: true };
+            try {
+                const st = await fetch('/api/student/muslim/status').then(r => r.json());
+                document.getElementById('mcSetupBanner').classList.toggle('hidden', !!st.configured);
+                if (!st.configured) {
+                    document.getElementById('mcHijriDate').textContent = 'Menunggu API Key';
+                    document.getElementById('mcHijriNote').textContent = 'Isi islamic_api.api_key di config.yaml';
+                    document.getElementById('mcQuranDailyArab').textContent = '—';
+                    document.getElementById('mcHaditsArab').textContent = '—';
+                    return;
+                }
+            } catch (_) {}
+
+            // Load summary cards in parallel
+            apiGet('/api/student/muslim/kalender').then(j => {
+                const d = unwrap(j) || {};
+                const h = d.hari_ini || d;
+                const hijri = (h.hijri && h.hijri.formatted) || h.hijriah || h.tanggal_hijriah || 'Hari Ini';
+                document.getElementById('mcHijriDate').textContent = typeof hijri === 'object' ? (hijri.formatted || '') : String(hijri);
+                const puasaArr = Array.isArray(h.puasa) ? h.puasa : [];
+                if (puasaArr.length > 0) {
+                    const p = puasaArr[0];
+                    document.getElementById('mcHijriNote').textContent = (p.nama || 'Puasa Sunnah') + (p.keutamaan ? ' — ' + p.keutamaan : '');
+                } else {
+                    document.getElementById('mcHijriNote').textContent = (h.hari && h.tanggal_masehi) ? `${h.hari}, ${h.tanggal_masehi}` : 'Semoga harimu penuh berkah.';
+                }
+            }).catch(() => { document.getElementById('mcHijriDate').textContent = 'Tidak tersedia'; });
+
+            apiGet('/api/student/muslim/quran/daily').then(j => {
+                const d = unwrap(j) || {};
+                document.getElementById('mcQuranDailyArab').textContent = d.arabic || d.arab || d.arabic_simple || '—';
+                const tr = d.translation_id || d.terjemahan || d.terjemah || d.translation || d.arti || '';
+                const lat = d.transliteration || d.latin || '';
+                document.getElementById('mcQuranDailyTr').innerHTML = (lat ? `<span class="block text-[#6D3B2A] font-medium mb-1.5 not-italic">${esc(lat)}</span>` : '') + esc(tr);
+                const ref = d.surah_name || d.nama_surah || (d.surah_id ? `Surah ${d.surah_id}` : 'Al-Qur\'an');
+                const ay = d.ayah_number || d.nomor_ayat || '';
+                document.getElementById('mcQuranDailyRef').textContent = ay ? `${ref} : ${ay}` : ref;
+            }).catch(() => { document.getElementById('mcQuranDailyArab').textContent = 'Belum tersedia'; });
+
+            apiGet('/api/student/muslim/hadits/daily').then(j => {
+                const d = unwrap(j) || {};
+                document.getElementById('mcHaditsArab').textContent = d.arab || d.arabic || '—';
+                document.getElementById('mcHaditsTr').textContent = d.terjemah || d.terjemahan || d.translation_id || d.translation || '';
+                const kitab = (d.kitab || 'Hadits').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                const ref = d.nomor ? `${kitab} No. ${d.nomor}` : kitab;
+                document.getElementById('mcHaditsRef').textContent = d.derajat ? `${ref} (${d.derajat})` : ref;
+            }).catch(() => { document.getElementById('mcHaditsArab').textContent = 'Belum tersedia'; });
+        }
+
+        async function loadDoaCategories() {
+            const catsEl = document.getElementById('mcDoaCats');
+            const listEl = document.getElementById('mcDoaList');
+            try {
+                const j = await apiGet('/api/student/muslim/doa/kategori');
+                const cats = unwrapList(j);
+                if (!cats.length) { listEl.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Tidak ada kategori doa.</p>'; return; }
+                catsEl.innerHTML = cats.map((c, idx) => {
+                    const slug = c.slug || c.id || '';
+                    const name = c.nama || c.name || slug;
+                    return `<button type="button" onclick="loadDoaByCat('${esc(slug)}', this)" class="doa-cat-chip flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold ${idx === 0 ? 'bg-[#F9B932] text-[#1C1917]' : 'bg-white text-[#57534E] border border-[#EAE6DE]'}">${esc(name)}</button>`;
+                }).join('');
+                loadDoaByCat(cats[0].slug || cats[0].id || '');
+            } catch (e) {
+                listEl.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Doa belum dapat dimuat.</p>';
+            }
+        }
+
+        async function loadDoaByCat(slug, btn) {
+            if (btn) {
+                document.querySelectorAll('.doa-cat-chip').forEach(x => x.className = 'doa-cat-chip flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-white text-[#57534E] border border-[#EAE6DE]');
+                btn.className = 'doa-cat-chip flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-[#F9B932] text-[#1C1917]';
+            }
+            const listEl = document.getElementById('mcDoaList');
+            listEl.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Memuat doa...</p>';
+            try {
+                const j = await apiGet('/api/student/muslim/doa/kategori/' + encodeURIComponent(slug));
+                renderDoaList(unwrapList(j));
+            } catch (_) { listEl.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Gagal memuat doa.</p>'; }
+        }
+
+        async function searchDoa() {
+            const q = document.getElementById('mcDoaSearch').value.trim();
+            if (!q) return;
+            const listEl = document.getElementById('mcDoaList');
+            listEl.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Mencari doa...</p>';
+            try {
+                const j = await apiGet('/api/student/muslim/doa/search?q=' + encodeURIComponent(q));
+                renderDoaList(unwrapList(j));
+            } catch (_) { listEl.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Pencarian gagal.</p>'; }
+        }
+
+        function renderDoaList(items) {
+            const listEl = document.getElementById('mcDoaList');
+            if (!items.length) { listEl.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Doa tidak ditemukan.</p>'; return; }
+            window._doaItems = items;
+            listEl.innerHTML = items.map((d, i) => `
+                <button type="button" onclick="showDoaDetail(${i})" class="w-full text-left bg-white rounded-[20px] p-4 border border-[#EAE6DE] shadow-softer btn-soft">
+                    <p class="text-xs font-bold text-[#1C1917]">${esc(d.judul || d.nama || d.title || 'Doa')}</p>
+                    <p class="font-arabic text-lg text-[#6D3B2A] mt-1 line-clamp-1">${esc(d.arab || d.arabic || d.teks_arab || '')}</p>
+                </button>
+            `).join('');
+        }
+
+        function showDoaDetail(idx) {
+            const d = (window._doaItems || [])[idx] || {};
+            const tr = d.terjemah || d.terjemahan || d.translation_id || d.translation || d.arti || '';
+            const lat = d.latin || d.transliteration || d.transliterasi || '';
+            openMCModal(d.judul || d.nama || d.title || 'Detail Doa', `
+                <div class="bg-white rounded-[22px] p-5 border border-[#EAE6DE] space-y-3">
+                    <p class="font-arabic text-2xl text-[#1C1917]">${esc(d.arab || d.arabic || d.teks_arab || '')}</p>
+                    ${lat ? `<p class="text-xs font-semibold text-[#6D3B2A] italic leading-relaxed">${esc(lat)}</p>` : ''}
+                    ${tr ? `<div class="pt-2 border-t border-[#F0EEE9]"><p class="text-[10px] font-bold uppercase tracking-wider text-[#78716C] mb-1">Artinya</p><p class="text-xs text-[#1C1917] leading-relaxed">${esc(tr)}</p></div>` : ''}
+                    ${d.fawaid ? `<div class="bg-[#E3ECD5]/60 rounded-2xl p-3 text-[11px] text-[#4B6325] leading-relaxed"><strong class="block mb-0.5">Faedah:</strong>${esc(d.fawaid)}</div>` : ''}
+                    ${d.riwayat || d.sumber ? `<p class="text-[10px] font-bold text-[#78716C] pt-1">Sumber: ${esc(d.riwayat || d.sumber)}</p>` : ''}
+                </div>
+            `);
+        }
+
+        async function loadSurahs() {
+            const listEl = document.getElementById('mcSurahList');
+            try {
+                const j = await apiGet('/api/student/muslim/quran/surah');
+                allSurahs = unwrapList(j);
+                renderSurahs(allSurahs);
+            } catch (_) { listEl.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Daftar surah belum tersedia.</p>'; }
+        }
+
+        let surahLocFilter = 'all';
+
+        function setSurahLocFilter(loc, btn) {
+            surahLocFilter = loc;
+            document.querySelectorAll('.surah-loc-chip').forEach(x => {
+                x.className = 'surah-loc-chip px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-white text-[#57534E] border border-[#EAE6DE]';
+            });
+            if (btn) btn.className = 'surah-loc-chip px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-[#F9B932] text-[#1C1917]';
+            filterSurahs();
+        }
+
+        function filterSurahs() {
+            const q = document.getElementById('mcSurahSearch').value.trim().toLowerCase();
+            let list = allSurahs;
+            if (surahLocFilter !== 'all') {
+                list = list.filter(s => String(s.location || '').toLowerCase() === surahLocFilter.toLowerCase());
+            }
+            if (q) {
+                list = list.filter(s =>
+                    [s.id, s.name_id, s.name_transliteration, s.name_en, s.translate_id, s.name_arabic]
+                        .some(v => String(v || '').toLowerCase().includes(q))
+                );
+            }
+            renderSurahs(list);
+        }
+
+        function renderSurahs(list) {
+            const el = document.getElementById('mcSurahList');
+            if (!list.length) { el.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Surah tidak ditemukan.</p>'; return; }
+            window._surahMap = {};
+            allSurahs.forEach(s => { window._surahMap[s.id] = s; });
+            el.innerHTML = list.map(s => {
+                const num = s.id || s.nomor || s.number;
+                const name = s.name_id || s.name_transliteration || s.name_en || ('Surah ' + num);
+                const arab = s.name_arabic || s.nama_arab || '';
+                const meaning = s.translate_id || s.arti || '';
+                const loc = s.location || '';
+                const count = s.num_ayah || '';
+                const locBadge = loc === 'Madaniyah'
+                    ? 'bg-[#E3ECD5] text-[#4B6325]'
+                    : 'bg-[#FEF3C7] text-[#6D3B2A]';
+                return `<button type="button" onclick="openSurah(${num})" class="w-full bg-white rounded-[22px] p-4 border border-[#EAE6DE] shadow-softer flex items-center gap-3.5 btn-soft hover:border-[#F9B932]/60 transition-colors">
+                    <span class="w-10 h-10 rounded-full bg-[#F9B932] text-[#1C1917] font-extrabold text-xs flex items-center justify-center flex-shrink-0 tabular-nums shadow-softer">${esc(num)}</span>
+                    <div class="flex-1 text-left min-w-0">
+                        <p class="text-[13px] font-extrabold text-[#1C1917] truncate">${esc(name)}</p>
+                        <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                            ${meaning ? `<span class="text-[10px] font-medium text-[#57534E]">${esc(meaning)}</span>` : ''}
+                            ${loc ? `<span class="text-[9px] font-bold px-2 py-0.5 rounded-full ${locBadge}">${esc(loc)}</span>` : ''}
+                            ${count ? `<span class="text-[9px] font-semibold text-[#78716C] tabular-nums">&bull; ${esc(count)} ayat</span>` : ''}
+                        </div>
+                    </div>
+                    <span class="font-arabic text-[22px] text-[#4B6325] leading-none flex-shrink-0">${esc(arab)}</span>
+                </button>`;
+            }).join('');
+        }
+
+        let murottalAudio = new Audio();
+        let murottalTracks = [];
+        let murottalIdx = 0;
+        let murottalRepeat = false;
+        let murottalReady = false;
+
+        function fmtTime(sec) {
+            if (!isFinite(sec) || sec < 0) return '0:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return m + ':' + (s < 10 ? '0' : '') + s;
+        }
+
+        function stopSurahAudio() {
+            murottalAudio.pause();
+            murottalAudio.removeAttribute('src');
+            murottalAudio.load();
+            murottalTracks = [];
+            murottalIdx = 0;
+            murottalReady = false;
+        }
+
+        function updatePlayerUI() {
+            const playIcon = document.getElementById('spPlayIcon');
+            const bar = document.getElementById('spProgressBar');
+            const cur = document.getElementById('spTimeCur');
+            const dur = document.getElementById('spTimeDur');
+            const sub = document.getElementById('spTrackSub');
+            const rep = document.getElementById('spRepeatBtn');
+            if (playIcon) playIcon.className = murottalAudio.paused ? 'ph-fill ph-play text-xl ml-0.5' : 'ph-fill ph-pause text-xl';
+            if (bar && murottalAudio.duration) {
+                bar.value = (murottalAudio.currentTime / murottalAudio.duration) * 100;
+            }
+            if (cur) cur.textContent = fmtTime(murottalAudio.currentTime);
+            if (dur) dur.textContent = fmtTime(murottalAudio.duration);
+            if (sub && murottalTracks.length > 0) {
+                const ay = murottalTracks[murottalIdx]?.ayah_number || (murottalIdx + 1);
+                sub.textContent = `Mishary Rashid Alafasy • Ayat ${ay}/${murottalTracks.length}`;
+            }
+            if (rep) {
+                rep.className = murottalRepeat
+                    ? 'w-9 h-9 rounded-full flex items-center justify-center text-[#F9B932] bg-white/10 transition-colors'
+                    : 'w-9 h-9 rounded-full flex items-center justify-center text-white/60 hover:text-white transition-colors';
+            }
+        }
+
+        murottalAudio.addEventListener('timeupdate', updatePlayerUI);
+        murottalAudio.addEventListener('loadedmetadata', updatePlayerUI);
+        murottalAudio.addEventListener('play', updatePlayerUI);
+        murottalAudio.addEventListener('pause', updatePlayerUI);
+        murottalAudio.addEventListener('ended', () => {
+            if (murottalRepeat) {
+                murottalAudio.currentTime = 0;
+                murottalAudio.play().catch(() => {});
+                return;
+            }
+            if (murottalIdx + 1 < murottalTracks.length) {
+                playMurottalTrack(murottalIdx + 1);
+            } else {
+                updatePlayerUI();
+            }
+        });
+
+        async function toggleMurottalPlay() {
+            const sub = document.getElementById('spTrackSub');
+            if (!murottalReady && murottalTracks.length === 0) {
+                if (sub) sub.textContent = 'Memuat audio...';
+                return;
+            }
+            if (murottalAudio.paused) {
+                if (!murottalAudio.src && murottalTracks.length > 0) {
+                    playMurottalTrack(murottalIdx);
+                    return;
+                }
+                murottalAudio.play().catch(() => {
+                    if (sub) sub.textContent = 'Audio tidak dapat diputar di perangkat ini';
+                });
+            } else {
+                murottalAudio.pause();
+            }
+        }
+
+        function playMurottalTrack(idx) {
+            if (!murottalTracks.length) return;
+            murottalIdx = Math.max(0, Math.min(idx, murottalTracks.length - 1));
+            const track = murottalTracks[murottalIdx];
+            if (!track || !track.audio_url) return;
+            murottalAudio.src = track.audio_url;
+            murottalAudio.play().catch(() => {
+                const sub = document.getElementById('spTrackSub');
+                if (sub) sub.textContent = 'Gagal memutar ayat — coba lagi';
+            });
+            // Gently highlight active ayah card if visible
+            document.querySelectorAll('.mc-ayah-card').forEach(el => {
+                el.classList.remove('ring-2', 'ring-[#F9B932]');
+            });
+            const activeCard = document.getElementById('mc-ayah-' + (track.ayah_number || (murottalIdx + 1)));
+            if (activeCard) activeCard.classList.add('ring-2', 'ring-[#F9B932]');
+            updatePlayerUI();
+        }
+
+        function prevMurottal() { playMurottalTrack(murottalIdx - 1); }
+        function nextMurottal() { playMurottalTrack(murottalIdx + 1); }
+        function toggleMurottalRepeat() { murottalRepeat = !murottalRepeat; updatePlayerUI(); }
+        function seekMurottal(val) {
+            if (isFinite(murottalAudio.duration) && murottalAudio.duration > 0) {
+                murottalAudio.currentTime = (Number(val) / 100) * murottalAudio.duration;
+            }
+        }
+
+        async function openSurah(num) {
+            stopSurahAudio();
+            const meta = (window._surahMap || {})[num] || {};
+            const name = meta.name_id || meta.name_transliteration || ('Surah ' + num);
+            const arab = meta.name_arabic || '';
+            const infoHtml = `
+                <!-- Spotify-Inspired Warm Dark Murottal Player -->
+                <div class="rounded-[26px] p-4 bg-[#1C1917] text-white shadow-soft space-y-3.5">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FFD45A] to-[#F4A922] text-[#1C1917] flex items-center justify-center flex-shrink-0 shadow-md">
+                            <span class="font-arabic text-xl leading-none font-bold">${esc(arab || num)}</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-extrabold truncate leading-tight">${esc(name)}</p>
+                            <p id="spTrackSub" class="text-[11px] text-white/65 truncate mt-0.5">Menyiapkan audio murottal...</p>
+                        </div>
+                        <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-[#F9B932] flex-shrink-0">${esc(meta.location || '')}</span>
+                    </div>
+
+                    <!-- Progress Seek Bar -->
+                    <div>
+                        <input id="spProgressBar" type="range" min="0" max="100" value="0" oninput="seekMurottal(this.value)"
+                            class="w-full h-1.5 bg-white/20 rounded-full appearance-none cursor-pointer accent-[#F9B932]">
+                        <div class="flex justify-between text-[10px] text-white/55 font-mono tabular-nums mt-1">
+                            <span id="spTimeCur">0:00</span>
+                            <span id="spTimeDur">0:00</span>
+                        </div>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="flex items-center justify-between px-3">
+                        <button type="button" id="spRepeatBtn" onclick="toggleMurottalRepeat()" class="w-9 h-9 rounded-full flex items-center justify-center text-white/60 hover:text-white transition-colors" title="Ulangi Ayat">
+                            <i class="ph-bold ph-repeat text-lg"></i>
+                        </button>
+                        <button type="button" onclick="prevMurottal()" class="w-10 h-10 rounded-full flex items-center justify-center text-white/85 hover:text-white active:scale-90 transition-all" title="Ayat Sebelumnya">
+                            <i class="ph-fill ph-skip-back text-xl"></i>
+                        </button>
+                        <button type="button" onclick="toggleMurottalPlay()" class="w-14 h-14 rounded-full bg-[#F9B932] hover:bg-[#FFD45A] text-[#1C1917] flex items-center justify-center shadow-lg active:scale-95 transition-all" title="Putar / Jeda">
+                            <i id="spPlayIcon" class="ph-fill ph-play text-xl ml-0.5"></i>
+                        </button>
+                        <button type="button" onclick="nextMurottal()" class="w-10 h-10 rounded-full flex items-center justify-center text-white/85 hover:text-white active:scale-90 transition-all" title="Ayat Berikutnya">
+                            <i class="ph-fill ph-skip-forward text-xl"></i>
+                        </button>
+                        <div class="w-9 h-9 flex items-center justify-center text-white/40 text-[10px] font-bold tabular-nums">${esc(meta.num_ayah || '')}</div>
+                    </div>
+
+                    ${meta.description ? `<details class="text-left pt-1 border-t border-white/10"><summary class="text-[11px] font-semibold text-white/70 cursor-pointer text-center pt-1.5">Tentang Surah</summary><p class="text-[11px] text-white/75 leading-relaxed mt-2 bg-white/5 p-3 rounded-2xl">${esc(meta.description)}</p></details>` : ''}
+                </div>
+                ${(num !== 1 && num !== 9) ? `<p class="font-arabic text-2xl text-center text-[#1C1917] py-1">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</p>` : ''}
+                <div id="mcAyahContainer" class="space-y-3"><p class="text-center text-xs text-[#78716C] py-6">Memuat ayat...</p></div>
+            `;
+            openMCModal(name, infoHtml);
+
+            // Load fast per-ayah EveryAyah audio playlist in parallel
+            apiGet('/api/student/muslim/quran/surah/' + encodeURIComponent(num) + '/audio').then(j => {
+                const d = unwrap(j) || {};
+                const list = Array.isArray(d.ayat) ? d.ayat : [];
+                if (list.length > 0) {
+                    murottalTracks = list;
+                    murottalReady = true;
+                    updatePlayerUI();
+                } else if (meta.audio_url) {
+                    murottalTracks = [{ ayah_number: 1, audio_url: meta.audio_url }];
+                    murottalReady = true;
+                    const sub = document.getElementById('spTrackSub');
+                    if (sub) sub.textContent = 'Full Surah • Siap diputar';
+                }
+            }).catch(() => {
+                if (meta.audio_url) {
+                    murottalTracks = [{ ayah_number: 1, audio_url: meta.audio_url }];
+                    murottalReady = true;
+                    const sub = document.getElementById('spTrackSub');
+                    if (sub) sub.textContent = 'Full Surah • Siap diputar';
+                }
+            });
+
+            try {
+                const j = await apiGet('/api/student/muslim/quran/surah/' + encodeURIComponent(num) + '/ayat');
+                const ayahs = unwrapList(j);
+                const box = document.getElementById('mcAyahContainer');
+                if (!box) return;
+                box.innerHTML = ayahs.map((a, idx) => {
+                    const ayNo = a.ayah_number || a.nomor_ayat || a.number || (idx + 1);
+                    return `
+                    <div id="mc-ayah-${esc(ayNo)}" class="mc-ayah-card bg-white rounded-[22px] p-5 border border-[#EAE6DE] shadow-softer space-y-2.5 transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#E3ECD5] text-[#4B6325] tabular-nums">Ayat ${esc(ayNo)}</span>
+                            <div class="flex items-center gap-2">
+                                ${a.juz ? `<span class="text-[10px] font-medium text-[#78716C]">Juz ${esc(a.juz)}${a.page ? ' &bull; Hal. ' + esc(a.page) : ''}</span>` : ''}
+                                <button type="button" onclick="playMurottalTrack(${idx})" class="w-7 h-7 rounded-full bg-[#FEF3C7] text-[#6D3B2A] flex items-center justify-center active:scale-90 transition-all" title="Putar ayat ini">
+                                    <i class="ph-fill ph-play text-xs ml-0.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="font-arabic text-[26px] text-[#1C1917]">${esc(a.arabic || a.arab || a.arabic_simple || a.text || '')}</p>
+                        ${a.transliteration ? `<p class="text-[11px] font-medium text-[#6D3B2A] italic leading-relaxed">${esc(a.transliteration)}</p>` : ''}
+                        <p class="text-xs text-[#57534E] leading-relaxed">${esc(a.translation_id || a.terjemah || a.terjemahan || a.translation || a.arti || '')}</p>
+                    </div>`;
+                }).join('') || '<p class="text-center text-xs text-[#78716C] py-6">Tidak ada ayat.</p>';
+            } catch (_) {
+                const box = document.getElementById('mcAyahContainer');
+                if (box) box.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Gagal memuat ayat.</p>';
+            }
+        }
+
+        const PRAYER_META = [
+            { key: 'fajr', label: 'Subuh', icon: '🌅', bg: 'bg-[#E6E0FB]' },
+            { key: 'sunrise', label: 'Syuruq', icon: '☀️', bg: 'bg-[#F5F4F0]' },
+            { key: 'dhuhr', label: 'Dzuhur', icon: '🌤️', bg: 'bg-[#FEF3C7]' },
+            { key: 'asr', label: 'Ashar', icon: '🌇', bg: 'bg-[#F8DCE0]' },
+            { key: 'maghrib', label: 'Maghrib', icon: '🌆', bg: 'bg-[#E3ECD5]' },
+            { key: 'isha', label: 'Isya', icon: '🌙', bg: 'bg-[#ECEAE4]' },
+        ];
+        let todayPrayerTimes = null;
+        let prayerCountdownTimer = null;
+        let monthLoaded = false;
+
+        function computeNextPrayer(waktu) {
+            const now = new Date();
+            const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+            const mandatory = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+            for (const k of mandatory) {
+                const t = waktu[k];
+                if (!t || !t.includes(':')) continue;
+                const [hh, mm] = t.split(':').map(Number);
+                const tSec = hh * 3600 + mm * 60;
+                if (tSec > nowSec) {
+                    const diff = tSec - nowSec;
+                    const meta = PRAYER_META.find(p => p.key === k);
+                    return { key: k, label: meta ? meta.label : k, time: t, diffSec: diff };
+                }
+            }
+            // Wrap to tomorrow's Fajr
+            const t = waktu.fajr || '04:15';
+            const [hh, mm] = t.split(':').map(Number);
+            const diff = (86400 - nowSec) + (hh * 3600 + mm * 60);
+            return { key: 'fajr', label: 'Subuh', time: t, diffSec: diff };
+        }
+
+        function updatePrayerCountdown() {
+            if (!todayPrayerTimes) return;
+            const next = computeNextPrayer(todayPrayerTimes);
+            const hrs = Math.floor(next.diffSec / 3600);
+            const mins = Math.floor((next.diffSec % 3600) / 60);
+            const text = hrs > 0
+                ? `${hrs} jam ${mins} menit menuju Sholat ${next.label}`
+                : `${Math.max(1, mins)} menit menuju Sholat ${next.label}`;
+            const el = document.getElementById('mcNextPrayerCountdown');
+            const sub = document.getElementById('mcNextPrayerSub');
+            if (el) el.textContent = text;
+            if (sub) sub.textContent = `Adzan ${next.label} pukul ${next.time} WIB`;
+            return next.key;
+        }
+
+        async function loadSholatTab() {
+            const carousel = document.getElementById('mcSholatCarousel');
+            const grid = document.getElementById('mcSholatGrid');
+            try {
+                const j = await apiGet('/api/student/muslim/sholat');
+                const d = unwrap(j) || {};
+                const loc = (d.wilayah && d.wilayah.nama) || d.lokasi || 'Sekolah';
+                document.getElementById('mcSholatLocation').textContent = loc;
+                document.getElementById('mcSholatDateLabel').textContent = (d.hari && d.tanggal) ? `${d.hari}, ${d.tanggal}` : (d.tanggal || 'Hari ini');
+
+                const waktu = d.waktu || d.jadwal || d.timings || {};
+                todayPrayerTimes = waktu;
+                const nextKey = updatePrayerCountdown();
+                if (prayerCountdownTimer) clearInterval(prayerCountdownTimer);
+                prayerCountdownTimer = setInterval(updatePrayerCountdown, 30000);
+
+                // Swipeable cards
+                carousel.innerHTML = PRAYER_META.filter(p => waktu[p.key]).map(p => {
+                    const isNext = p.key === nextKey;
+                    return `<div class="snap-start flex-shrink-0 w-[132px] rounded-[24px] p-4 ${isNext ? 'bg-[#F9B932] text-[#1C1917] shadow-soft' : p.bg + ' text-[#1C1917] shadow-softer'} flex flex-col justify-between min-h-[116px]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-lg">${p.icon}</span>
+                            ${isNext ? `<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-[#1C1917] text-[#F9B932]">Berikutnya</span>` : ''}
+                        </div>
+                        <div class="mt-3">
+                            <p class="text-[11px] font-bold ${isNext ? 'text-[#6D3B2A]' : 'text-[#57534E]'}">${p.label}</p>
+                            <p class="text-xl font-extrabold tabular-nums leading-tight mt-0.5">${esc(waktu[p.key])}</p>
+                        </div>
+                    </div>`;
+                }).join('');
+
+                // Today's adzan list
+                grid.innerHTML = PRAYER_META.filter(p => waktu[p.key]).map(p => {
+                    const isNext = p.key === nextKey;
+                    return `<div class="flex items-center justify-between py-3 px-2 rounded-xl ${isNext ? 'bg-[#FEF3C7]/70' : ''}">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-base">${p.icon}</span>
+                            <span class="text-xs font-bold text-[#1C1917]">${p.label}</span>
+                            ${isNext ? `<span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#F9B932] text-[#1C1917]">Akan Datang</span>` : ''}
+                        </div>
+                        <span class="text-sm font-extrabold text-[#1C1917] tabular-nums">${esc(waktu[p.key])} <span class="text-[10px] font-medium text-[#78716C]">WIB</span></span>
+                    </div>`;
+                }).join('') || '<p class="text-center text-xs text-[#78716C] py-6">Jadwal tidak tersedia.</p>';
+            } catch (_) {
+                carousel.innerHTML = '<div class="w-full text-center text-xs text-[#78716C] py-6">Jadwal sholat belum tersedia.</div>';
+                grid.innerHTML = '<div class="text-center text-xs text-[#78716C] py-6">Jadwal sholat belum tersedia.</div>';
+            }
+
+            apiGet('/api/student/muslim/kiblat').then(j => {
+                const d = unwrap(j) || {};
+                const deg = d.derajat || d.arah || d.degree || d.qibla_direction || (d.mecca && d.mecca.bearing) || '-';
+                const numDeg = typeof deg === 'number' ? deg.toFixed(1) : deg;
+                document.getElementById('mcQiblaDeg').textContent = numDeg !== '-' ? `Kiblat ${numDeg}°` : 'Kiblat -';
+            }).catch(() => {});
+
+            apiGet('/api/student/muslim/puasa').then(j => {
+                const list = unwrapList(j);
+                document.getElementById('mcPuasaList').innerHTML = list.slice(0, 6).map(p => `
+                    <div class="flex items-center justify-between py-1.5 border-b border-[#F0EEE9] last:border-0">
+                        <span class="font-semibold text-[#1C1917]">${esc(p.nama || p.name || p.jenis || 'Puasa Sunnah')}</span>
+                        <span class="text-[11px] text-[#78716C] tabular-nums">${esc(p.tanggal || p.date || '')}</span>
+                    </div>
+                `).join('') || '<p>Tidak ada jadwal puasa sunnah terdekat.</p>';
+            }).catch(() => { document.getElementById('mcPuasaList').innerHTML = '<p>Belum tersedia.</p>'; });
+        }
+
+        async function toggleMonthlySchedule() {
+            const wrap = document.getElementById('mcMonthWrap');
+            const btn = document.getElementById('mcLoadMonthBtn');
+            const body = document.getElementById('mcMonthBody');
+            if (!wrap.classList.contains('hidden')) {
+                wrap.classList.add('hidden');
+                btn.textContent = 'Lihat 1 Bulan';
+                return;
+            }
+            wrap.classList.remove('hidden');
+            btn.textContent = 'Tutup';
+            if (monthLoaded) return;
+
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const monthNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            document.getElementById('mcMonthTitle').textContent = `${monthNames[month]} ${year}`;
+            body.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Mengambil jadwal full 1 bulan...</p>';
+
+            try {
+                const j = await apiGet(`/api/student/muslim/sholat/bulan?year=${year}&month=${month}`);
+                const days = Array.isArray(j.days) ? j.days : [];
+                const todayStr = `${year}-${String(month).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                if (!days.length) {
+                    body.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Jadwal bulanan belum tersedia.</p>';
+                    return;
+                }
+                body.innerHTML = `
+                    <table class="w-full text-[11px] tabular-nums border-collapse">
+                        <thead>
+                            <tr class="text-[#78716C] border-b border-[#EAE6DE]">
+                                <th class="py-2 text-left font-bold">Tgl</th>
+                                <th class="py-2 text-center font-bold">Subuh</th>
+                                <th class="py-2 text-center font-bold">Dzuhur</th>
+                                <th class="py-2 text-center font-bold">Ashar</th>
+                                <th class="py-2 text-center font-bold">Maghrib</th>
+                                <th class="py-2 text-center font-bold">Isya</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#F5F4F0]">
+                            ${days.map(row => {
+                                const w = row.waktu || {};
+                                const isToday = row.tanggal === todayStr;
+                                const dNum = (row.tanggal || '').slice(-2);
+                                return `<tr class="${isToday ? 'bg-[#FEF3C7] font-extrabold text-[#1C1917]' : 'text-[#57534E]'}">
+                                    <td class="py-2 pl-1 rounded-l-lg">${esc(dNum)}</td>
+                                    <td class="py-2 text-center">${esc(w.fajr || '-')}</td>
+                                    <td class="py-2 text-center">${esc(w.dhuhr || '-')}</td>
+                                    <td class="py-2 text-center">${esc(w.asr || '-')}</td>
+                                    <td class="py-2 text-center">${esc(w.maghrib || '-')}</td>
+                                    <td class="py-2 text-center pr-1 rounded-r-lg">${esc(w.isha || '-')}</td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                `;
+                monthLoaded = true;
+            } catch (_) {
+                body.innerHTML = '<p class="text-center text-xs text-[#78716C] py-6">Gagal memuat jadwal 1 bulan.</p>';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initMuslimCorner();
+            const hash = (window.location.hash || '').replace('#', '').toLowerCase();
+            if (['doa', 'quran', 'sholat', 'home'].includes(hash)) {
+                switchMCTab(hash);
+            }
+        });
+    </script>
+</body>
+
+</html>

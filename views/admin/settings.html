@@ -197,11 +197,11 @@
                         class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-xs text-zinc-900 dark:text-zinc-100 font-mono focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-900 dark:focus:border-zinc-400 transition-all">
                 </div>
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">R2 Public URL / Custom Domain (Opsional)</label>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Domain R2 Lama (Opsional)</label>
                     <input type="url" name="r2_public_url"
                         value="{{index .AttendanceSettings "r2_public_url"}}" placeholder="https://pub-xxxx.r2.dev atau https://cdn.sekolah.sch.id"
                         class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-xs text-zinc-900 dark:text-zinc-100 font-mono focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-900 dark:focus:border-zinc-400 transition-all">
-                    <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">Jika dikosongkan atau kredensial belum diatur, sistem otomatis menyimpan berkas ke penyimpanan lokal server (<code class="font-mono text-[10px]">./public/uploads/lms/</code>).</p>
+                    <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">Masukkan domain yang pernah digunakan untuk memperbarui tautan lama saat startup. Gunakan bucket privat. Jika kredensial R2 belum lengkap, unggahan disimpan di server lokal.</p>
                 </div>
             </div>
             <div class="mt-4 flex items-center gap-3">
@@ -371,6 +371,68 @@
         </form>
     </div>
 
+    <!-- Muslim Corner (Ahmad Sanusi Open API) Settings -->
+    <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs p-6">
+        <div class="flex items-start justify-between gap-3 mb-2">
+            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <i data-lucide="moon" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
+                Pengaturan Muslim Corner (Ahmad Sanusi Open API)
+            </h3>
+            <span id="islamic-key-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full border border-zinc-200 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400">Memuat...</span>
+        </div>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">Konfigurasi koneksi untuk fitur Doa &amp; Dzikir, Al-Qur'an, Hadits, Jadwal Sholat, Arah Kiblat, dan Kalender Hijriah di Portal Siswa. Perubahan langsung aktif tanpa restart.</p>
+        <form id="islamic-settings-form" onsubmit="saveIslamicSettings(event)" class="space-y-4 max-w-xl">
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Base URL API</label>
+                <input type="url" id="islamic_base_url" placeholder="https://api.ahmadsanusi.com"
+                    class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-xs text-zinc-900 dark:text-zinc-100 font-mono focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-900 dark:focus:border-zinc-400 transition-all">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">API Key</label>
+                <input type="password" id="islamic_api_key" placeholder="ask_..."
+                    class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-xs text-zinc-900 dark:text-zinc-100 font-mono focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-900 dark:focus:border-zinc-400 transition-all">
+                <p id="islamic_api_key_hint" class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">Biarkan kosong jika tidak ingin mengganti API Key yang tersimpan.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Kode Wilayah Sholat</label>
+                    <input type="text" id="islamic_sholat_kode" placeholder="32.01"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-xs text-zinc-900 dark:text-zinc-100 font-mono focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-900 dark:focus:border-zinc-400 transition-all">
+                    <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">32.01 = Kab. Bogor, 32.71 = Kota Bogor</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Cache TTL (Menit)</label>
+                    <input type="number" id="islamic_cache_ttl" min="5" placeholder="360"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-xs text-zinc-900 dark:text-zinc-100 font-mono focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-900 dark:focus:border-zinc-400 transition-all">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Latitude (Opsional)</label>
+                    <input type="text" id="islamic_latitude" placeholder="-6.4795"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-xs text-zinc-900 dark:text-zinc-100 font-mono focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-900 dark:focus:border-zinc-400 transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Longitude (Opsional)</label>
+                    <input type="text" id="islamic_longitude" placeholder="106.8247"
+                        class="w-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-xs text-zinc-900 dark:text-zinc-100 font-mono focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-900 dark:focus:border-zinc-400 transition-all">
+                </div>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+                <button type="submit"
+                    class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Simpan Muslim Corner</span>
+                </button>
+                <button type="button" id="btn-test-islamic" onclick="testIslamicConnection()"
+                    class="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5">
+                    <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                    <span>Test Koneksi</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
     <!-- School Work Days -->
     <div class="bg-white dark:bg-zinc-900/60 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs p-6">
         <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 mb-2 flex items-center gap-2">
@@ -425,8 +487,7 @@
             <i data-lucide="hard-drive" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
             Backup & Restore Database SQLite
         </h3>
-        <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-6">Cadangkan seluruh tabel database, pengaturan, dan aset
-            audio/foto dalam arsip ZIP aman.</p>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-6">Arsip ZIP berisi snapshot SQLite dan media lokal. Cadangkan objek R2 secara terpisah.</p>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-5 bg-zinc-50/50 dark:bg-zinc-950/30">
@@ -453,7 +514,7 @@
                     </div>
                     <div>
                         <h4 class="font-semibold text-xs text-zinc-900 dark:text-zinc-100">Pulihkan dari Backup</h4>
-                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Unggah berkas .zip cadangan resmi</p>
+                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Unggah ZIP dan restart server untuk menerapkan pemulihan</p>
                     </div>
                 </div>
                 <div class="space-y-3">
@@ -967,6 +1028,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         loadHolidays();
         loadAISettings();
+        loadIslamicSettings();
         loadSchoolSettings();
         const urlTab = new URLSearchParams(window.location.search).get('tab');
         if (urlTab) {
@@ -1171,6 +1233,7 @@
             if (res.ok && (data.status === 'success' || data.ok || (!data.message || !data.message.includes('Gagal')))) {
                 Swal.fire({ icon: 'success', title: 'Tersimpan', text: data.message || 'Pengaturan AI berhasil disimpan', timer: 1500, showConfirmButton: false });
                 loadAISettings();
+        loadIslamicSettings();
             } else {
                 Swal.fire('Gagal', data.message || 'Gagal menyimpan AI', 'error');
             }
@@ -1213,6 +1276,92 @@
             }
         } catch (e) {
             Swal.fire('Error', 'Gagal menghubungi server: ' + e.message, 'error');
+        }
+    }
+
+    async function loadIslamicSettings() {
+        try {
+            const res = await fetch('/admin/islamic/settings');
+            if (!res.ok) return;
+            const d = await res.json();
+            document.getElementById('islamic_base_url').value = d.base_url || 'https://api.ahmadsanusi.com';
+            document.getElementById('islamic_sholat_kode').value = d.sholat_kode || '32.01';
+            document.getElementById('islamic_latitude').value = d.latitude || '';
+            document.getElementById('islamic_longitude').value = d.longitude || '';
+            document.getElementById('islamic_cache_ttl').value = d.cache_ttl_minutes || 360;
+            const badge = document.getElementById('islamic-key-badge');
+            const hint = document.getElementById('islamic_api_key_hint');
+            if (d.has_api_key) {
+                badge.textContent = 'KEY AKTIF';
+                badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
+                hint.textContent = 'Tersimpan: ' + (d.api_key_masked || '••••') + '. Biarkan kosong jika tidak diganti.';
+            } else {
+                badge.textContent = 'BELUM DIATUR';
+                badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
+                hint.textContent = 'Masukkan API Key dari api.ahmadsanusi.com/docs';
+            }
+        } catch (e) {
+            console.error('Failed to load Islamic API settings:', e);
+        }
+    }
+
+    async function saveIslamicSettings(e) {
+        e.preventDefault();
+        try {
+            const res = await fetch('/admin/islamic/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    base_url: document.getElementById('islamic_base_url').value.trim(),
+                    api_key: document.getElementById('islamic_api_key').value.trim(),
+                    sholat_kode: document.getElementById('islamic_sholat_kode').value.trim(),
+                    latitude: document.getElementById('islamic_latitude').value.trim(),
+                    longitude: document.getElementById('islamic_longitude').value.trim(),
+                    cache_ttl_minutes: parseInt(document.getElementById('islamic_cache_ttl').value, 10) || 360
+                })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                document.getElementById('islamic_api_key').value = '';
+                Swal.fire({ icon: 'success', title: 'Tersimpan', text: data.message || 'Pengaturan berhasil disimpan.' });
+                loadIslamicSettings();
+            } else {
+                Swal.fire('Gagal', data.message || 'Gagal menyimpan pengaturan.', 'error');
+            }
+        } catch (err) {
+            Swal.fire('Error', 'Gagal menghubungi server: ' + err.message, 'error');
+        }
+    }
+
+    async function testIslamicConnection() {
+        Swal.fire({
+            title: 'Menguji Koneksi...',
+            text: 'Menghubungi Ahmad Sanusi Open API...',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        });
+        try {
+            const res = await fetch('/admin/islamic/test', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    base_url: document.getElementById('islamic_base_url').value.trim(),
+                    api_key: document.getElementById('islamic_api_key').value.trim(),
+                    sholat_kode: document.getElementById('islamic_sholat_kode').value.trim()
+                })
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Terhubung!',
+                    text: data.message + (data.hijri ? ' • Hijriah hari ini: ' + data.hijri : '')
+                });
+            } else {
+                Swal.fire('Koneksi Gagal', data.message || 'Gagal tersambung ke Ahmad Sanusi Open API.', 'error');
+            }
+        } catch (err) {
+            Swal.fire('Error', 'Gagal menghubungi server: ' + err.message, 'error');
         }
     }
 
@@ -1259,7 +1408,7 @@
             showCancelButton: true,
             confirmButtonColor: '#e11d48',
             cancelButtonColor: '#71717a',
-            confirmButtonText: 'Ya, Pulihkan Sekarang!'
+            confirmButtonText: 'Jadwalkan Pemulihan'
         });
 
         if (confirm.isConfirmed) {
@@ -1267,10 +1416,11 @@
             formData.append('backup_file', file);
             try {
                 const res = await fetch('/admin/backup/restore', { method: 'POST', body: formData });
+                const data = await res.json();
                 if (res.ok) {
-                    Swal.fire({ icon: 'success', title: 'Pemulihan Berhasil', text: 'Database dipulihkan. Silakan restart server jika diperlukan.' });
+                    Swal.fire({ icon: 'success', title: 'Pemulihan Dijadwalkan', text: data.message });
                 } else {
-                    Swal.fire('Gagal', 'File backup tidak valid', 'error');
+                    Swal.fire('Gagal', data.message || 'Berkas backup gagal diproses', 'error');
                 }
             } catch (e) {
                 Swal.fire('Error', 'Gagal memproses restore', 'error');

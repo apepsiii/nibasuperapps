@@ -16,6 +16,25 @@
     </div>
 </div>
 
+<!-- Pending Buku Induk Self-Update Notifications -->
+<div id="buku-induk-approval-card" class="hidden bg-white dark:bg-zinc-900/60 rounded-xl border border-amber-200 dark:border-amber-800/60 shadow-2xs p-5 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="file-check-2" class="w-4 h-4"></i>
+            </div>
+            <div>
+                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                    Verifikasi Update Buku Induk
+                    <span id="buku-induk-pending-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">0</span>
+                </h2>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400">Siswa telah mengajukan pembaruan data pribadi. Cek perubahan sebelum menerima atau menolak.</p>
+            </div>
+        </div>
+    </div>
+    <div id="buku-induk-requests-list" class="space-y-3"></div>
+</div>
+
 <!-- Card Statistics -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
     <!-- Card 1: Siswa Hadir Hari Ini -->
@@ -450,9 +469,113 @@
         // Load Recent Activity
         loadRecentActivity();
 
+        // Load Pending Buku Induk Self-Update Requests
+        loadBukuIndukRequests();
+
         // Next Bell Countdown
         initNextBellCountdown();
     });
+
+    async function loadBukuIndukRequests() {
+        const card = document.getElementById('buku-induk-approval-card');
+        const list = document.getElementById('buku-induk-requests-list');
+        const badge = document.getElementById('buku-induk-pending-badge');
+        if (!card || !list) return;
+        try {
+            const res = await fetch('/admin/buku-induk-requests?status=pending');
+            if (!res.ok) return;
+            const data = await res.json();
+            const items = data.items || [];
+            if (items.length === 0) {
+                card.classList.add('hidden');
+                return;
+            }
+            if (badge) badge.textContent = data.pending_count || items.length;
+            card.classList.remove('hidden');
+
+            const labels = {
+                nik: 'NIK', nisn: 'NISN', gender: 'Jenis Kelamin', birth_place: 'Tempat Lahir',
+                birth_date: 'Tgl Lahir', phone: 'No HP', email: 'Email', no_kk: 'No. KK',
+                religion: 'Agama', address_street: 'Alamat', rt: 'RT', rw: 'RW',
+                kelurahan: 'Kelurahan', kecamatan: 'Kecamatan', city: 'Kota/Kab',
+                province: 'Provinsi', postal_code: 'Kode Pos', residence_type: 'Tinggal Bersama',
+                transportation_mode: 'Transportasi'
+            };
+
+            const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+            list.innerHTML = items.map(item => {
+                const cur = item.current || {};
+                const next = item.payload || {};
+                const diffs = Object.keys(labels)
+                    .filter(k => String(cur[k] || '').trim() !== String(next[k] || '').trim())
+                    .map(k => `<span class="inline-flex items-center gap-1 text-[11px] bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700 rounded-md px-2 py-0.5"><strong class="text-zinc-700 dark:text-zinc-300">${labels[k]}:</strong> <span class="text-zinc-400 line-through">${escHtml(cur[k] || '-')}</span> → <span class="text-emerald-700 dark:text-emerald-400 font-semibold">${escHtml(next[k] || '-')}</span></span>`)
+                    .join('');
+                return `
+                    <div class="p-4 rounded-xl bg-zinc-50/70 dark:bg-zinc-950/40 border border-zinc-200/80 dark:border-zinc-800 flex flex-col gap-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">${escHtml(item.name)} <span class="font-mono text-zinc-400 font-normal">(${escHtml(item.nis)})</span> &bull; <span class="text-zinc-500 dark:text-zinc-400">${escHtml(item.class_name)}</span></p>
+                                <p class="text-[11px] text-zinc-400 mt-0.5">Diajukan ${escHtml(item.created_at)}</p>
+                            </div>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <button type="button" onclick="approveBukuInduk(${item.id})"
+                                    class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 text-white text-xs font-semibold transition-colors">
+                                    Terima
+                                </button>
+                                <button type="button" onclick="rejectBukuInduk(${item.id})"
+                                    class="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-zinc-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-semibold transition-colors">
+                                    Tolak
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">${diffs || '<span class="text-[11px] text-zinc-400">Tidak ada perbedaan kolom.</span>'}</div>
+                    </div>`;
+            }).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        } catch (e) {
+            console.error('Failed to load buku induk requests:', e);
+        }
+    }
+
+    async function approveBukuInduk(id) {
+        const res = await fetch('/admin/buku-induk-requests/' + id + '/approve', { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: 'Disetujui', text: data.message || 'Buku Induk diperbarui.' });
+            loadBukuIndukRequests();
+        } else if (typeof Swal !== 'undefined') {
+            Swal.fire('Gagal', data.message || 'Gagal menyetujui pengajuan.', 'error');
+        }
+    }
+
+    async function rejectBukuInduk(id) {
+        let note = '';
+        if (typeof Swal !== 'undefined') {
+            const out = await Swal.fire({
+                title: 'Tolak Pengajuan?',
+                input: 'text',
+                inputLabel: 'Alasan penolakan (opsional)',
+                inputPlaceholder: 'Contoh: NIK belum sesuai KK',
+                showCancelButton: true,
+                confirmButtonText: 'Tolak',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#e11d48'
+            });
+            if (!out.isConfirmed) return;
+            note = out.value || '';
+        }
+        const res = await fetch('/admin/buku-induk-requests/' + id + '/reject', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ note })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'info', title: 'Ditolak', text: data.message || 'Pengajuan ditolak.' });
+            loadBukuIndukRequests();
+        }
+    }
 
     async function loadRecentActivity() {
         const container = document.getElementById('recent-activity-list');

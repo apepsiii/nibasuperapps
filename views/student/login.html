@@ -6,7 +6,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Masuk — Portal Siswa SMK NIBA</title>
         <script src="https://cdn.tailwindcss.com"></script>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
             rel="stylesheet">
         <script src="https://unpkg.com/@phosphor-icons/web"></script>
         <script>
@@ -14,9 +14,9 @@
                 darkMode: 'class',
                 theme: {
                     extend: {
-                        fontFamily: { sans: ['Inter', 'sans-serif'] },
+                        fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
                         colors: {
-                            brand: { purple: '#6D28D9', violet: '#7C3AED', deep: '#2E0854' }
+                            brand: { amber: '#F9B932', cream: '#F5F4F0', ink: '#1C1917', muted: '#78716C' }
                         }
                     }
                 }
@@ -34,9 +34,10 @@
             }
 
             body {
-                font-family: 'Inter', sans-serif;
+                font-family: 'Plus Jakarta Sans', sans-serif;
                 -webkit-font-smoothing: antialiased;
-                background-color: #FFFFFF;
+                background-color: #F5F4F0;
+                color: #1C1917;
                 min-height: 100vh;
                 margin: 0;
                 padding: 0;
@@ -48,96 +49,68 @@
 
             @media (min-width: 640px) {
                 body {
-                    background: radial-gradient(circle at 50% 10%, #3B0764 0%, #20053B 55%, #120224 100%);
+                    background: #E8E5DD;
                     padding: 24px;
                 }
             }
 
-            /* Ambient Glow Orbs (Desktop only) */
-            .glow-orb {
-                display: none;
-                position: fixed;
-                border-radius: 50%;
-                filter: blur(100px);
-                pointer-events: none;
-                z-index: 1;
-            }
+            .glow-orb { display: none; }
 
-            @media (min-width: 640px) {
-                .glow-orb {
-                    display: block;
-                }
-            }
-
-            .orb-1 {
-                width: 420px;
-                height: 420px;
-                background: radial-gradient(circle, rgba(124, 58, 237, 0.4) 0%, transparent 70%);
-                top: -140px;
-                right: -100px;
-            }
-
-            .orb-2 {
-                width: 360px;
-                height: 360px;
-                background: radial-gradient(circle, rgba(168, 85, 247, 0.3) 0%, transparent 70%);
-                bottom: -100px;
-                left: -100px;
-            }
-
-            /* Mobile-first Dynamic Card Container */
+            /* Mobile-first Native Container */
             .login-container {
                 width: 100%;
                 min-height: 100vh;
-                background: #FFFFFF;
+                background: #F5F4F0;
                 display: flex;
                 flex-direction: column;
                 justify-content: space-between;
-                padding: 36px 24px 28px;
+                padding: 40px 24px 28px;
                 position: relative;
                 z-index: 10;
             }
 
             @media (min-width: 640px) {
                 .login-container {
-                    max-width: 480px;
+                    max-width: 440px;
                     min-height: auto;
-                    border-radius: 36px;
-                    padding: 36px 32px 32px;
-                    box-shadow: 0 30px 70px -15px rgba(26, 4, 48, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.15);
+                    border-radius: 40px;
+                    padding: 40px 32px 30px;
+                    box-shadow: 0 28px 60px -24px rgba(28, 25, 23, 0.22), 0 0 0 8px #FFFFFF;
                 }
             }
 
             html.dark body {
-                background: #09090b;
-                color: #f4f4f5;
+                background: #121110;
+                color: #F5F4F0;
             }
             html.dark .login-container {
-                background: #18181b;
-                color: #f4f4f5;
-                box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+                background: #1C1B19;
+                color: #F5F4F0;
+                box-shadow: 0 28px 60px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
             }
-            html.dark .bg-white { background-color: #27272a !important; }
-            html.dark .bg-slate-50, html.dark .bg-slate-100 { background-color: #27272a !important; }
-            html.dark .text-slate-900, html.dark .text-slate-800 { color: #f4f4f5 !important; }
-            html.dark .text-slate-600, html.dark .text-slate-500 { color: #a1a1aa !important; }
-            html.dark .border-slate-100, html.dark .border-slate-200 { border-color: #3f3f46 !important; }
-            html.dark input { background-color: #18181b !important; color: #f4f4f5 !important; border-color: #3f3f46 !important; }
+            html.dark .bg-white { background-color: #292724 !important; }
+            html.dark .bg-slate-50, html.dark .bg-slate-100 { background-color: #292724 !important; }
+            html.dark .text-slate-900, html.dark .text-slate-800 { color: #F5F4F0 !important; }
+            html.dark .text-slate-600, html.dark .text-slate-500 { color: #A8A29E !important; }
+            html.dark .border-slate-100, html.dark .border-slate-200 { border-color: #3B3833 !important; }
+            html.dark .field-input-box { background: #292724; border-color: #3B3833; }
+            html.dark .field-input-box input { color: #F5F4F0 !important; background: transparent !important; border: none !important; }
 
-            /* Input Wrap */
+            /* Input Wrap — Native Pill */
             .field-input-box {
                 display: flex;
                 align-items: center;
-                background: #F8FAFC;
-                border: 1.5px solid #E2E8F0;
-                border-radius: 18px;
+                background: #FFFFFF;
+                border: 1.5px solid #EAE6DE;
+                border-radius: 9999px;
                 transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+                box-shadow: 0 2px 10px -4px rgba(28, 25, 23, 0.05);
             }
 
             .field-input-box:focus-within {
-                border-color: #7C3AED;
+                border-color: #F9B932;
                 background: #FFFFFF;
-                box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.12);
+                box-shadow: 0 0 0 4px rgba(249, 185, 50, 0.2);
             }
 
             .field-input-box input {
@@ -145,41 +118,41 @@
                 border: none;
                 outline: none;
                 background: transparent;
-                padding: 15px 4px 15px 0;
+                padding: 15px 6px 15px 0;
                 font-size: 14.5px;
-                color: #0F172A;
-                font-family: 'Inter', sans-serif;
+                color: #1C1917;
+                font-family: 'Plus Jakarta Sans', sans-serif;
                 font-weight: 600;
             }
 
             .field-input-box input::placeholder {
-                color: #94A3B8;
-                font-weight: 400;
+                color: #A8A29E;
+                font-weight: 500;
             }
 
-            /* Submit Button with Purple Gradient */
+            /* Submit Button — Sunny Amber Pill */
             .btn-primary-purple {
                 width: 100%;
-                background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 50%, #4C1D95 100%);
-                color: #FFFFFF;
+                background: #F9B932;
+                color: #1C1917;
                 border: none;
-                border-radius: 18px;
-                padding: 15px;
+                border-radius: 9999px;
+                padding: 16px;
                 font-size: 15px;
                 font-weight: 700;
-                font-family: 'Inter', sans-serif;
+                font-family: 'Plus Jakarta Sans', sans-serif;
                 cursor: pointer;
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 gap: 8px;
-                transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-                box-shadow: 0 10px 25px -4px rgba(124, 58, 237, 0.45);
+                transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+                box-shadow: 0 8px 20px -6px rgba(249, 185, 50, 0.45);
             }
 
             .btn-primary-purple:hover {
+                background: #F5AD1B;
                 transform: translateY(-1px);
-                box-shadow: 0 14px 28px -4px rgba(124, 58, 237, 0.55);
             }
 
             .btn-primary-purple:active {
@@ -194,27 +167,26 @@
 
             .btn-whatsapp {
                 width: 100%;
-                background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+                background: #789A3D;
                 color: #FFFFFF;
                 border: none;
-                border-radius: 18px;
+                border-radius: 9999px;
                 padding: 15px;
                 font-size: 15px;
                 font-weight: 700;
-                font-family: 'Inter', sans-serif;
+                font-family: 'Plus Jakarta Sans', sans-serif;
                 cursor: pointer;
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 gap: 8px;
-                transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-                box-shadow: 0 10px 25px -4px rgba(16, 185, 129, 0.45);
+                transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
                 text-decoration: none;
             }
 
             .btn-whatsapp:hover {
+                background: #688634;
                 transform: translateY(-1px);
-                box-shadow: 0 14px 28px -4px rgba(16, 185, 129, 0.55);
             }
 
             .btn-whatsapp:active {
@@ -240,8 +212,8 @@
             .spinner {
                 width: 18px;
                 height: 18px;
-                border: 2.5px solid rgba(255, 255, 255, 0.35);
-                border-top-color: #FFFFFF;
+                border: 2.5px solid rgba(28, 25, 23, 0.25);
+                border-top-color: #1C1917;
                 border-radius: 50%;
                 animation: spin 0.6s linear infinite;
             }
@@ -260,33 +232,37 @@
         <div class="login-container">
             <!-- Top Content Block -->
             <div>
-                <!-- Brand Minimalist Logo (Inspired by reference DOSHE) -->
-                <div class="flex items-center justify-center gap-2 mb-6">
-                    <span class="w-2.5 h-2.5 rounded-sm bg-purple-600 inline-block shadow-sm"></span>
-                    <span class="text-xs font-black tracking-[0.25em] text-slate-900 uppercase">SMK NIBA</span>
-                </div>
-
-                <!-- Welcome Back Headline (Centered) -->
-                <div class="text-center mb-7">
-                    <h1 class="text-2xl font-black text-slate-900 tracking-tight leading-tight">Welcome back</h1>
-                    <p class="text-xs text-slate-500 font-medium mt-1 leading-relaxed px-2">
-                        Sign in to access your student portal and attendance
+                <!-- Warm Minimalist Sun Illustration & Brand -->
+                <div class="flex flex-col items-center mb-6">
+                    <div class="w-20 h-20 rounded-[26px] bg-[#FEF3C7] flex items-center justify-center mb-4 shadow-sm">
+                        <svg width="46" height="46" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <circle cx="24" cy="24" r="11" fill="#F9B932"/>
+                            <circle cx="20.5" cy="22.5" r="1.4" fill="#6D3B2A"/>
+                            <circle cx="27.5" cy="22.5" r="1.4" fill="#6D3B2A"/>
+                            <path d="M20.5 27C21.6 28.4 22.8 29 24 29C25.2 29 26.4 28.4 27.5 27" stroke="#6D3B2A" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M24 5V8.5M24 39.5V43M5 24H8.5M39.5 24H43M10.6 10.6L13 13M35 35L37.4 37.4M37.4 10.6L35 13M13 35L10.6 37.4" stroke="#F9B932" stroke-width="2.6" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <span class="text-[11px] font-bold tracking-[0.22em] text-[#78716C] uppercase">SMK NIBA</span>
+                    <h1 class="text-[26px] font-extrabold text-[#1C1917] dark:text-[#F5F4F0] tracking-tight leading-tight mt-1">Selamat datang</h1>
+                    <p class="text-[13px] text-[#78716C] font-medium mt-1 leading-relaxed px-2 text-center">
+                        Masuk untuk melihat presensi, belajar, dan poinmu hari ini.
                     </p>
                 </div>
 
-                <!-- Segmented Control Tabs (Sign In / WhatsApp / Panduan PIN) -->
-                <div class="bg-slate-100/90 p-1 rounded-2xl flex items-center mb-6 border border-slate-200/60">
+                <!-- Segmented Pill Tabs -->
+                <div class="bg-[#ECEAE4] dark:bg-[#292724] p-1 rounded-full flex items-center mb-6">
                     <button type="button" id="tabSignIn" onclick="switchLoginTab('signin')"
-                        class="flex-1 py-2 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-xs transition-all text-center">
-                        NIS & PIN
+                        class="flex-1 py-2 text-xs font-bold rounded-full bg-white text-[#1C1917] shadow-sm transition-all text-center">
+                        NIS &amp; PIN
                     </button>
                     <button type="button" id="tabWhatsApp" onclick="switchLoginTab('whatsapp')"
-                        class="flex-1 py-2 text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-all text-center flex items-center justify-center gap-1">
-                        <i class="ph-fill ph-whatsapp-logo text-sm text-emerald-500"></i>
+                        class="flex-1 py-2 text-xs font-semibold text-[#5E7A2F] hover:text-[#4B6325] transition-all text-center flex items-center justify-center gap-1 rounded-full">
+                        <i class="ph-fill ph-whatsapp-logo text-sm"></i>
                         <span>WhatsApp</span>
                     </button>
                     <button type="button" id="tabInfo" onclick="switchLoginTab('info')"
-                        class="flex-1 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all text-center">
+                        class="flex-1 py-2 text-xs font-semibold text-[#78716C] hover:text-[#1C1917] transition-all text-center rounded-full">
                         Panduan
                     </button>
                 </div>
@@ -474,7 +450,7 @@
             <div class="text-center pt-8 text-[11px] text-slate-400 font-medium">
                 <p>&copy; 2026 SMK NIBA Super Apps &bull; Portal Siswa &amp; Alumni <span class="ml-1 inline-block px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px] font-semibold border border-slate-200/80 dark:border-zinc-700">__APP_VERSION__</span></p>
                 <div class="mt-2 flex items-center justify-center gap-3">
-                    <a href="/parent/login" class="text-purple-600 hover:text-purple-700 dark:text-purple-400 font-semibold underline underline-offset-2">
+                    <a href="/parent/login" class="text-[#6D3B2A] hover:text-[#4E2A1E] dark:text-[#F9B932] font-semibold underline underline-offset-2">
                         Masuk sebagai Orang Tua / Wali
                     </a>
                     <span>&bull;</span>
@@ -495,10 +471,10 @@
                 const tabWhatsApp = document.getElementById('tabWhatsApp');
                 const tabInfo = document.getElementById('tabInfo');
 
-                const inactiveClass = "flex-1 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all text-center";
-                const activeClass = "flex-1 py-2 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-xs transition-all text-center";
-                const activeWaClass = "flex-1 py-2 text-xs font-bold rounded-xl bg-white text-emerald-700 shadow-xs transition-all text-center flex items-center justify-center gap-1";
-                const inactiveWaClass = "flex-1 py-2 text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-all text-center flex items-center justify-center gap-1";
+                const inactiveClass = "flex-1 py-2 text-xs font-semibold text-[#78716C] hover:text-[#1C1917] transition-all text-center rounded-full";
+                const activeClass = "flex-1 py-2 text-xs font-bold rounded-full bg-white text-[#1C1917] shadow-sm transition-all text-center";
+                const activeWaClass = "flex-1 py-2 text-xs font-bold rounded-full bg-white text-[#5E7A2F] shadow-sm transition-all text-center flex items-center justify-center gap-1";
+                const inactiveWaClass = "flex-1 py-2 text-xs font-semibold text-[#5E7A2F] hover:text-[#4B6325] transition-all text-center flex items-center justify-center gap-1 rounded-full";
 
                 secSignIn.classList.add('hidden');
                 secWhatsApp.classList.add('hidden');

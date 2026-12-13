@@ -32,3 +32,12 @@ weather:
     openweather_api_key: ""
     city: Bogor
     country: ID
+# Ahmad Sanusi Open API (Doa & Dzikir, Al-Qur'an, Hadits, Jadwal Sholat, Kalender Hijriah)
+# Daftar akun & buat API Key di https://api.ahmadsanusi.com/docs
+islamic_api:
+    base_url: "https://api.ahmadsanusi.com"
+    api_key: ""          # atau via environment variable AHMADSANUSI_API_KEY
+    sholat_kode: "32.01" # kode wilayah (32.01 = Kab. Bogor, 32.71 = Kota Bogor)
+    latitude: ""         # opsional: jika diisi, jadwal sholat pakai koordinat GPS
+    longitude: ""        # opsional
+    cache_ttl_minutes: 360
