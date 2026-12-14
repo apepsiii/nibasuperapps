@@ -231,8 +231,15 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	e.Static("/assets", "public/assets")
 	mediaMethods := []string{http.MethodGet, http.MethodHead}
 	e.Match(mediaMethods, "/manifest.json", serveEmbeddedStaticFile(viewsFS, "public/manifest.json", "public/manifest.json", "application/manifest+json; charset=utf-8"))
+	swHandler := serveEmbeddedStaticFile(viewsFS, "public/sw.js", "public/sw.js", "application/javascript; charset=utf-8")
+	e.Match(mediaMethods, "/sw.js", func(c echo.Context) error {
+		c.Response().Header().Set("Cache-Control", "no-cache")
+		c.Response().Header().Set("Service-Worker-Allowed", "/")
+		return swHandler(c)
+	})
 	e.Match(mediaMethods, "/assets/icons/*", serveEmbeddedStaticDir(viewsFS, "public/assets/icons", "public/assets/icons"))
 	e.Match(mediaMethods, "/assets/banners/*", serveEmbeddedStaticDir(viewsFS, "public/assets/banners", "public/assets/banners"))
+	e.Match(mediaMethods, "/assets/pwa/*", serveEmbeddedStaticDir(viewsFS, "public/assets/pwa", "public/assets/pwa"))
 	e.Match(mediaMethods, "/assets/uploads/*", handler.ServeStorageUpload(db, storageService))
 	e.Match(mediaMethods, "/assets/audio/*", handler.ServeConfiguredMedia(config.GetUploadPath(), "public/assets/audio"))
 	e.Match(mediaMethods, "/assets/announcement-audio/*", handler.ServeConfiguredMedia(config.GetAudioPath(), "public/assets/audio"))
@@ -1293,7 +1300,9 @@ func isSafeAssetRelPath(rel string) bool {
 func serveAssetReader(c echo.Context, name, contentType string, modTime time.Time, rs io.ReadSeeker) error {
 	h := c.Response().Header()
 	h.Set("X-Content-Type-Options", "nosniff")
-	h.Set("Cache-Control", "public, max-age=86400")
+	if h.Get("Cache-Control") == "" {
+		h.Set("Cache-Control", "public, max-age=86400")
+	}
 	if contentType != "" {
 		h.Set(echo.HeaderContentType, contentType)
 	}

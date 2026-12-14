@@ -4,6 +4,14 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="theme-color" content="#F5F4F0">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="SMK NIBA">
+        <link rel="manifest" href="/manifest.json">
+        <link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png">
+        <link rel="apple-touch-icon" sizes="180x180" href="/assets/pwa/apple-touch-icon.png">
         <title>Masuk — Portal Siswa SMK NIBA</title>
         <script src="https://cdn.tailwindcss.com"></script>
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -165,40 +173,6 @@
                 transform: none;
             }
 
-            .btn-whatsapp {
-                width: 100%;
-                background: #789A3D;
-                color: #FFFFFF;
-                border: none;
-                border-radius: 9999px;
-                padding: 15px;
-                font-size: 15px;
-                font-weight: 700;
-                font-family: 'Plus Jakarta Sans', sans-serif;
-                cursor: pointer;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 8px;
-                transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-                text-decoration: none;
-            }
-
-            .btn-whatsapp:hover {
-                background: #688634;
-                transform: translateY(-1px);
-            }
-
-            .btn-whatsapp:active {
-                transform: scale(0.98);
-            }
-
-            .btn-whatsapp:disabled {
-                opacity: 0.65;
-                cursor: not-allowed;
-                transform: none;
-            }
-
             .shake {
                 animation: shake 0.35s ease;
             }
@@ -233,7 +207,7 @@
             <!-- Top Content Block -->
             <div>
                 <!-- Warm Minimalist Sun Illustration & Brand -->
-                <div class="flex flex-col items-center mb-6">
+                <div class="flex flex-col items-center mb-8">
                     <div class="w-20 h-20 rounded-[26px] bg-[#FEF3C7] flex items-center justify-center mb-4 shadow-sm">
                         <svg width="46" height="46" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <circle cx="24" cy="24" r="11" fill="#F9B932"/>
@@ -246,36 +220,12 @@
                     <span class="text-[11px] font-bold tracking-[0.22em] text-[#78716C] uppercase">SMK NIBA</span>
                     <h1 class="text-[26px] font-extrabold text-[#1C1917] dark:text-[#F5F4F0] tracking-tight leading-tight mt-1">Selamat datang</h1>
                     <p class="text-[13px] text-[#78716C] font-medium mt-1 leading-relaxed px-2 text-center">
-                        Masuk untuk melihat presensi, belajar, dan poinmu hari ini.
+                        Masuk dengan Username / NIS dan PIN untuk melihat presensi, belajar, dan poinmu hari ini.
                     </p>
                 </div>
 
-                <!-- Segmented Pill Tabs -->
-                <div class="bg-[#ECEAE4] dark:bg-[#292724] p-1 rounded-full flex items-center mb-6">
-                    <button type="button" id="tabSignIn" onclick="switchLoginTab('signin')"
-                        class="flex-1 py-2 text-xs font-bold rounded-full bg-white text-[#1C1917] shadow-sm transition-all text-center">
-                        NIS &amp; PIN
-                    </button>
-                    <button type="button" id="tabWhatsApp" onclick="switchLoginTab('whatsapp')"
-                        class="flex-1 py-2 text-xs font-semibold text-[#5E7A2F] hover:text-[#4B6325] transition-all text-center flex items-center justify-center gap-1 rounded-full">
-                        <i class="ph-fill ph-whatsapp-logo text-sm"></i>
-                        <span>WhatsApp</span>
-                    </button>
-                    <button type="button" id="tabInfo" onclick="switchLoginTab('info')"
-                        class="flex-1 py-2 text-xs font-semibold text-[#78716C] hover:text-[#1C1917] transition-all text-center rounded-full">
-                        Panduan
-                    </button>
-                </div>
-
-                <!-- Tab Content 1: Sign In Form -->
+                <!-- Sign In Form (Username & PIN) -->
                 <div id="sectionSignIn">
-                    <div class="mb-5">
-                        <h2 class="text-sm font-bold text-slate-900 tracking-tight">Sign in to continue</h2>
-                        <p class="text-xs text-slate-400 font-medium mt-0.5">
-                            Access your dashboard, presensi, and quest tools.
-                        </p>
-                    </div>
-
                     <form id="loginForm" novalidate>
                         <!-- Username / NIS Field -->
                         <div class="mb-3.5">
@@ -283,8 +233,8 @@
                                 <span class="w-12 h-12 flex items-center justify-center text-slate-400 text-lg flex-shrink-0">
                                     <i class="ph ph-user"></i>
                                 </span>
-                                <input type="text" id="nis" inputmode="numeric" autocomplete="off"
-                                    placeholder="Nomor Induk Siswa (NIS)" required>
+                                <input type="text" id="nis" autocomplete="username"
+                                    placeholder="Username / NIS" required>
                             </div>
                         </div>
 
@@ -294,8 +244,8 @@
                                 <span class="w-12 h-12 flex items-center justify-center text-slate-400 text-lg flex-shrink-0">
                                     <i class="ph ph-lock"></i>
                                 </span>
-                                <input type="password" id="pin" inputmode="numeric" maxlength="8" autocomplete="off"
-                                    placeholder="••••••••" required>
+                                <input type="password" id="pin" inputmode="numeric" maxlength="8" autocomplete="current-password"
+                                    placeholder="PIN" required>
                                 <button type="button" class="w-12 h-12 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"
                                     onclick="togglePin()" aria-label="Tampilkan PIN">
                                     <i class="ph ph-eye-slash text-lg" id="togglePinIcon"></i>
@@ -304,145 +254,17 @@
                         </div>
 
                         <!-- Error Alert Box -->
-                        <div id="errorBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3 mb-4 items-center gap-2.5">
+                        <div id="errorBox" class="hidden bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 rounded-2xl p-3 mb-4 items-center gap-2.5">
                             <i class="ph-bold ph-warning-circle text-rose-500 text-base flex-shrink-0"></i>
-                            <span id="errorText" class="text-xs text-rose-700 font-semibold leading-tight"></span>
+                            <span id="errorText" class="text-xs text-rose-700 dark:text-rose-300 font-semibold leading-tight"></span>
                         </div>
 
-                        <!-- Submit Button with Gradient Ungu -->
+                        <!-- Submit Button -->
                         <button type="submit" id="loginBtn" class="btn-primary-purple mt-2">
-                            <span id="btnText">Sign In</span>
+                            <span id="btnText">Masuk</span>
                             <span id="btnSpinner" class="spinner" style="display:none;"></span>
                         </button>
                     </form>
-
-                    <!-- Bottom Helper Link -->
-                    <div class="text-center mt-6">
-                        <button type="button" onclick="switchLoginTab('whatsapp')"
-                            class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-colors flex items-center justify-center gap-1 mx-auto">
-                            <i class="ph-fill ph-whatsapp-logo text-sm"></i>
-                            <span>Orang tua atau lupa PIN? Masuk via WhatsApp</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Tab Content 2: WhatsApp Reverse OTP (Magic Link) -->
-                <div id="sectionWhatsApp" class="hidden py-1">
-                    <div class="mb-4">
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200/60 mb-2">
-                            <i class="ph-fill ph-lightning text-xs"></i>
-                            <span>Magic Link Instan</span>
-                        </div>
-                        <h2 class="text-sm font-bold text-slate-900 tracking-tight">Masuk Cepat via WhatsApp</h2>
-                        <p class="text-xs text-slate-400 font-medium mt-0.5">
-                            Bagi Orang Tua & Siswa. Verifikasi praktis tanpa password.
-                        </p>
-                    </div>
-
-                    <!-- Error Alert Box for WA -->
-                    <div id="waErrorBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3 mb-4 items-center gap-2.5">
-                        <i class="ph-bold ph-warning-circle text-rose-500 text-base flex-shrink-0"></i>
-                        <span id="waErrorText" class="text-xs text-rose-700 font-semibold leading-tight"></span>
-                    </div>
-
-                    <!-- State 1: Request Initializer -->
-                    <div id="waStateInit">
-                        <div class="space-y-2.5 mb-5">
-                            <div class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                                <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center flex-shrink-0">1</span>
-                                <p class="text-[11px] text-slate-600">Klik tombol di bawah untuk membuat tiket verifikasi.</p>
-                            </div>
-                            <div class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                                <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center flex-shrink-0">2</span>
-                                <p class="text-[11px] text-slate-600">Aplikasi WhatsApp akan terbuka dengan pesan siap kirim.</p>
-                            </div>
-                            <div class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                                <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center flex-shrink-0">3</span>
-                                <p class="text-[11px] text-slate-600">Kirim pesan, dan halaman ini akan langsung otomatis masuk!</p>
-                            </div>
-                        </div>
-
-                        <button type="button" id="btnRequestMagic" onclick="startMagicLogin()" class="btn-whatsapp">
-                            <i class="ph-fill ph-whatsapp-logo text-xl"></i>
-                            <span id="reqMagicBtnText">Minta Kode Masuk WhatsApp</span>
-                            <span id="reqMagicSpinner" class="spinner" style="display:none;"></span>
-                        </button>
-                    </div>
-
-                    <!-- State 2: Active Request Waiting -->
-                    <div id="waStateActive" class="hidden">
-                        <div class="bg-purple-50/70 border-2 border-dashed border-purple-200 rounded-2xl p-4 text-center mb-3">
-                            <span class="text-[10px] font-bold text-purple-700 tracking-wider uppercase block mb-1">Kode Tiket Verifikasi Anda</span>
-                            <div class="flex items-center justify-center gap-2">
-                                <span id="magicDisplayCode" class="font-mono text-2xl font-black text-slate-900 tracking-wider">------</span>
-                                <button type="button" onclick="copyMagicCode()" title="Salin Kode" class="p-1.5 rounded-xl bg-white border border-purple-200 hover:bg-purple-100 text-purple-700 transition-all flex items-center justify-center shadow-xs">
-                                    <i class="ph ph-copy text-base" id="magicCopyIcon"></i>
-                                </button>
-                            </div>
-                            <p class="text-[11px] text-slate-500 mt-1">
-                                Pesan yang dikirim: <strong id="magicMsgPreview" class="text-purple-900 font-mono">LOGIN ------</strong>
-                            </p>
-                        </div>
-
-                        <a id="btnOpenWhatsApp" href="#" target="_blank" class="btn-whatsapp mb-3">
-                            <i class="ph-fill ph-whatsapp-logo text-xl"></i>
-                            <span>Buka WhatsApp & Kirim Pesan</span>
-                        </a>
-
-                        <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center justify-between mb-4">
-                            <div class="flex items-center gap-2 text-xs text-slate-600">
-                                <span id="waStatusPulse" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                <span id="waPollingStatusText">Menunggu pesan dikirim...</span>
-                            </div>
-                            <span id="waCountdownTimer" class="font-mono text-xs font-bold text-purple-700">10:00</span>
-                        </div>
-
-                        <div class="text-center">
-                            <button type="button" onclick="resetMagicLogin()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors">
-                                Batal / Minta Kode Baru
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tab Content 3: Info & Panduan Akun -->
-                <div id="sectionInfo" class="hidden py-1">
-                    <div class="bg-purple-50/70 border border-purple-100 rounded-2xl p-4 mb-4">
-                        <div class="flex items-start gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
-                                <i class="ph-fill ph-info text-lg"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-xs font-bold text-slate-900">Ketentuan Login Siswa</h3>
-                                <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                                    Akun dibuat otomatis oleh pihak sekolah. Masuk menggunakan nomor NIS resmi dan PIN.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="space-y-3 mb-6">
-                        <div class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                            <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-bold flex items-center justify-center">1</span>
-                            <div class="text-[11px]">
-                                <span class="font-bold text-slate-800">PIN Default Awal:</span>
-                                <span class="font-mono font-bold text-purple-700 bg-white px-2 py-0.5 rounded border border-purple-200 ml-1">123456</span>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                            <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-bold flex items-center justify-center">2</span>
-                            <p class="text-[11px] text-slate-600">Ganti PIN setelah login pertama di menu Profil untuk keamanan.</p>
-                        </div>
-                        <div class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                            <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-bold flex items-center justify-center">3</span>
-                            <p class="text-[11px] text-slate-600">Jika akun terkendala, hubungi Wali Kelas atau Admin IT sekolah.</p>
-                        </div>
-                    </div>
-
-                    <button type="button" onclick="switchLoginTab('signin')"
-                        class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 rounded-2xl text-xs transition-colors">
-                        Kembali ke Form Sign In
-                    </button>
                 </div>
             </div>
 
@@ -457,188 +279,17 @@
                     <button type="button" onclick="toggleLoginTheme()" class="text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200 font-semibold">
                         <span id="loginThemeLabel">Mode Gelap</span>
                     </button>
+                    <button type="button" id="pwaInstallLoginBtn" onclick="installStudentPwaFromLogin()"
+                        class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#6D3B2A] font-bold hover:bg-[#FDE68A] transition-colors">
+                        <i class="ph-bold ph-download-simple text-xs"></i>
+                        <span>Install App</span>
+                    </button>
                 </div>
             </div>
         </div>
 
         <script>
-            // Tab Switcher between Sign In, WhatsApp & Info
-            function switchLoginTab(tab) {
-                const secSignIn = document.getElementById('sectionSignIn');
-                const secWhatsApp = document.getElementById('sectionWhatsApp');
-                const secInfo = document.getElementById('sectionInfo');
-                const tabSignIn = document.getElementById('tabSignIn');
-                const tabWhatsApp = document.getElementById('tabWhatsApp');
-                const tabInfo = document.getElementById('tabInfo');
-
-                const inactiveClass = "flex-1 py-2 text-xs font-semibold text-[#78716C] hover:text-[#1C1917] transition-all text-center rounded-full";
-                const activeClass = "flex-1 py-2 text-xs font-bold rounded-full bg-white text-[#1C1917] shadow-sm transition-all text-center";
-                const activeWaClass = "flex-1 py-2 text-xs font-bold rounded-full bg-white text-[#5E7A2F] shadow-sm transition-all text-center flex items-center justify-center gap-1";
-                const inactiveWaClass = "flex-1 py-2 text-xs font-semibold text-[#5E7A2F] hover:text-[#4B6325] transition-all text-center flex items-center justify-center gap-1 rounded-full";
-
-                secSignIn.classList.add('hidden');
-                secWhatsApp.classList.add('hidden');
-                secInfo.classList.add('hidden');
-
-                tabSignIn.className = inactiveClass;
-                tabWhatsApp.className = inactiveWaClass;
-                tabInfo.className = inactiveClass;
-
-                if (tab === 'signin') {
-                    secSignIn.classList.remove('hidden');
-                    tabSignIn.className = activeClass;
-                    document.getElementById('nis').focus();
-                } else if (tab === 'whatsapp') {
-                    secWhatsApp.classList.remove('hidden');
-                    tabWhatsApp.className = activeWaClass;
-                } else {
-                    secInfo.classList.remove('hidden');
-                    tabInfo.className = activeClass;
-                }
-            }
-
-            // WhatsApp Magic Login State & Polling
-            let activeMagicCode = null;
-            let magicPollInterval = null;
-            let magicTimerInterval = null;
-            let magicTimeLeft = 600;
-
-            async function startMagicLogin() {
-                hideWaError();
-                const btn = document.getElementById('btnRequestMagic');
-                const btnText = document.getElementById('reqMagicBtnText');
-                const spinner = document.getElementById('reqMagicSpinner');
-
-                btn.disabled = true;
-                btnText.textContent = "Menghubungi...";
-                spinner.style.display = 'block';
-
-                try {
-                    const r = await fetch('/api/auth/magic-request', { method: 'POST' });
-                    const d = await r.json();
-
-                    if (r.ok && d.status === 'success') {
-                        activeMagicCode = d.request_code;
-                        magicTimeLeft = d.expires_in || 600;
-
-                        document.getElementById('magicDisplayCode').textContent = d.request_code;
-                        document.getElementById('magicMsgPreview').textContent = d.message_text || ('LOGIN ' + d.request_code);
-                        
-                        const openWaBtn = document.getElementById('btnOpenWhatsApp');
-                        if (d.wa_url) {
-                            openWaBtn.href = d.wa_url;
-                            openWaBtn.target = "_blank";
-                            openWaBtn.style.display = "flex";
-                        } else {
-                            openWaBtn.href = "https://wa.me/?text=" + encodeURIComponent(d.message_text || ('LOGIN ' + d.request_code));
-                        }
-
-                        document.getElementById('waStateInit').classList.add('hidden');
-                        document.getElementById('waStateActive').classList.remove('hidden');
-
-                        startMagicCountdown();
-                        startMagicPolling(d.request_code);
-                    } else {
-                        showWaError(d.message || "Gagal membuat kode masuk WhatsApp.");
-                    }
-                } catch (e) {
-                    showWaError("Tidak dapat terhubung ke server. Periksa koneksi internet Anda.");
-                } finally {
-                    btn.disabled = false;
-                    btnText.textContent = "Minta Kode Masuk WhatsApp";
-                    spinner.style.display = 'none';
-                }
-            }
-
-            function startMagicCountdown() {
-                clearInterval(magicTimerInterval);
-                const timerEl = document.getElementById('waCountdownTimer');
-
-                function updateTimer() {
-                    const m = Math.floor(magicTimeLeft / 60);
-                    const s = magicTimeLeft % 60;
-                    timerEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-                    if (magicTimeLeft <= 0) {
-                        clearInterval(magicTimerInterval);
-                        clearInterval(magicPollInterval);
-                        showWaError("Waktu kode masuk telah habis. Silakan buat kode baru.");
-                        resetMagicLogin();
-                    }
-                    magicTimeLeft--;
-                }
-                updateTimer();
-                magicTimerInterval = setInterval(updateTimer, 1000);
-            }
-
-            function startMagicPolling(code) {
-                clearInterval(magicPollInterval);
-                const statusText = document.getElementById('waPollingStatusText');
-                const pulse = document.getElementById('waStatusPulse');
-
-                magicPollInterval = setInterval(async () => {
-                    try {
-                        const r = await fetch('/api/auth/magic-status?code=' + encodeURIComponent(code));
-                        const d = await r.json();
-
-                        if (d.status === 'verified') {
-                            clearInterval(magicPollInterval);
-                            clearInterval(magicTimerInterval);
-                            statusText.textContent = "Verifikasi berhasil! Mengalihkan...";
-                            pulse.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-bounce";
-                            setTimeout(() => {
-                                window.location.href = d.redirect_url || '/student/app';
-                            }, 500);
-                        } else if (d.status === 'expired') {
-                            clearInterval(magicPollInterval);
-                            clearInterval(magicTimerInterval);
-                            showWaError("Kode telah kadaluarsa. Buat kode baru.");
-                            resetMagicLogin();
-                        }
-                    } catch (e) {
-                        // Network jitter, continue polling quietly
-                    }
-                }, 2000);
-            }
-
-            function resetMagicLogin() {
-                clearInterval(magicPollInterval);
-                clearInterval(magicTimerInterval);
-                activeMagicCode = null;
-                document.getElementById('waStateActive').classList.add('hidden');
-                document.getElementById('waStateInit').classList.remove('hidden');
-            }
-
-            function copyMagicCode() {
-                if (!activeMagicCode) return;
-                const text = "LOGIN " + activeMagicCode;
-                navigator.clipboard.writeText(text).then(() => {
-                    const icon = document.getElementById('magicCopyIcon');
-                    icon.className = "ph-fill ph-check text-emerald-600";
-                    setTimeout(() => {
-                        icon.className = "ph ph-copy text-base";
-                    }, 2000);
-                }).catch(() => {
-                    prompt("Salin teks pesan berikut:", text);
-                });
-            }
-
-            function showWaError(msg) {
-                const b = document.getElementById('waErrorBox');
-                const t = document.getElementById('waErrorText');
-                t.textContent = msg;
-                b.classList.remove('hidden');
-                b.style.display = 'flex';
-                b.classList.remove('shake');
-                void b.offsetWidth;
-                b.classList.add('shake');
-            }
-            function hideWaError() {
-                const b = document.getElementById('waErrorBox');
-                b.classList.add('hidden');
-                b.style.display = 'none';
-            }
-
-            // Form Logic (NIS & PIN)
+            // Form Logic (Username / NIS & PIN)
             const form = document.getElementById('loginForm');
             const nisEl = document.getElementById('nis');
             const pinEl = document.getElementById('pin');
@@ -649,25 +300,9 @@
             const btnSpinner = document.getElementById('btnSpinner');
 
             window.addEventListener('load', () => {
-                // Check if returning with magic link error
-                const params = new URLSearchParams(window.location.search);
-                const magicErr = params.get('magic_error');
-                if (magicErr) {
-                    switchLoginTab('whatsapp');
-                    let errMsg = "Tautan login cepat tidak valid.";
-                    if (magicErr === 'expired') errMsg = "Tautan login WhatsApp telah kadaluarsa. Silakan minta kode baru.";
-                    else if (magicErr === 'already_used') errMsg = "Tautan login ini sudah pernah digunakan demi keamanan.";
-                    else if (magicErr === 'not_verified') errMsg = "Kode login belum dikirimkan melalui WhatsApp.";
-                    else if (magicErr === 'server_error') errMsg = "Terjadi kendala server saat memproses login.";
-                    showWaError(errMsg);
-                } else {
-                    nisEl.focus();
-                }
+                nisEl.focus();
             });
 
-            nisEl.addEventListener('input', () => {
-                nisEl.value = nisEl.value.replace(/[^0-9]/g, '');
-            });
             pinEl.addEventListener('input', () => {
                 pinEl.value = pinEl.value.replace(/[^0-9]/g, '');
             });
@@ -702,7 +337,7 @@
 
                 const nis = nisEl.value.trim();
                 const pin = pinEl.value.trim();
-                if (!nis) { showError('NIS / NISN wajib diisi'); nisEl.focus(); return; }
+                if (!nis) { showError('Username / NIS wajib diisi'); nisEl.focus(); return; }
                 if (!pin) { showError('PIN wajib diisi'); pinEl.focus(); return; }
 
                 btn.disabled = true;
@@ -722,7 +357,7 @@
                         btnSpinner.style.display = 'none';
                         window.location.href = '/student/app';
                     } else {
-                        showError(d.message || 'NIS atau PIN salah');
+                        showError(d.message || 'Username / NIS atau PIN salah');
                         btn.disabled = false;
                         btnText.style.display = 'block';
                         btnSpinner.style.display = 'none';
@@ -750,6 +385,44 @@
                 syncLoginThemeLabel();
             }
             syncLoginThemeLabel();
+
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+            }
+            let deferredLoginPrompt = null;
+            const pwaBtn = document.getElementById('pwaInstallLoginBtn');
+            const isStandaloneLogin = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const isIosLogin = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+            if (!isStandaloneLogin && isIosLogin && pwaBtn) {
+                pwaBtn.classList.remove('hidden');
+                pwaBtn.classList.add('inline-flex');
+            }
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredLoginPrompt = e;
+                if (!isStandaloneLogin && pwaBtn) {
+                    pwaBtn.classList.remove('hidden');
+                    pwaBtn.classList.add('inline-flex');
+                }
+            });
+            window.addEventListener('appinstalled', () => {
+                deferredLoginPrompt = null;
+                if (pwaBtn) pwaBtn.classList.add('hidden');
+            });
+            async function installStudentPwaFromLogin() {
+                if (deferredLoginPrompt) {
+                    deferredLoginPrompt.prompt();
+                    const choice = await deferredLoginPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted' && pwaBtn) {
+                        pwaBtn.classList.add('hidden');
+                    }
+                    deferredLoginPrompt = null;
+                    return;
+                }
+                if (isIosLogin) {
+                    alert('Untuk memasang di iPhone/iPad: ketuk tombol Bagikan (ikon kotak panah atas) di Safari, lalu pilih "Tambah ke Layar Utama".');
+                }
+            }
         </script>
     </body>
 

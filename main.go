@@ -58,7 +58,7 @@ func getAllSettings(db *sql.DB) map[string]string {
 	return result
 }
 
-//go:embed views/*.html views/admin/*.html views/mobile/*.html views/parent/*.html views/student/*.html views/teacher/*.html views/print/*.html public/assets/icons/lifestyle/*.svg public/assets/banners/*.svg public/manifest.json
+//go:embed views/*.html views/admin/*.html views/mobile/*.html views/parent/*.html views/student/*.html views/teacher/*.html views/print/*.html public/assets/icons/lifestyle/*.svg public/assets/banners/*.svg public/assets/pwa/*.png public/manifest.json public/sw.js
 var viewsFS embed.FS
 
 // --- STRUCTS & MODELS ---

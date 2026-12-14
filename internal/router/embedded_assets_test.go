@@ -23,6 +23,12 @@ func TestServeEmbeddedAssets(t *testing.T) {
 		"public/manifest.json": &fstest.MapFile{
 			Data: []byte(`{"name":"SMK NIBA Super Apps"}`),
 		},
+		"public/sw.js": &fstest.MapFile{
+			Data: []byte(`self.addEventListener('fetch', () => {});`),
+		},
+		"public/assets/pwa/icon-192.png": &fstest.MapFile{
+			Data: []byte("\x89PNG\r\n\x1a\n"),
+		},
 	}
 
 	diskDir := t.TempDir()
@@ -37,8 +43,15 @@ func TestServeEmbeddedAssets(t *testing.T) {
 	e := echo.New()
 	mediaMethods := []string{http.MethodGet, http.MethodHead}
 	e.Match(mediaMethods, "/manifest.json", serveEmbeddedStaticFile(memFS, "public/manifest.json", filepath.Join(diskDir, "missing-manifest.json"), "application/manifest+json; charset=utf-8"))
+	swHandler := serveEmbeddedStaticFile(memFS, "public/sw.js", filepath.Join(diskDir, "missing-sw.js"), "application/javascript; charset=utf-8")
+	e.Match(mediaMethods, "/sw.js", func(c echo.Context) error {
+		c.Response().Header().Set("Cache-Control", "no-cache")
+		c.Response().Header().Set("Service-Worker-Allowed", "/")
+		return swHandler(c)
+	})
 	e.Match(mediaMethods, "/assets/icons/*", serveEmbeddedStaticDir(memFS, "public/assets/icons", filepath.Join(diskDir, "icons")))
 	e.Match(mediaMethods, "/assets/banners/*", serveEmbeddedStaticDir(memFS, "public/assets/banners", filepath.Join(diskDir, "missing-banners")))
+	e.Match(mediaMethods, "/assets/pwa/*", serveEmbeddedStaticDir(memFS, "public/assets/pwa", filepath.Join(diskDir, "missing-pwa")))
 
 	t.Run("embedded icon fallback", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/assets/icons/lifestyle/house.svg", nil)
@@ -82,6 +95,36 @@ func TestServeEmbeddedAssets(t *testing.T) {
 		}
 		if !strings.Contains(rec.Body.String(), "SMK NIBA Super Apps") {
 			t.Fatalf("unexpected body: %q", rec.Body.String())
+		}
+	})
+
+	t.Run("embedded sw.js fallback and headers", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/sw.js", nil)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		if cc := rec.Header().Get("Cache-Control"); cc != "no-cache" {
+			t.Fatalf("Cache-Control = %q, want no-cache", cc)
+		}
+		if swScope := rec.Header().Get("Service-Worker-Allowed"); swScope != "/" {
+			t.Fatalf("Service-Worker-Allowed = %q, want /", swScope)
+		}
+		if ct := rec.Header().Get(echo.HeaderContentType); !strings.Contains(ct, "application/javascript") {
+			t.Fatalf("Content-Type = %q, want application/javascript", ct)
+		}
+	})
+
+	t.Run("embedded pwa png fallback", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/assets/pwa/icon-192.png", nil)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		if ct := rec.Header().Get(echo.HeaderContentType); !strings.Contains(ct, "image/png") {
+			t.Fatalf("Content-Type = %q, want image/png", ct)
 		}
 	})
 

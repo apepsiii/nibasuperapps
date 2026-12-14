@@ -29,6 +29,7 @@ mkdir -p "${DIST_DIR}/logs"
 mkdir -p "${DIST_DIR}/public/assets/audio"
 mkdir -p "${DIST_DIR}/public/assets/banners"
 mkdir -p "${DIST_DIR}/public/assets/icons/lifestyle"
+mkdir -p "${DIST_DIR}/public/assets/pwa"
 mkdir -p "${DIST_DIR}/public/assets/photos"
 mkdir -p "${DIST_DIR}/public/assets/signage"
 mkdir -p "${DIST_DIR}/public/uploads"
@@ -77,9 +78,19 @@ if [ -d "public/assets/icons" ]; then
     echo -e "    ✓ Ikon SVG Portal Siswa disalin"
 fi
 
+if [ -d "public/assets/pwa" ]; then
+    cp -r public/assets/pwa/* "${DIST_DIR}/public/assets/pwa/" 2>/dev/null || true
+    echo -e "    ✓ Ikon PWA disalin"
+fi
+
 if [ -f "public/manifest.json" ]; then
     cp public/manifest.json "${DIST_DIR}/public/manifest.json"
     echo -e "    ✓ manifest.json disalin"
+fi
+
+if [ -f "public/sw.js" ]; then
+    cp public/sw.js "${DIST_DIR}/public/sw.js"
+    echo -e "    ✓ sw.js disalin"
 fi
 
 if [ -d "public/assets/audio" ]; then

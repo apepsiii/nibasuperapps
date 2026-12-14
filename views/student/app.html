@@ -6,7 +6,12 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="theme-color" content="#F5F4F0">
         <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="SMK NIBA">
         <link rel="manifest" href="/manifest.json">
+        <link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png">
+        <link rel="apple-touch-icon" sizes="180x180" href="/assets/pwa/apple-touch-icon.png">
         <title>Portal Siswa - SMK NIBA</title>
         <script src="https://cdn.tailwindcss.com"></script>
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -2051,6 +2056,22 @@
                     </div>
                 </details>
 
+                <!-- Card: Pasang Aplikasi (PWA) -->
+                <div id="pwaInstallProfileCard" class="hidden bg-white rounded-3xl p-4 shadow-sm border border-[#EAE6DE] flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-2xl bg-[#FEF3C7] text-[#6D3B2A] flex items-center justify-center flex-shrink-0">
+                            <i class="ph-fill ph-device-mobile text-lg"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-[#1C1917]">Pasang Aplikasi di HP</p>
+                            <p id="pwaProfileHint" class="text-[11px] text-[#78716C] truncate">Buka cepat dari layar utama HP</p>
+                        </div>
+                    </div>
+                    <button type="button" id="pwaProfileInstallBtn" onclick="promptStudentPwaInstall()" class="px-3.5 py-2 rounded-xl bg-[#F9B932] hover:bg-[#F5AD1B] text-[#1C1917] text-xs font-bold flex-shrink-0">
+                        Install
+                    </button>
+                </div>
+
                 <!-- Card: Mode Tampilan (STD-013 Dark Mode Toggle) -->
                 <div class="bg-white rounded-3xl p-4 shadow-sm border border-purple-100/70 flex items-center justify-between">
                     <div class="flex items-center gap-3">
@@ -3114,6 +3135,61 @@
 
         <script>
             if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {})); }
+
+            // ===== PWA INSTALL PROMPT =====
+            let deferredStudentPwaPrompt = null;
+            function isStudentPwaStandalone() {
+                return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            }
+            function isStudentIosBrowser() {
+                return /iPhone|iPad|iPod/i.test(navigator.userAgent) && !window.MSStream;
+            }
+            function syncStudentPwaInstallUI() {
+                const card = document.getElementById('pwaInstallProfileCard');
+                const hint = document.getElementById('pwaProfileHint');
+                const btn = document.getElementById('pwaProfileInstallBtn');
+                if (!card) return;
+                if (isStudentPwaStandalone()) {
+                    card.classList.add('hidden');
+                    return;
+                }
+                if (deferredStudentPwaPrompt) {
+                    card.classList.remove('hidden');
+                    if (hint) hint.textContent = 'Install aplikasi native ke layar utama';
+                    if (btn) btn.textContent = 'Install';
+                } else if (isStudentIosBrowser()) {
+                    card.classList.remove('hidden');
+                    if (hint) hint.textContent = 'Panduan Tambah ke Layar Utama Safari';
+                    if (btn) btn.textContent = 'Panduan';
+                } else {
+                    card.classList.add('hidden');
+                }
+            }
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredStudentPwaPrompt = e;
+                syncStudentPwaInstallUI();
+            });
+            window.addEventListener('appinstalled', () => {
+                deferredStudentPwaPrompt = null;
+                syncStudentPwaInstallUI();
+                if (typeof showToast === 'function') showToast('Aplikasi SMK NIBA berhasil dipasang!');
+            });
+            document.addEventListener('DOMContentLoaded', syncStudentPwaInstallUI);
+            async function promptStudentPwaInstall() {
+                if (deferredStudentPwaPrompt) {
+                    deferredStudentPwaPrompt.prompt();
+                    const choice = await deferredStudentPwaPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                        deferredStudentPwaPrompt = null;
+                        syncStudentPwaInstallUI();
+                    }
+                    return;
+                }
+                if (isStudentIosBrowser()) {
+                    alert('Cara Install di iPhone / iPad:\n1. Ketuk tombol Bagikan (Share) di bawah layar Safari\n2. Pilih "Tambah ke Layar Utama" (Add to Home Screen)\n3. Ketuk "Tambah"');
+                }
+            }
             // ===== STATE =====
             let dashboardData = null;
             let isBalanceVisible = true;
