@@ -1133,7 +1133,27 @@ func (a *App) RecordAttendanceHandler(c echo.Context) error {
 		if err == nil {
 			userType = "Staff"
 			className = "" // Staff doesn't have class
-		} else {
+		} else if studentIDParam == "" {
+			// Fallback: QR cards for students without RFID encode their numeric student ID.
+			if parsedID, convErr := strconv.Atoi(strings.TrimSpace(rfid)); convErr == nil && parsedID > 0 {
+				var rfidNull sql.NullString
+				err = a.DB.QueryRow(`
+					SELECT s.id, s.rfid_uid, s.name, s.photo, s.nis, c.name, s.status
+					FROM students s
+					LEFT JOIN classes c ON s.class_id = c.id
+					WHERE s.id=?`, parsedID).Scan(&studentID, &rfidNull, &name, &photoNull, &identityNo, &classNameNull, &studentStatus)
+				if err == nil {
+					if studentStatus == "inactive" {
+						return c.JSON(http.StatusForbidden, map[string]string{"message": "Akun tidak aktif. Hubungi admin.", "name": name})
+					}
+					rfid = rfidNull.String
+					userType = "Siswa"
+					photo = photoNull.String
+					className = classNameNull.String
+				}
+			}
+		}
+		if err != nil {
 			return c.JSON(http.StatusNotFound, map[string]string{"message": "Kartu tidak dikenali"})
 		}
 	}
@@ -2422,6 +2442,20 @@ func (a *App) PrayerAttendanceHandler(c echo.Context) error {
 			FROM students s 
 			LEFT JOIN classes c ON s.class_id = c.id 
 			WHERE s.rfid_uid=?`, rfid).Scan(&studentID, &name, &classNameNull, &studentStatus)
+		if err != nil {
+			// Fallback: QR cards for students without RFID encode their numeric student ID.
+			if parsedID, convErr := strconv.Atoi(strings.TrimSpace(rfid)); convErr == nil && parsedID > 0 {
+				var rfidNull sql.NullString
+				err = a.DB.QueryRow(`
+					SELECT s.id, s.rfid_uid, s.name, c.name, s.status
+					FROM students s
+					LEFT JOIN classes c ON s.class_id = c.id
+					WHERE s.id=?`, parsedID).Scan(&studentID, &rfidNull, &name, &classNameNull, &studentStatus)
+				if err == nil {
+					rfid = rfidNull.String
+				}
+			}
+		}
 	}
 
 	if err != nil {

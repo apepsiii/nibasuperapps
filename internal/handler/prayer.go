@@ -434,10 +434,10 @@ func PrayerLogs(db *sql.DB) echo.HandlerFunc {
 		// Today's distinct jamaah count (active students only) for the sidebar stat.
 		today := time.Now().Format("2006-01-02")
 		var totalJamaah int
-		db.QueryRow(`SELECT COUNT(DISTINCT pl.rfid_uid)
+		db.QueryRow(`SELECT COUNT(DISTINCT CASE WHEN pl.student_id > 0 THEN 'id:' || pl.student_id ELSE 'rfid:' || pl.rfid_uid END)
 			FROM prayer_logs pl
-			JOIN students s ON pl.rfid_uid = s.rfid_uid
-			WHERE pl.date = ? AND s.status = 'active'`, today).Scan(&totalJamaah)
+			LEFT JOIN students s ON (pl.student_id > 0 AND pl.student_id = s.id) OR (pl.rfid_uid != '' AND pl.rfid_uid = s.rfid_uid)
+			WHERE pl.date = ? AND (s.id IS NULL OR s.status = 'active')`, today).Scan(&totalJamaah)
 
 		rows, err := db.Query("SELECT id, rfid_uid, name, class_name, prayer_type, timestamp, date FROM prayer_logs ORDER BY id DESC LIMIT 100")
 		if err != nil {

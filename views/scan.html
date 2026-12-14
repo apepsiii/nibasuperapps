@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Terminal Absensi — SMK NIBA Super Apps</title>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/pwa/favicon-32x32.png">
@@ -30,38 +30,26 @@
                             800: '#27272a',
                             900: '#18181b',
                             950: '#09090b',
-                        },
-                        brand: {
-                            50: '#f5f3ff',
-                            100: '#ede9fe',
-                            200: '#ddd6fe',
-                            500: '#8b5cf6',
-                            600: '#7c3aed',
-                            900: '#1e1b4b',
-                            dark: '#131326',
                         }
                     },
                     fontFamily: {
                         sans: ['Plus Jakarta Sans', 'Inter', '-apple-system', 'sans-serif'],
                         mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    borderRadius: {
-                        '4xl': '2rem',
-                        '5xl': '2.5rem',
                     }
                 }
             }
         }
     </script>
 
-    <!-- Lucide Icons -->
+    <!-- Lucide Icons, Confetti & jsQR -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Pre-paint Theme Script -->
     <script>
@@ -88,46 +76,33 @@
             font-variant-numeric: tabular-nums;
         }
 
-        /* Ambient backdrop matching landing page */
-        .ambient-bg {
-            background-color: #f0edf6;
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(139, 92, 246, 0.08) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(192, 132, 252, 0.08) 0px, transparent 50%),
-                radial-gradient(at 50% 100%, rgba(99, 102, 241, 0.06) 0px, transparent 50%);
+        @keyframes scan-line {
+            0%, 100% {
+                top: 14%;
+                opacity: 0.45;
+            }
+            50% {
+                top: 84%;
+                opacity: 1;
+            }
         }
 
-        [data-theme="dark"] .ambient-bg {
-            background-color: #06060c;
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(124, 58, 237, 0.12) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.08) 0px, transparent 50%);
+        .animate-scan-line {
+            animation: scan-line 2.2s ease-in-out infinite;
         }
 
-        /* Glassmorphism */
-        .glass-card {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-        }
-
-        [data-theme="dark"] .glass-card {
-            background: rgba(18, 18, 26, 0.8);
-        }
-
-        /* Radar scan pulse */
         @keyframes pulse-ring {
             0% {
                 transform: scale(0.95);
-                box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.4);
+                box-shadow: 0 0 0 0 rgba(24, 24, 27, 0.25);
             }
             70% {
-                transform: scale(1.05);
-                box-shadow: 0 0 0 24px rgba(124, 58, 237, 0);
+                transform: scale(1.04);
+                box-shadow: 0 0 0 20px rgba(24, 24, 27, 0);
             }
             100% {
                 transform: scale(0.95);
-                box-shadow: 0 0 0 0 rgba(124, 58, 237, 0);
+                box-shadow: 0 0 0 0 rgba(24, 24, 27, 0);
             }
         }
 
@@ -135,10 +110,9 @@
             animation: pulse-ring 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
         }
 
-        /* Smooth scaling animations */
         @keyframes scaleIn {
             from {
-                transform: scale(0.94);
+                transform: scale(0.96);
                 opacity: 0;
             }
             to {
@@ -148,164 +122,317 @@
         }
 
         .animate-scaleIn {
-            animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation: scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* Custom minimal scrollbar */
         ::-webkit-scrollbar {
-            width: 6px;
+            width: 5px;
         }
-
         ::-webkit-scrollbar-track {
             background: transparent;
         }
-
         ::-webkit-scrollbar-thumb {
-            background: rgba(161, 161, 170, 0.3);
+            background: rgba(161, 161, 170, 0.35);
             border-radius: 9999px;
         }
-
         [data-theme="dark"] ::-webkit-scrollbar-thumb {
-            background: rgba(63, 63, 70, 0.4);
+            background: rgba(63, 63, 70, 0.5);
         }
     </style>
 </head>
 
-<body class="ambient-bg min-h-screen text-zinc-900 dark:text-zinc-100 flex flex-col justify-between p-3 sm:p-6 select-none overflow-hidden" id="main-body">
+<body class="bg-[#fafafa] dark:bg-[#09090b] min-h-screen lg:h-screen text-zinc-900 dark:text-zinc-100 flex flex-col p-2.5 sm:p-4 lg:p-5 select-none overflow-y-auto lg:overflow-hidden" id="main-body">
 
-    <!-- ========================================== -->
-    <!-- TOP EYEBROW META                           -->
-    <!-- ========================================== -->
-    <div class="w-full max-w-7xl mx-auto px-2 pb-2.5 flex items-center justify-between text-[11px] font-medium tracking-tight text-zinc-500 dark:text-zinc-400">
-        <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span class="font-semibold text-zinc-800 dark:text-zinc-200">Terminal Absensi Kiosk</span>
-            <span class="text-zinc-300 dark:text-zinc-700">•</span>
-            <span id="stats-date" class="font-mono text-zinc-600 dark:text-zinc-400"></span>
+    <!-- TOP EYEBROW META -->
+    <div class="w-full max-w-7xl mx-auto px-1.5 pb-2 flex items-center justify-between text-[11px] font-medium tracking-tight text-zinc-500 dark:text-zinc-400 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+            <span class="font-semibold text-zinc-800 dark:text-zinc-200 truncate">Terminal Absensi</span>
+            <span class="text-zinc-300 dark:text-zinc-700 hidden xs:inline">•</span>
+            <span id="stats-date" class="font-mono text-zinc-500 dark:text-zinc-400 hidden sm:inline"></span>
         </div>
-        <div class="flex items-center gap-4">
-            <span class="hidden sm:inline">SMK NIBA Business School</span>
-            <span class="hidden sm:inline text-zinc-300 dark:text-zinc-700">•</span>
-            <!-- Theme Toggle -->
-            <button onclick="toggleTheme()" type="button" class="flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors" title="Ganti Tema">
+        <div class="flex items-center gap-2.5 sm:gap-4 shrink-0">
+            <button onclick="openTokenModal()" type="button" id="btn-token-status"
+                class="flex items-center gap-1 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-[10px] font-mono hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                title="Pengaturan Token Perangkat">
+                <i data-lucide="key-round" class="w-3 h-3"></i>
+                <span id="token-status-label">Token</span>
+            </button>
+            <button onclick="toggleTheme()" type="button" class="flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors p-1" title="Ganti Tema">
                 <i data-lucide="sun" class="w-3.5 h-3.5 dark:hidden"></i>
                 <i data-lucide="moon" class="w-3.5 h-3.5 hidden dark:inline"></i>
-                <span class="hidden sm:inline text-[10px] uppercase font-mono">Tema</span>
             </button>
-            <a href="/" class="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors flex items-center gap-1">
+            <a href="/" class="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors flex items-center gap-1 p-1" title="Portal">
                 <i data-lucide="home" class="w-3.5 h-3.5"></i>
                 <span class="hidden sm:inline">Portal</span>
             </a>
-            <a href="/admin" class="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors flex items-center gap-1">
+            <a href="/admin" class="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors flex items-center gap-1 p-1" title="Admin">
                 <i data-lucide="shield" class="w-3.5 h-3.5"></i>
                 <span class="hidden sm:inline">Admin</span>
             </a>
         </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- MAIN FLOATING CANVAS                       -->
-    <!-- ========================================== -->
-    <div class="w-full max-w-7xl mx-auto flex-1 bg-white/95 dark:bg-[#0c0c14]/95 border border-zinc-200/90 dark:border-zinc-800/80 rounded-3xl sm:rounded-4xl shadow-2xl shadow-purple-950/5 flex flex-col overflow-hidden backdrop-blur-xl">
+    <!-- MAIN WORKSPACE CONTAINER -->
+    <div class="w-full max-w-7xl mx-auto flex-1 min-h-0 bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl sm:rounded-3xl shadow-xs flex flex-col overflow-hidden">
 
         <!-- Kiosk Header Bar -->
-        <header class="px-5 sm:px-8 py-3.5 border-b border-zinc-100 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
-            <!-- Brand & Navigation -->
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-zinc-900 dark:bg-zinc-50 text-white dark:text-zinc-900 flex items-center justify-center font-bold shadow-xs">
-                    <i data-lucide="bell" class="w-4 h-4"></i>
-                </div>
-                <div>
-                    <div class="font-bold text-sm tracking-tight text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                        <span>SMK NIBA</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-brand-50 text-brand-600 border border-brand-200 dark:bg-brand-900/40 dark:text-brand-200 dark:border-brand-600/40">RFID / QR</span>
+        <header class="px-3.5 sm:px-6 py-3 border-b border-zinc-200/80 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+            <!-- Brand -->
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-900 dark:bg-zinc-50 text-white dark:text-zinc-900 flex items-center justify-center font-bold shrink-0">
+                        <i data-lucide="qr-code" class="w-4 h-4"></i>
                     </div>
-                    <div class="text-[11px] text-zinc-400 dark:text-zinc-500">Terminal Kehadiran Terpadu</div>
+                    <div>
+                        <div class="font-bold text-sm tracking-tight text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                            <span>Presensi Harian</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 text-zinc-700 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700">KIOSK</span>
+                        </div>
+                        <div class="text-[11px] text-zinc-500 dark:text-zinc-400">SMK NIBA Business School</div>
+                    </div>
+                </div>
+
+                <!-- Mobile Live Clock Badge -->
+                <div class="sm:hidden text-right">
+                    <div id="clock-time-mobile" class="mono font-bold text-base text-zinc-900 dark:text-zinc-100 leading-none">00:00:00</div>
+                    <div class="text-[10px] text-zinc-400 mt-0.5">WIB</div>
                 </div>
             </div>
 
             <!-- Mode & Input Controls -->
-            <div class="flex items-center gap-2">
+            <div class="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
                 <!-- Mode Switcher (Presensi vs Sholat) -->
-                <div class="p-0.5 rounded-xl bg-zinc-100 dark:bg-zinc-900/90 border border-zinc-200/70 dark:border-zinc-800 flex items-center text-xs font-semibold">
+                <div class="p-0.5 rounded-xl bg-zinc-100 dark:bg-zinc-950 border border-zinc-200/80 dark:border-zinc-800 flex items-center text-[11px] sm:text-xs font-semibold">
                     <a href="/scan" id="btn-mode-presence"
-                        class="px-3 py-1 rounded-lg transition-all text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-800 shadow-2xs">
-                        Presensi Harian
+                        class="px-2.5 sm:px-3 py-1.5 rounded-lg transition-all text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-800 shadow-2xs">
+                        Harian
                     </a>
                     <a href="/scan-sholat" id="btn-mode-prayer"
-                        class="px-3 py-1 rounded-lg transition-all text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
-                        Sholat Berjamaah
+                        class="px-2.5 sm:px-3 py-1.5 rounded-lg transition-all text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
+                        Sholat
                     </a>
                 </div>
 
-                <!-- Input Switcher (RFID vs QR) -->
-                <div class="p-0.5 rounded-xl bg-zinc-100 dark:bg-zinc-900/90 border border-zinc-200/70 dark:border-zinc-800 flex items-center text-xs font-semibold">
-                    <button onclick="setInputMode('rfid')" id="btn-input-rfid"
-                        class="px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-800 shadow-2xs">
-                        <i data-lucide="radio" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
-                        <span>RFID</span>
-                    </button>
-                    <button onclick="setInputMode('qr')" id="btn-input-qr"
-                        class="px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
+                <!-- Input Switcher (QR Default vs RFID) -->
+                <div class="p-0.5 rounded-xl bg-zinc-100 dark:bg-zinc-950 border border-zinc-200/80 dark:border-zinc-800 flex items-center text-[11px] sm:text-xs font-semibold">
+                    <button onclick="setInputMode('qr')" id="btn-input-qr" type="button"
+                        class="px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-800 shadow-2xs">
                         <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
                         <span>QR Code</span>
+                    </button>
+                    <button onclick="setInputMode('rfid')" id="btn-input-rfid" type="button"
+                        class="px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
+                        <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                        <span>RFID</span>
                     </button>
                 </div>
 
                 <!-- Quick Jump to Face Scan -->
-                <a href="/scan-face" class="px-3 py-1.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors shadow-2xs flex items-center gap-1.5">
-                    <i data-lucide="scan-face" class="w-3.5 h-3.5 text-blue-500"></i>
+                <a href="/scan-face" class="px-2.5 py-1.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-[11px] sm:text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors flex items-center gap-1.5" title="Face Kiosk">
+                    <i data-lucide="scan-face" class="w-3.5 h-3.5"></i>
                     <span class="hidden md:inline">Face Kiosk</span>
                 </a>
             </div>
         </header>
 
-        <!-- Kiosk Workspace Body (3-Column Layout: Left Stats, Center Scanner, Right Live Logs) -->
-        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-zinc-100 dark:divide-zinc-800/80 overflow-hidden">
+        <!-- Token Warning Banner (shown when token missing or 401) -->
+        <div id="token-warning-banner" class="hidden px-4 py-2.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900/60 flex items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-medium">
+                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                <span>Token perangkat belum diatur atau tidak valid. Presensi tidak dapat disimpan sebelum token diisi.</span>
+            </div>
+            <button type="button" onclick="openTokenModal()" class="px-3 py-1 rounded-lg bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 font-semibold text-[11px] shrink-0 hover:opacity-90">
+                Atur Token
+            </button>
+        </div>
+
+        <!-- Kiosk Workspace Body: Mobile-first ordering (Scanner FIRST on HP/Tab, 3-col on Desktop) -->
+        <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200/80 dark:divide-zinc-800">
 
             <!-- ========================================== -->
-            <!-- 1. LEFT PANEL: DAILY STATS (Col 1-3)       -->
+            <!-- 1. ACTIVE SCANNER (Order 1 on Mobile/Tab)  -->
             <!-- ========================================== -->
-            <div class="lg:col-span-3 p-5 sm:p-6 flex flex-col justify-between gap-5 bg-zinc-50/50 dark:bg-zinc-900/20 overflow-y-auto">
-                <div class="space-y-4">
+            <div class="order-1 lg:order-2 lg:col-span-6 p-4 sm:p-6 lg:p-8 flex flex-col items-center justify-start lg:justify-center relative bg-white dark:bg-zinc-950/30 lg:overflow-y-auto">
+
+                <!-- Live Clock Header (Tablet & Desktop) -->
+                <div class="hidden sm:block mb-4 text-center">
+                    <div id="clock-time" class="mono font-bold text-3xl lg:text-4xl tracking-tight text-zinc-900 dark:text-zinc-100">00:00:00</div>
+                    <div id="clock-date" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mt-0.5">Senin, 1 Januari 2026</div>
+                </div>
+
+                <!-- Hidden Input for RFID Card Reader Keypresses -->
+                <input type="text" id="rfid-input" class="opacity-0 absolute top-0 left-0 w-0 h-0 pointer-events-none" autocomplete="off">
+
+                <!-- Scanner Card Container -->
+                <div id="status-card" class="w-full max-w-md p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-zinc-50/80 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 shadow-xs transition-all duration-300 relative">
+
+                    <!-- QR Scanner Video Container -->
+                    <div id="qr-scanner-container" class="space-y-2.5">
+                        <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 px-0.5">
+                            <span class="flex items-center gap-1.5 font-medium">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" id="cam-indicator"></span>
+                                <span id="cam-label">Kamera QR Aktif</span>
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="toggleCameraFacing()" id="btn-flip-camera"
+                                    class="px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors flex items-center gap-1 text-[11px] font-semibold"
+                                    title="Ganti Kamera Depan / Belakang">
+                                    <i data-lucide="switch-camera" class="w-3.5 h-3.5"></i>
+                                    <span>Balik</span>
+                                </button>
+                                <button type="button" onclick="restartQRScanner()"
+                                    class="p-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors"
+                                    title="Muat Ulang Kamera">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="w-full aspect-[4/3] sm:aspect-[4/3] max-h-[300px] sm:max-h-[340px] rounded-2xl bg-zinc-950 overflow-hidden relative border border-zinc-200 dark:border-zinc-800 flex items-center justify-center">
+                            <video id="qr-video" class="w-full h-full object-cover" autoplay playsinline muted></video>
+                            <canvas id="qr-canvas" class="hidden"></canvas>
+
+                            <!-- Viewfinder Overlay -->
+                            <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+                                <div class="w-48 h-48 sm:w-56 sm:h-56 relative">
+                                    <div class="absolute top-0 left-0 w-7 h-7 border-t-3 border-l-3 border-white rounded-tl-xl"></div>
+                                    <div class="absolute top-0 right-0 w-7 h-7 border-t-3 border-r-3 border-white rounded-tr-xl"></div>
+                                    <div class="absolute bottom-0 left-0 w-7 h-7 border-b-3 border-l-3 border-white rounded-bl-xl"></div>
+                                    <div class="absolute bottom-0 right-0 w-7 h-7 border-b-3 border-r-3 border-white rounded-br-xl"></div>
+                                    <div class="absolute inset-x-3 h-0.5 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-scan-line"></div>
+                                </div>
+                            </div>
+
+                            <!-- Camera Error Overlay -->
+                            <div id="camera-error-overlay" class="hidden absolute inset-0 bg-zinc-950/90 text-white p-5 flex flex-col items-center justify-center text-center gap-3">
+                                <div class="w-11 h-11 rounded-xl bg-zinc-800 flex items-center justify-center text-amber-400">
+                                    <i data-lucide="camera-off" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-bold" id="camera-error-title">Kamera Tidak Aktif</p>
+                                    <p class="text-xs text-zinc-400 mt-1 max-w-xs" id="camera-error-msg">Izinkan akses kamera pada browser untuk memindai QR Code.</p>
+                                </div>
+                                <button type="button" onclick="restartQRScanner()" class="px-3.5 py-1.5 rounded-lg bg-white text-zinc-900 text-xs font-semibold hover:bg-zinc-200 transition-colors">
+                                    Coba Aktifkan Kamera
+                                </button>
+                            </div>
+                        </div>
+
+                        <p class="text-center font-medium text-zinc-500 dark:text-zinc-400 text-xs" id="qr-hint">
+                            Arahkan QR Code kartu pelajar siswa ke dalam kotak pemindai
+                        </p>
+                    </div>
+
+                    <!-- STATE 1: IDLE / WAITING (RFID Mode Only) -->
+                    <div id="state-idle" class="hidden text-center py-6">
+                        <div id="icon-container" class="w-24 h-24 rounded-2xl bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 mx-auto flex items-center justify-center mb-4 pulse-scanner shadow-xs text-zinc-900 dark:text-zinc-100">
+                            <i data-lucide="scan-line" class="w-11 h-11" id="icon-idle"></i>
+                        </div>
+                        <h2 class="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">Siap Menerima Presensi</h2>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 font-medium" id="idle-hint">Tempelkan kartu RFID siswa pada scanner</p>
+                    </div>
+
+                    <!-- STATE 2: LOADING / PROCESSING -->
+                    <div id="state-loading" class="hidden text-center py-8">
+                        <div class="w-20 h-20 rounded-2xl bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 mx-auto flex items-center justify-center mb-4 shadow-xs text-zinc-900 dark:text-zinc-100">
+                            <i data-lucide="loader-2" class="w-10 h-10 animate-spin"></i>
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-100">Memproses Presensi...</h2>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-medium">Memvalidasi identitas ke server</p>
+                    </div>
+
+                    <!-- STATE 3: SUCCESS -->
+                    <div id="state-success" class="hidden text-center py-3 animate-scaleIn">
+                        <div id="photo-container" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border-2 border-emerald-500/60 mx-auto flex items-center justify-center mb-3.5 overflow-hidden shadow-xs">
+                            <i data-lucide="check" class="w-10 h-10 text-emerald-500" id="default-icon"></i>
+                            <img id="student-photo" src="" class="w-full h-full object-cover hidden" alt="Foto Siswa">
+                        </div>
+
+                        <h2 id="success-name" class="text-xl sm:text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100 truncate mb-1.5">Nama Siswa</h2>
+                        <div class="flex items-center justify-center gap-2 mb-3.5 flex-wrap">
+                            <span id="success-identity" class="mono font-semibold text-xs px-2.5 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700"></span>
+                            <span id="success-class" class="font-semibold text-xs px-2.5 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700"></span>
+                        </div>
+
+                        <div id="success-status" class="inline-flex items-center justify-center px-5 py-2 rounded-full text-xs sm:text-sm font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 mx-auto">
+                            MASUK - TEPAT WAKTU
+                        </div>
+
+                        <div id="success-points-container" class="mt-3 hidden">
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60">
+                                <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-500 text-amber-500"></i>
+                                <span id="success-points" class="mono font-bold">+20</span>
+                                <span class="text-zinc-500 dark:text-zinc-400" id="success-points-desc">Poin Karakter</span>
+                            </div>
+                        </div>
+
+                        <p class="mono text-xs text-zinc-400 dark:text-zinc-500 mt-3 font-semibold" id="success-time">07:05:00</p>
+                    </div>
+
+                    <!-- STATE 4: ERROR / NOT RECOGNIZED / DUPLICATE -->
+                    <div id="state-error" class="hidden text-center py-5 animate-scaleIn">
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 mx-auto flex items-center justify-center mb-3.5 text-rose-600 dark:text-rose-400">
+                            <i data-lucide="alert-triangle" class="w-8 h-8 sm:w-9 sm:h-9"></i>
+                        </div>
+                        <h2 id="error-title" class="text-lg sm:text-xl font-bold text-rose-700 dark:text-rose-400 mb-1">KARTU TIDAK DIKENALI</h2>
+                        <p id="error-msg" class="text-xs text-zinc-500 dark:text-zinc-400 max-w-xs mx-auto font-medium">Silakan hubungi operator atau administrator.</p>
+                    </div>
+
+                </div>
+
+                <!-- Subtitle Indicator -->
+                <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-3 font-medium text-center" id="subtitle-msg">
+                    Sistem otomatis mengenali QR Code &amp; kartu RFID siswa/guru secara instan
+                </p>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 2. DAILY STATS (Order 2 on Mobile/Tab)     -->
+            <!-- ========================================== -->
+            <div class="order-2 lg:order-1 lg:col-span-3 p-4 sm:p-5 flex flex-col justify-between gap-4 bg-zinc-50/60 dark:bg-zinc-900/30 lg:overflow-y-auto">
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-3">
                     <!-- Progress Card -->
-                    <div class="p-5 rounded-2xl bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 shadow-2xs text-center relative overflow-hidden">
-                        <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-3">Tingkat Kehadiran Siswa</div>
-                        <div class="relative w-32 h-32 mx-auto mb-2">
-                            <svg class="transform -rotate-90 w-32 h-32">
+                    <div class="col-span-2 lg:col-span-1 p-4 rounded-2xl bg-white dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex lg:flex-col items-center justify-between lg:justify-center gap-4 text-left lg:text-center">
+                        <div class="lg:hidden">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Tingkat Kehadiran</div>
+                            <div class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Progres siswa hari ini</div>
+                        </div>
+                        <div class="hidden lg:block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Tingkat Kehadiran Siswa</div>
+                        <div class="relative w-20 h-20 lg:w-28 lg:h-28 shrink-0">
+                            <svg class="transform -rotate-90 w-full h-full" viewBox="0 0 128 128">
                                 <circle cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="none" class="text-zinc-100 dark:text-zinc-800" />
                                 <circle id="progress-circle" cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="none"
-                                    stroke-dasharray="352" stroke-dashoffset="352" class="text-zinc-900 dark:text-zinc-100 transition-all duration-1000" />
+                                    stroke-dasharray="352" stroke-dashoffset="352" class="text-zinc-900 dark:text-zinc-100 transition-all duration-700" />
                             </svg>
                             <div class="absolute inset-0 flex flex-col items-center justify-center">
-                                <span id="attendance-percent" class="font-bold text-3xl tracking-tight text-zinc-900 dark:text-zinc-100 mono">0%</span>
+                                <span id="attendance-percent" class="font-bold text-lg lg:text-2xl tracking-tight text-zinc-900 dark:text-zinc-100 mono">0%</span>
                                 <span class="text-[10px] text-zinc-400 font-medium">Hadir</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 2 Mini Metric Cards -->
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
-                            <div class="flex items-center justify-between text-zinc-400 text-xs mb-1">
-                                <span>Hadir</span>
-                                <i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-500"></i>
-                            </div>
-                            <div id="present-count" class="font-bold text-2xl text-emerald-600 dark:text-emerald-400 mono">0</div>
-                            <div class="text-[10px] text-zinc-400 mt-0.5">Tepat Waktu</div>
+                    <!-- Mini Metric Cards -->
+                    <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+                        <div class="flex items-center justify-between text-zinc-400 text-xs mb-1">
+                            <span>Hadir</span>
+                            <i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-500"></i>
                         </div>
-                        <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
-                            <div class="flex items-center justify-between text-zinc-400 text-xs mb-1">
-                                <span>Terlambat</span>
-                                <i data-lucide="clock-alert" class="w-3.5 h-3.5 text-amber-500"></i>
-                            </div>
-                            <div id="late-count" class="font-bold text-2xl text-amber-600 dark:text-amber-400 mono">0</div>
-                            <div class="text-[10px] text-zinc-400 mt-0.5">Lewat Toleransi</div>
+                        <div id="present-count" class="font-bold text-2xl text-emerald-600 dark:text-emerald-400 mono">0</div>
+                        <div class="text-[10px] text-zinc-400 mt-0.5">Tepat Waktu</div>
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-white dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+                        <div class="flex items-center justify-between text-zinc-400 text-xs mb-1">
+                            <span>Terlambat</span>
+                            <i data-lucide="clock-alert" class="w-3.5 h-3.5 text-amber-500"></i>
                         </div>
+                        <div id="late-count" class="font-bold text-2xl text-amber-600 dark:text-amber-400 mono">0</div>
+                        <div class="text-[10px] text-zinc-400 mt-0.5">Lewat Toleransi</div>
                     </div>
 
                     <!-- Total Breakdown -->
-                    <div class="p-4 rounded-2xl bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-2.5 text-xs">
+                    <div class="col-span-2 lg:col-span-1 p-3.5 rounded-2xl bg-white dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800 shadow-2xs space-y-2 text-xs">
                         <div class="flex items-center justify-between">
                             <span class="text-zinc-500 dark:text-zinc-400 font-medium">Total Siswa Terdaftar</span>
                             <span id="total-students" class="font-bold text-zinc-900 dark:text-zinc-100 mono">0</span>
@@ -319,121 +446,26 @@
                 </div>
 
                 <!-- Footer Hint -->
-                <div class="text-center p-3 rounded-xl bg-zinc-100/70 dark:bg-zinc-850/40 text-[11px] text-zinc-400 dark:text-zinc-500 flex items-center justify-center gap-1.5">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-brand-500"></i>
+                <div class="hidden lg:flex text-center p-2.5 rounded-xl bg-zinc-100/80 dark:bg-zinc-800/40 text-[11px] text-zinc-500 dark:text-zinc-400 items-center justify-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                     <span>Sinkronisasi Otomatis Realtime</span>
                 </div>
             </div>
 
             <!-- ========================================== -->
-            <!-- 2. CENTER PANEL: ACTIVE SCANNER (Col 4-8)  -->
+            <!-- 3. RECENT SCANS (Order 3 on Mobile/Tab)    -->
             <!-- ========================================== -->
-            <div class="lg:col-span-6 p-6 sm:p-10 flex flex-col items-center justify-center relative overflow-hidden bg-white dark:bg-[#0c0c14]">
-
-                <!-- Live Clock Header -->
-                <div class="mb-6 text-center">
-                    <div id="clock-time" class="mono font-bold text-4xl sm:text-5xl tracking-tight text-zinc-900 dark:text-zinc-100">00:00:00</div>
-                    <div id="clock-date" class="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 mt-1">Senin, 1 Januari 2026</div>
-                </div>
-
-                <!-- Hidden Input for RFID Card Reader Keypresses -->
-                <input type="text" id="rfid-input" class="opacity-0 absolute top-0 left-0 w-0 h-0 pointer-events-none" autocomplete="off" autofocus>
-
-                <!-- Scanner Card Container -->
-                <div id="status-card" class="w-full max-w-md p-6 sm:p-8 rounded-3xl bg-zinc-50/80 dark:bg-zinc-900/40 border border-zinc-200/80 dark:border-zinc-800 shadow-sm transition-all duration-300 relative">
-
-                    <!-- QR Scanner Video Container (hidden by default) -->
-                    <div id="qr-scanner-container" class="hidden mb-4">
-                        <div class="w-full h-56 rounded-2xl bg-black overflow-hidden relative border border-zinc-200 dark:border-zinc-800 shadow-inner flex items-center justify-center">
-                            <video id="qr-video" class="w-full h-full object-cover" autoplay playsinline></video>
-                            <canvas id="qr-canvas" class="hidden"></canvas>
-                            <div class="absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-brand-500 shadow-lg shadow-brand-500/50 animate-pulse"></div>
-                        </div>
-                        <p class="text-center font-medium text-zinc-500 dark:text-zinc-400 mt-2 text-xs">Posisikan QR Code siswa di depan kamera</p>
-                    </div>
-
-                    <!-- STATE 1: IDLE / WAITING -->
-                    <div id="state-idle" class="text-center py-4">
-                        <div id="icon-container" class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white dark:bg-zinc-850 border border-zinc-200/80 dark:border-zinc-750 mx-auto flex items-center justify-center mb-5 pulse-scanner shadow-md text-brand-600 dark:text-brand-400">
-                            <i data-lucide="scan-line" class="w-12 h-12" id="icon-idle"></i>
-                        </div>
-                        <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">Siap Menerima Presensi</h2>
-                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-2 font-medium" id="idle-hint">Tempelkan kartu RFID siswa pada scanner</p>
-                    </div>
-
-                    <!-- STATE 2: LOADING / PROCESSING -->
-                    <div id="state-loading" class="hidden text-center py-6">
-                        <div class="w-24 h-24 rounded-3xl bg-white dark:bg-zinc-850 border border-zinc-200/80 dark:border-zinc-750 mx-auto flex items-center justify-center mb-5 shadow-sm text-zinc-900 dark:text-zinc-100">
-                            <i data-lucide="loader-2" class="w-12 h-12 animate-spin text-brand-600"></i>
-                        </div>
-                        <h2 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">Memproses Presensi...</h2>
-                        <p class="text-xs text-zinc-400 mt-1.5 font-medium">Memvalidasi identitas ke server</p>
-                    </div>
-
-                    <!-- STATE 3: SUCCESS -->
-                    <div id="state-success" class="hidden text-center py-2 animate-scaleIn">
-                        <!-- Photo / Avatar Container -->
-                        <div id="photo-container" class="w-24 h-24 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border-2 border-emerald-500/50 mx-auto flex items-center justify-center mb-4 overflow-hidden shadow-md">
-                            <i data-lucide="check" class="w-10 h-10 text-emerald-500" id="default-icon"></i>
-                            <img id="student-photo" src="" class="w-full h-full object-cover hidden" alt="Foto Siswa">
-                        </div>
-
-                        <!-- Student Details -->
-                        <h2 id="success-name" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100 truncate mb-1.5">Nama Siswa</h2>
-                        <div class="flex items-center justify-center gap-2 mb-4 flex-wrap">
-                            <span id="success-identity" class="mono font-semibold text-xs px-2.5 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700"></span>
-                            <span id="success-class" class="font-semibold text-xs px-2.5 py-0.5 rounded-full bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-brand-300 border border-brand-200 dark:border-brand-800"></span>
-                        </div>
-
-                        <!-- Status Badge Pill -->
-                        <div id="success-status" class="inline-flex items-center justify-center px-6 py-2 rounded-full text-sm font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 shadow-xs mx-auto">
-                            MASUK - TEPAT WAKTU
-                        </div>
-
-                        <!-- Points Display -->
-                        <div id="success-points-container" class="mt-3.5 hidden">
-                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 shadow-2xs">
-                                <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-500 text-amber-500"></i>
-                                <span id="success-points" class="mono font-bold">+20</span>
-                                <span class="text-zinc-500 dark:text-zinc-400" id="success-points-desc">Poin Karakter</span>
-                            </div>
-                        </div>
-
-                        <p class="mono text-xs text-zinc-400 dark:text-zinc-500 mt-4 font-semibold" id="success-time">07:05:00</p>
-                    </div>
-
-                    <!-- STATE 4: ERROR / NOT RECOGNIZED / DUPLICATE -->
-                    <div id="state-error" class="hidden text-center py-4 animate-scaleIn">
-                        <div class="w-20 h-20 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 mx-auto flex items-center justify-center mb-4 text-rose-600 dark:text-rose-400 shadow-sm">
-                            <i data-lucide="alert-triangle" class="w-10 h-10"></i>
-                        </div>
-                        <h2 id="error-title" class="text-xl font-bold text-rose-700 dark:text-rose-400 mb-1.5">KARTU TIDAK DIKENALI</h2>
-                        <p id="error-msg" class="text-xs text-zinc-500 dark:text-zinc-400 max-w-xs mx-auto font-medium">Silakan hubungi operator atau administrator.</p>
-                    </div>
-
-                </div>
-
-                <!-- Subtitle Indicator -->
-                <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-6 font-medium text-center" id="subtitle-msg">
-                    Sistem otomatis mengenali kartu siswa & guru secara instan
-                </p>
-            </div>
-
-            <!-- ========================================== -->
-            <!-- 3. RIGHT PANEL: RECENT SCANS (Col 9-12)    -->
-            <!-- ========================================== -->
-            <div class="lg:col-span-3 p-5 sm:p-6 flex flex-col bg-zinc-50/50 dark:bg-zinc-900/20 overflow-hidden">
-                <div class="flex items-center justify-between pb-3.5 mb-3 border-b border-zinc-100 dark:border-zinc-800/80">
+            <div class="order-3 lg:order-3 lg:col-span-3 p-4 sm:p-5 flex flex-col bg-zinc-50/60 dark:bg-zinc-900/30 min-h-0 overflow-hidden">
+                <div class="flex items-center justify-between pb-3 mb-2.5 border-b border-zinc-200/80 dark:border-zinc-800 shrink-0">
                     <div class="flex items-center gap-2">
                         <i data-lucide="history" class="w-4 h-4 text-zinc-500"></i>
                         <h3 class="font-bold text-xs uppercase tracking-wider text-zinc-800 dark:text-zinc-200">Presensi Terkini</h3>
                     </div>
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500">Live</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-zinc-200/70 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">Live</span>
                 </div>
 
-                <!-- Recent Logs List Container -->
-                <div id="recent-logs" class="flex-1 overflow-y-auto space-y-2 pr-1">
-                    <div class="text-center text-zinc-400 text-xs py-10 flex flex-col items-center justify-center gap-2">
+                <div id="recent-logs" class="flex-1 max-h-72 lg:max-h-none overflow-y-auto space-y-2 pr-1">
+                    <div class="text-center text-zinc-400 text-xs py-8 flex flex-col items-center justify-center gap-2">
                         <i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>
                         <span>Memuat aktivitas...</span>
                     </div>
@@ -443,24 +475,63 @@
         </div>
 
         <!-- Kiosk Footer Info Bar -->
-        <footer class="px-6 py-2.5 bg-zinc-50/80 dark:bg-zinc-900/60 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-zinc-400">
+        <footer class="px-4 sm:px-6 py-2 bg-zinc-50/80 dark:bg-zinc-900/80 border-t border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between text-[11px] text-zinc-400 shrink-0">
             <div class="flex items-center gap-2">
-                <span>Status Terminal: <strong class="text-emerald-600 dark:text-emerald-400 font-semibold">Online (Ready)</strong></span>
+                <span>Status: <strong class="text-emerald-600 dark:text-emerald-400 font-semibold">Online</strong></span>
             </div>
-            <div class="font-mono">
-                {{if .AppName}}{{.AppName}}{{else}}SMK NIBA Super Apps{{end}} • Terminal Kiosk {{.AppVersion}}
+            <div class="font-mono truncate">
+                {{if .AppName}}{{.AppName}}{{else}}SMK NIBA Super Apps{{end}} • Kiosk {{.AppVersion}}
             </div>
         </footer>
-
     </div>
 
     <!-- ========================================== -->
-    <!-- JAVASCRIPT LOGIC                           -->
+    <!-- DEVICE TOKEN SETUP MODAL                   -->
     <!-- ========================================== -->
+    <div id="device-token-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-900 dark:text-zinc-100">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Token Perangkat Kiosk</h3>
+                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Diperlukan untuk otorisasi terminal absensi</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeTokenModal()" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <label for="device-token-input" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    Token Perangkat
+                </label>
+                <input type="text" id="device-token-input" placeholder="Tempel token dari Admin → Pengaturan"
+                    class="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-950/20 dark:focus:ring-zinc-300/20">
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                    Salin token dari menu <strong>Admin → Pengaturan → Token Perangkat</strong>. Token disimpan aman di browser perangkat ini.
+                </p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" onclick="closeTokenModal()"
+                    class="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                    Batal
+                </button>
+                <button type="button" onclick="saveDeviceToken()"
+                    class="px-4 py-2 rounded-xl bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900 text-xs font-semibold hover:opacity-90">
+                    Simpan &amp; Hubungkan
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         lucide.createIcons();
 
-        // Theme Toggle Functionality
         function toggleTheme() {
             var current = document.documentElement.dataset.theme;
             var next = current === 'dark' ? 'light' : 'dark';
@@ -469,13 +540,98 @@
             localStorage.setItem('stisla-theme', next);
         }
 
+        // --- Device Token Management ---
+        function bootstrapTokenFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            const urlToken = params.get('device_token') || params.get('token');
+            if (urlToken && urlToken.trim()) {
+                localStorage.setItem('niba_device_token', urlToken.trim());
+                params.delete('device_token');
+                params.delete('token');
+                const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+                window.history.replaceState({}, '', cleanUrl);
+            }
+        }
+        bootstrapTokenFromURL();
+
+        function getDeviceToken() {
+            return (localStorage.getItem('niba_device_token') || '').trim();
+        }
+
+        function updateTokenUI(isUnauthorized = false) {
+            const token = getDeviceToken();
+            const banner = document.getElementById('token-warning-banner');
+            const label = document.getElementById('token-status-label');
+            const btn = document.getElementById('btn-token-status');
+            const valid = Boolean(token) && !isUnauthorized;
+
+            if (banner) banner.classList.toggle('hidden', valid);
+            if (label) label.textContent = valid ? 'Terhubung' : 'Atur Token';
+            if (btn) {
+                btn.classList.toggle('border-emerald-300', valid);
+                btn.classList.toggle('text-emerald-700', valid);
+                btn.classList.toggle('dark:text-emerald-400', valid);
+                btn.classList.toggle('border-amber-300', !valid);
+                btn.classList.toggle('text-amber-700', !valid);
+                btn.classList.toggle('dark:text-amber-400', !valid);
+            }
+        }
+
+        function openTokenModal() {
+            const modal = document.getElementById('device-token-modal');
+            const inputEl = document.getElementById('device-token-input');
+            if (inputEl) inputEl.value = getDeviceToken();
+            if (modal) modal.classList.remove('hidden');
+            setTimeout(() => { if (inputEl) inputEl.focus(); }, 50);
+        }
+
+        function closeTokenModal() {
+            const modal = document.getElementById('device-token-modal');
+            if (modal) modal.classList.add('hidden');
+            if (currentInputMode === 'rfid') {
+                const rfidInput = document.getElementById('rfid-input');
+                if (rfidInput) rfidInput.focus();
+            }
+        }
+
+        function saveDeviceToken() {
+            const inputEl = document.getElementById('device-token-input');
+            const val = inputEl ? inputEl.value.trim() : '';
+            if (val) {
+                localStorage.setItem('niba_device_token', val);
+            } else {
+                localStorage.removeItem('niba_device_token');
+            }
+            closeTokenModal();
+            updateTokenUI(false);
+            fetchStats();
+            fetchRecentLogs();
+        }
+
+        function deviceHeaders() {
+            const token = getDeviceToken();
+            return token ? { 'X-Device-Token': token } : {};
+        }
+
+        async function safeJson(res) {
+            try {
+                return await res.json();
+            } catch (_) {
+                return {};
+            }
+        }
+
         // --- Clock ---
         function updateClock() {
             const now = new Date();
+            const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
+            const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
             const timeEl = document.getElementById('clock-time');
+            const timeMobEl = document.getElementById('clock-time-mobile');
             const dateEl = document.getElementById('clock-date');
-            if (timeEl) timeEl.innerText = now.toLocaleTimeString('id-ID', { hour12: false });
-            if (dateEl) dateEl.innerText = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            if (timeEl) timeEl.innerText = timeStr;
+            if (timeMobEl) timeMobEl.innerText = timeStr;
+            if (dateEl) dateEl.innerText = dateStr;
         }
         setInterval(updateClock, 1000);
         updateClock();
@@ -483,8 +639,16 @@
         // --- Statistics ---
         async function fetchStats() {
             try {
-                const res = await fetch('/api/attendance/today-stats');
-                const data = await res.json();
+                const res = await fetch('/api/attendance/today-stats', {
+                    headers: deviceHeaders()
+                });
+                if (res.status === 401) {
+                    updateTokenUI(true);
+                    return;
+                }
+                if (!res.ok) return;
+                updateTokenUI(false);
+                const data = await safeJson(res);
 
                 const presentEl = document.getElementById('present-count');
                 const lateEl = document.getElementById('late-count');
@@ -508,7 +672,7 @@
                     circleEl.style.strokeDashoffset = offset;
                 }
 
-                if (dateEl) {
+                if (dateEl && data.date) {
                     const date = new Date(data.date);
                     dateEl.innerText = isNaN(date) ? '-' : date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
                 }
@@ -516,9 +680,6 @@
                 console.error('Failed to fetch stats:', err);
             }
         }
-
-        fetchStats();
-        setInterval(fetchStats, 30000);
 
         // --- Recent Logs ---
         function escapeHTML(str) {
@@ -533,16 +694,26 @@
 
         async function fetchRecentLogs() {
             try {
-                const res = await fetch('/api/attendance/recent-logs');
-                const logs = await res.json();
+                const res = await fetch('/api/attendance/recent-logs', {
+                    headers: deviceHeaders()
+                });
                 const container = document.getElementById('recent-logs');
+                if (res.status === 401) {
+                    updateTokenUI(true);
+                    if (container) {
+                        container.innerHTML = '<div class="text-center text-amber-600 dark:text-amber-400 text-xs py-8">Atur token perangkat untuk memuat presensi terkini</div>';
+                    }
+                    return;
+                }
+                if (!res.ok) return;
+                const logs = await safeJson(res);
                 if (!container) return;
 
-                if (logs && logs.length > 0) {
+                if (Array.isArray(logs) && logs.length > 0) {
                     container.innerHTML = '';
-                    logs.slice(0, 10).forEach(log => {
+                    logs.slice(0, 12).forEach(log => {
                         const card = document.createElement('div');
-                        card.className = 'p-2.5 rounded-xl bg-white dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex items-center gap-3 transition-colors';
+                        card.className = 'p-2.5 rounded-xl bg-white dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800 shadow-2xs flex items-center gap-3';
 
                         let badgeClass = 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60';
                         if (log.status === 'Terlambat') {
@@ -559,9 +730,9 @@
                         const safeStatus = escapeHTML(log.status);
 
                         card.innerHTML = `
-                            <div class="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/60 dark:border-zinc-700 overflow-hidden flex-shrink-0 flex items-center justify-center text-zinc-500">
+                            <div class="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/60 dark:border-zinc-700 overflow-hidden shrink-0 flex items-center justify-center text-zinc-500">
                                 ${log.photo ?
-                                    `<img src="/assets/photos/${safePhoto}" class="w-full h-full object-cover">` :
+                                    `<img src="/assets/photos/${safePhoto}" class="w-full h-full object-cover" alt="">` :
                                     `<i data-lucide="user" class="w-4 h-4"></i>`
                                 }
                             </div>
@@ -569,7 +740,7 @@
                                 <p class="font-semibold text-zinc-900 dark:text-zinc-100 truncate text-xs">${safeName}</p>
                                 <p class="mono text-[10px] text-zinc-400 font-medium">${safeTime}</p>
                             </div>
-                            <div class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">
+                            <div class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${badgeClass}">
                                 ${safeStatus}
                             </div>
                         `;
@@ -584,25 +755,26 @@
             }
         }
 
-        fetchRecentLogs();
-        setInterval(fetchRecentLogs, 10000);
-
         // --- RFID Input Capture ---
-        const input = document.getElementById('rfid-input');
-        const card = document.getElementById('status-card');
-
-        document.addEventListener('click', () => {
-            if (input && currentInputMode === 'rfid') input.focus();
+        const rfidInputEl = document.getElementById('rfid-input');
+        document.addEventListener('click', (e) => {
+            const modalOpen = !document.getElementById('device-token-modal').classList.contains('hidden');
+            if (!modalOpen && rfidInputEl && currentInputMode === 'rfid' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') {
+                rfidInputEl.focus();
+            }
         });
-        if (input) {
-            input.addEventListener('blur', () => {
-                if (currentInputMode === 'rfid') setTimeout(() => input.focus(), 100);
+        if (rfidInputEl) {
+            rfidInputEl.addEventListener('blur', () => {
+                const modalOpen = !document.getElementById('device-token-modal').classList.contains('hidden');
+                if (!modalOpen && currentInputMode === 'rfid') {
+                    setTimeout(() => { if (currentInputMode === 'rfid') rfidInputEl.focus(); }, 150);
+                }
             });
-            input.addEventListener('keydown', (e) => {
+            rfidInputEl.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
-                    const rfid = input.value.trim();
+                    const rfid = rfidInputEl.value.trim();
                     if (rfid) processRFID(rfid);
-                    input.value = '';
+                    rfidInputEl.value = '';
                 }
             });
         }
@@ -612,6 +784,14 @@
                 const el = document.getElementById(id);
                 if (el) el.classList.add('hidden');
             });
+            const qrContainer = document.getElementById('qr-scanner-container');
+            if (qrContainer) {
+                const showQR = (currentInputMode === 'qr' && state === 'state-idle');
+                qrContainer.classList.toggle('hidden', !showQR);
+            }
+            if (state === 'state-idle' && currentInputMode === 'qr') {
+                return;
+            }
             const target = document.getElementById(state);
             if (target) {
                 target.classList.remove('hidden');
@@ -625,28 +805,42 @@
 
         if (isPrayerMode) {
             document.title = "Absensi Sholat Berjamaah — SMK NIBA";
-            const btnPres = document.getElementById('btn-mode-presence');
-            const btnPray = document.getElementById('btn-mode-prayer');
-            if (btnPres && btnPray) {
-                btnPres.className = "px-3 py-1 rounded-lg transition-all text-zinc-500 dark:text-zinc-400 hover:text-zinc-900";
-                btnPray.className = "px-3 py-1 rounded-lg transition-all text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-800 shadow-2xs";
-            }
         }
 
-        // --- Process RFID Scan ---
+        let resetTimer = null;
+
         async function processRFID(uid) {
+            const endpoint = isPrayerMode
+                ? `/api/attendance/prayer?rfid=${encodeURIComponent(uid)}`
+                : `/api/attendance/record?rfid=${encodeURIComponent(uid)}`;
+            await executeAttendanceRequest(endpoint);
+        }
+
+        async function processStudentID(studentId) {
+            const endpoint = isPrayerMode
+                ? `/api/attendance/prayer?student_id=${encodeURIComponent(studentId)}`
+                : `/api/attendance/record?student_id=${encodeURIComponent(studentId)}`;
+            await executeAttendanceRequest(endpoint);
+        }
+
+        async function executeAttendanceRequest(endpoint) {
+            if (resetTimer) clearTimeout(resetTimer);
             showState('state-loading');
 
             try {
-                const endpoint = isPrayerMode
-                    ? `/api/attendance/prayer?rfid=${encodeURIComponent(uid)}`
-                    : `/api/attendance/record?rfid=${encodeURIComponent(uid)}`;
+                const res = await fetch(endpoint, {
+                    headers: deviceHeaders()
+                });
+                const data = await safeJson(res);
 
-                const res = await fetch(endpoint);
-                const data = await res.json();
-
-                if (res.ok && data.status !== 'duplicate') {
-                    document.getElementById('success-name').innerText = data.name;
+                if (res.status === 401) {
+                    updateTokenUI(true);
+                    document.getElementById('error-title').innerText = "TOKEN PERANGKAT TIDAK VALID";
+                    document.getElementById('error-msg').innerText = data.message || "Atur token perangkat di tombol 'Atur Token' pada header.";
+                    showState('state-error');
+                    playSound('error');
+                } else if (res.ok && data.status !== 'duplicate') {
+                    document.getElementById('success-name').innerText = data.name || 'Siswa';
 
                     if (isPrayerMode) {
                         document.getElementById('success-identity').innerText = data.prayer_type || 'Sholat Berjamaah';
@@ -661,7 +855,6 @@
 
                     const imgEl = document.getElementById('student-photo');
                     const iconEl = document.getElementById('default-icon');
-
                     if (data.photo) {
                         imgEl.src = "/assets/photos/" + data.photo;
                         imgEl.classList.remove('hidden');
@@ -672,14 +865,14 @@
                     }
 
                     const statusEl = document.getElementById('success-status');
-                    let statusClass = "inline-flex items-center justify-center px-6 py-2 rounded-full text-sm font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 shadow-xs mx-auto";
+                    let statusClass = "inline-flex items-center justify-center px-5 py-2 rounded-full text-xs sm:text-sm font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 mx-auto";
                     let soundType = 'success';
 
                     if (data.message && data.message.includes('Terlambat')) {
-                        statusClass = "inline-flex items-center justify-center px-6 py-2 rounded-full text-sm font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 shadow-xs mx-auto";
+                        statusClass = "inline-flex items-center justify-center px-5 py-2 rounded-full text-xs sm:text-sm font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 mx-auto";
                         soundType = 'late';
                     } else if (data.message && data.message.includes('Pulang')) {
-                        statusClass = "inline-flex items-center justify-center px-6 py-2 rounded-full text-sm font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60 shadow-xs mx-auto";
+                        statusClass = "inline-flex items-center justify-center px-5 py-2 rounded-full text-xs sm:text-sm font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60 mx-auto";
                         soundType = 'checkout';
                     }
 
@@ -700,17 +893,13 @@
                         pointsContainer.classList.add('hidden');
                     }
 
-                    if (!isPrayerMode) {
-                        const hour = new Date().getHours();
-                        if (hour < 7 && soundType === 'success') {
-                            triggerConfetti();
-                        }
+                    if (!isPrayerMode && new Date().getHours() < 7 && soundType === 'success') {
+                        triggerConfetti();
                     }
 
                     showState('state-success');
                     fetchStats();
                     fetchRecentLogs();
-
                 } else if (data.status === 'duplicate') {
                     document.getElementById('error-title').innerText = "SUDAH TERCATAT";
                     document.getElementById('error-msg').innerText = `${data.name || 'Siswa'} sudah melakukan presensi hari ini.`;
@@ -721,9 +910,14 @@
                     document.getElementById('error-msg').innerText = data.message || "Status akun nonaktif. Silakan hubungi admin.";
                     showState('state-error');
                     playSound('error');
+                } else if (res.status === 400) {
+                    document.getElementById('error-title').innerText = "DI LUAR JAM ABSEN";
+                    document.getElementById('error-msg').innerText = data.message || "Presensi tidak dapat dilakukan saat ini.";
+                    showState('state-error');
+                    playSound('error');
                 } else {
                     document.getElementById('error-title').innerText = "KARTU TIDAK TERDAFTAR";
-                    document.getElementById('error-msg').innerText = data.message || "Nomor kartu RFID tidak ditemukan di database.";
+                    document.getElementById('error-msg').innerText = data.message || "Data siswa/kartu tidak ditemukan di database.";
                     showState('state-error');
                     playSound('error');
                 }
@@ -735,17 +929,27 @@
                 playSound('error');
             }
 
-            setTimeout(() => {
+            resetTimer = setTimeout(() => {
                 showState('state-idle');
                 lucide.createIcons();
                 if (currentInputMode === 'qr') {
                     startQRScanner();
                 }
-            }, 4000);
+            }, 3200);
         }
 
-        // --- Audio Feedback via Web Audio API ---
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        // --- Audio Feedback ---
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
 
         function playSound(type) {
             try {
@@ -757,104 +961,126 @@
                 } else if (type === 'checkout') {
                     playBeep(600, 0.15);
                 } else {
-                    playBeep(300, 0.5, 'sawtooth');
+                    playBeep(300, 0.4, 'sawtooth');
                 }
-            } catch(e) {}
+            } catch (e) {}
         }
 
         function playBeep(freq, duration, type = 'sine') {
             try {
-                const osc = audioCtx.createOscillator();
-                const gainNode = audioCtx.createGain();
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gainNode = ctx.createGain();
                 osc.connect(gainNode);
-                gainNode.connect(audioCtx.destination);
+                gainNode.connect(ctx.destination);
                 osc.frequency.value = freq;
                 osc.type = type;
-                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.08, ctx.currentTime);
                 osc.start();
-                osc.stop(audioCtx.currentTime + duration);
-            } catch(e) {}
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) {}
         }
 
-        // --- Refined Confetti Effect ---
         function triggerConfetti() {
             try {
-                const duration = 2500;
-                const end = Date.now() + duration;
-
+                const end = Date.now() + 2000;
                 (function frame() {
-                    confetti({
-                        particleCount: 3,
-                        angle: 60,
-                        spread: 55,
-                        origin: { x: 0 },
-                        colors: ['#7c3aed', '#8b5cf6', '#10b981', '#3b82f6', '#f59e0b']
-                    });
-                    confetti({
-                        particleCount: 3,
-                        angle: 120,
-                        spread: 55,
-                        origin: { x: 1 },
-                        colors: ['#7c3aed', '#8b5cf6', '#10b981', '#3b82f6', '#f59e0b']
-                    });
-
-                    if (Date.now() < end) {
-                        requestAnimationFrame(frame);
-                    }
+                    confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 } });
+                    confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 } });
+                    if (Date.now() < end) requestAnimationFrame(frame);
                 }());
-            } catch(e) {}
+            } catch (e) {}
         }
 
-        // --- QR Code Scanner ---
-        let currentInputMode = 'rfid';
+        // --- QR Code Scanner (Default Mode) ---
+        let currentInputMode = 'qr';
+        let currentFacingMode = localStorage.getItem('niba_scan_facing') || 'environment';
         let qrStream = null;
         let qrAnimationId = null;
+        let isProcessingScan = false;
 
         function setInputMode(mode) {
             currentInputMode = mode;
             const btnRfid = document.getElementById('btn-input-rfid');
             const btnQr = document.getElementById('btn-input-qr');
-            const qrContainer = document.getElementById('qr-scanner-container');
-            const idleHint = document.getElementById('idle-hint');
             const rfidInput = document.getElementById('rfid-input');
 
             if (mode === 'qr') {
                 if (btnRfid && btnQr) {
-                    btnRfid.className = 'px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900';
-                    btnQr.className = 'px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-800 shadow-2xs';
+                    btnRfid.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100';
+                    btnQr.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-800 shadow-2xs';
                 }
-                if (qrContainer) qrContainer.classList.remove('hidden');
-                if (idleHint) idleHint.textContent = 'Arahkan QR Code siswa ke kamera';
                 if (rfidInput) rfidInput.blur();
+                showState('state-idle');
                 startQRScanner();
             } else {
                 if (btnRfid && btnQr) {
-                    btnQr.className = 'px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900';
-                    btnRfid.className = 'px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-800 shadow-2xs';
+                    btnQr.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100';
+                    btnRfid.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-800 shadow-2xs';
                 }
-                if (qrContainer) qrContainer.classList.add('hidden');
-                if (idleHint) idleHint.textContent = 'Tempelkan kartu RFID siswa pada scanner';
-                if (rfidInput) rfidInput.focus();
                 stopQRScanner();
+                showState('state-idle');
+                if (rfidInput) rfidInput.focus();
             }
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+            lucide.createIcons();
+        }
+
+        function toggleCameraFacing() {
+            currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+            localStorage.setItem('niba_scan_facing', currentFacingMode);
+            restartQRScanner();
+        }
+
+        function restartQRScanner() {
+            stopQRScanner();
+            startQRScanner();
         }
 
         async function startQRScanner() {
+            if (currentInputMode !== 'qr') return;
+            stopQRScanner();
+            isProcessingScan = false;
+
+            const errorOverlay = document.getElementById('camera-error-overlay');
+            const errorTitle = document.getElementById('camera-error-title');
+            const errorMsg = document.getElementById('camera-error-msg');
+            const camLabel = document.getElementById('cam-label');
+
+            if (errorOverlay) errorOverlay.classList.add('hidden');
+            if (camLabel) camLabel.textContent = currentFacingMode === 'user' ? 'Kamera Depan' : 'Kamera Belakang';
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                if (errorTitle) errorTitle.textContent = 'Kamera Membutuhkan HTTPS';
+                if (errorMsg) errorMsg.textContent = 'Browser memblokir kamera di koneksi non-HTTPS. Gunakan HTTPS atau localhost.';
+                if (errorOverlay) errorOverlay.classList.remove('hidden');
+                return;
+            }
+
             try {
                 qrStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'environment' }
+                    video: {
+                        facingMode: { ideal: currentFacingMode },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: false
                 });
                 const video = document.getElementById('qr-video');
                 if (video) {
                     video.srcObject = qrStream;
-                    video.play();
+                    await video.play();
                     scanQRFrame();
                 }
             } catch (err) {
-                console.error('Camera access denied:', err);
-                const idleHint = document.getElementById('idle-hint');
-                if (idleHint) idleHint.textContent = 'Kamera tidak tersedia';
+                console.error('Camera access error:', err);
+                if (errorTitle) errorTitle.textContent = 'Kamera Tidak Tersedia';
+                if (errorMsg) {
+                    errorMsg.textContent = err.name === 'NotAllowedError'
+                        ? 'Izin kamera ditolak. Aktifkan izin kamera pada pengaturan browser lalu coba lagi.'
+                        : 'Pastikan kamera terhubung dan tidak sedang digunakan aplikasi lain.';
+                }
+                if (errorOverlay) errorOverlay.classList.remove('hidden');
             }
         }
 
@@ -870,21 +1096,30 @@
         }
 
         function scanQRFrame() {
+            if (currentInputMode !== 'qr' || isProcessingScan) return;
             const video = document.getElementById('qr-video');
             const canvas = document.getElementById('qr-canvas');
             if (!video || !canvas) return;
-            const ctx = canvas.getContext('2d');
 
-            if (video.readyState === video.HAVE_ENOUGH_DATA) {
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
+                const maxDim = 640;
+                const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+                const w = Math.floor(video.videoWidth * scale);
+                const h = Math.floor(video.videoHeight * scale);
+                if (canvas.width !== w || canvas.height !== h) {
+                    canvas.width = w;
+                    canvas.height = h;
+                }
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(video, 0, 0, w, h);
+                const imageData = ctx.getImageData(0, 0, w, h);
 
                 if (typeof jsQR !== 'undefined') {
-                    const code = jsQR(imageData.data, imageData.width, imageData.height);
-                    if (code) {
+                    const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                        inversionAttempts: 'dontInvert'
+                    });
+                    if (code && code.data) {
+                        isProcessingScan = true;
                         processQRCode(code.data);
                         return;
                     }
@@ -905,121 +1140,22 @@
                 }
             } catch (e) {}
 
-            let payload = data.trim();
-            if (payload.startsWith('RFID:')) {
-                payload = payload.substring('RFID:'.length);
+            let payload = String(data || '').trim();
+            if (payload.toUpperCase().startsWith('RFID:')) {
+                payload = payload.substring(5).trim();
             }
             processRFID(payload);
         }
 
-        async function processStudentID(studentId) {
-            showState('state-loading');
-
-            try {
-                const endpoint = isPrayerMode
-                    ? `/api/attendance/prayer?student_id=${studentId}`
-                    : `/api/attendance/record?student_id=${studentId}`;
-
-                const res = await fetch(endpoint);
-                const data = await res.json();
-
-                if (res.ok && data.status !== 'duplicate') {
-                    document.getElementById('success-name').innerText = data.name;
-
-                    if (isPrayerMode) {
-                        document.getElementById('success-identity').innerText = data.prayer_type || 'Sholat Berjamaah';
-                        document.getElementById('success-class').innerText = data.time || '';
-                    } else {
-                        document.getElementById('success-identity').innerText = data.identity_no || 'NIS: -';
-                        document.getElementById('success-class').innerText = data.class_name || data.type || 'Siswa';
-                    }
-
-                    document.getElementById('success-status').innerText = data.message || 'HADIR';
-                    document.getElementById('success-time').innerText = new Date().toLocaleTimeString('id-ID');
-
-                    const imgEl = document.getElementById('student-photo');
-                    const iconEl = document.getElementById('default-icon');
-
-                    if (data.photo) {
-                        imgEl.src = "/assets/photos/" + data.photo;
-                        imgEl.classList.remove('hidden');
-                        iconEl.classList.add('hidden');
-                    } else {
-                        imgEl.classList.add('hidden');
-                        iconEl.classList.remove('hidden');
-                    }
-
-                    const statusEl = document.getElementById('success-status');
-                    let statusClass = "inline-flex items-center justify-center px-6 py-2 rounded-full text-sm font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 shadow-xs mx-auto";
-                    let soundType = 'success';
-
-                    if (data.message && data.message.includes('Terlambat')) {
-                        statusClass = "inline-flex items-center justify-center px-6 py-2 rounded-full text-sm font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 shadow-xs mx-auto";
-                        soundType = 'late';
-                    } else if (data.message && data.message.includes('Pulang')) {
-                        statusClass = "inline-flex items-center justify-center px-6 py-2 rounded-full text-sm font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60 shadow-xs mx-auto";
-                        soundType = 'checkout';
-                    }
-
-                    statusEl.className = statusClass;
-                    playSound(soundType);
-
-                    const pointsContainer = document.getElementById('success-points-container');
-                    const pointsEl = document.getElementById('success-points');
-                    const pointsDescEl = document.getElementById('success-points-desc');
-
-                    if (data.points !== undefined && data.points !== null) {
-                        const points = data.points;
-                        pointsEl.innerText = (points >= 0 ? '+' : '') + points;
-                        pointsDescEl.textContent = data.point_description || 'Poin Karakter';
-                        pointsContainer.classList.remove('hidden');
-                        lucide.createIcons();
-                    } else {
-                        pointsContainer.classList.add('hidden');
-                    }
-
-                    showState('state-success');
-                    fetchStats();
-                    fetchRecentLogs();
-                } else if (data.status === 'duplicate') {
-                    document.getElementById('error-title').innerText = "SUDAH TERCATAT";
-                    document.getElementById('error-msg').innerText = `${data.name || 'Siswa'} sudah melakukan presensi hari ini.`;
-                    showState('state-error');
-                    playSound('error');
-                } else if (res.status === 403) {
-                    document.getElementById('error-title').innerText = "AKUN NONAKTIF";
-                    document.getElementById('error-msg').innerText = data.message || "Akun tidak aktif. Hubungi admin.";
-                    showState('state-error');
-                    playSound('error');
-                } else {
-                    document.getElementById('error-title').innerText = "GAGAL";
-                    document.getElementById('error-msg').innerText = data.message || "ID tidak valid";
-                    showState('state-error');
-                    playSound('error');
-                }
-            } catch (err) {
-                console.error(err);
-                document.getElementById('error-title').innerText = "GANGGUAN SISTEM";
-                document.getElementById('error-msg').innerText = "Koneksi ke server terputus";
-                showState('state-error');
-                playSound('error');
-            }
-
-            setTimeout(() => {
-                showState('state-idle');
-                lucide.createIcons();
-                if (currentInputMode === 'qr') {
-                    startQRScanner();
-                }
-            }, 4000);
-        }
-
         document.addEventListener('DOMContentLoaded', () => {
-            setInputMode('rfid');
+            updateTokenUI(false);
+            fetchStats();
+            fetchRecentLogs();
+            setInterval(fetchStats, 30000);
+            setInterval(fetchRecentLogs, 10000);
+            setInputMode('qr');
         });
     </script>
-    <!-- QR Code engine -->
-    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 </body>
 
 </html>
