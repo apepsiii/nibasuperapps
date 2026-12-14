@@ -231,6 +231,7 @@ func RegisterRoutes(e *echo.Echo, db *sql.DB, viewsFS fs.FS, app AppHandlers) {
 	e.Static("/assets", "public/assets")
 	mediaMethods := []string{http.MethodGet, http.MethodHead}
 	e.Match(mediaMethods, "/manifest.json", serveEmbeddedStaticFile(viewsFS, "public/manifest.json", "public/manifest.json", "application/manifest+json; charset=utf-8"))
+	e.Match(mediaMethods, "/favicon.ico", serveEmbeddedStaticFile(viewsFS, "public/assets/pwa/favicon.ico", "public/assets/pwa/favicon.ico", "image/x-icon"))
 	swHandler := serveEmbeddedStaticFile(viewsFS, "public/sw.js", "public/sw.js", "application/javascript; charset=utf-8")
 	e.Match(mediaMethods, "/sw.js", func(c echo.Context) error {
 		c.Response().Header().Set("Cache-Control", "no-cache")

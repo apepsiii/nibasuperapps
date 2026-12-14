@@ -1,6 +1,9 @@
-const CACHE = 'smk-niba-pwa-v2';
+const CACHE = 'smk-niba-pwa-v3';
 const STATIC_ASSETS = [
   '/manifest.json',
+  '/favicon.ico',
+  '/assets/pwa/favicon-16x16.png',
+  '/assets/pwa/favicon-32x32.png',
   '/assets/pwa/icon-192.png',
   '/assets/pwa/icon-512.png',
   '/assets/pwa/icon-maskable-512.png',

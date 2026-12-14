@@ -29,6 +29,9 @@ func TestServeEmbeddedAssets(t *testing.T) {
 		"public/assets/pwa/icon-192.png": &fstest.MapFile{
 			Data: []byte("\x89PNG\r\n\x1a\n"),
 		},
+		"public/assets/pwa/favicon.ico": &fstest.MapFile{
+			Data: []byte{0x00, 0x00, 0x01, 0x00},
+		},
 	}
 
 	diskDir := t.TempDir()
@@ -43,6 +46,7 @@ func TestServeEmbeddedAssets(t *testing.T) {
 	e := echo.New()
 	mediaMethods := []string{http.MethodGet, http.MethodHead}
 	e.Match(mediaMethods, "/manifest.json", serveEmbeddedStaticFile(memFS, "public/manifest.json", filepath.Join(diskDir, "missing-manifest.json"), "application/manifest+json; charset=utf-8"))
+	e.Match(mediaMethods, "/favicon.ico", serveEmbeddedStaticFile(memFS, "public/assets/pwa/favicon.ico", filepath.Join(diskDir, "missing-favicon.ico"), "image/x-icon"))
 	swHandler := serveEmbeddedStaticFile(memFS, "public/sw.js", filepath.Join(diskDir, "missing-sw.js"), "application/javascript; charset=utf-8")
 	e.Match(mediaMethods, "/sw.js", func(c echo.Context) error {
 		c.Response().Header().Set("Cache-Control", "no-cache")
@@ -125,6 +129,18 @@ func TestServeEmbeddedAssets(t *testing.T) {
 		}
 		if ct := rec.Header().Get(echo.HeaderContentType); !strings.Contains(ct, "image/png") {
 			t.Fatalf("Content-Type = %q, want image/png", ct)
+		}
+	})
+
+	t.Run("embedded favicon.ico fallback", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/favicon.ico", nil)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		if ct := rec.Header().Get(echo.HeaderContentType); !strings.Contains(ct, "image/x-icon") {
+			t.Fatalf("Content-Type = %q, want image/x-icon", ct)
 		}
 	})
 
